@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Linq;
 using System.IO;
 using System.Drawing;
@@ -127,7 +127,7 @@ void Hub(int initial=0){
  if(k==9)add("深度查重",Cleanup);
  if(k==10){add("取消解压",()=>cancelExtract6=true);add("暂停 / 继续",()=>paused6=!paused6);add("停止索引",()=>{cancel=true;paused6=false;});add("停止下载监听",()=>{generation++;zipReady=false;});add("继续监听",()=>{if(enabledZip&&!zipReady&&!unpacking)WatchAll();});add("检查更新",()=>Online(d));add("更新日志",()=>Process.Start("https://github.com/annwangahg-hub/OKFile/releases"));}
  if(k==10||k==6||k==9||k==8){foreach(var label in (k==10?"启动检查更新|Alt+空格搜索|资源管理器空格预览":k==6?"记录复制的文件路径":k==9?"每周下载体检":"解压后询问回收").Split('|')){
- var cb=new CheckBox{AutoSize=true,Text=label,Checked=opts6.Contains(label)};bar.Controls.Add(cb);cb.CheckedChanged+=(s,e)=>{if(label==lookKey63){SetLook63(cb.Checked);return;}if(cb.Checked)opts6.Add(label);else opts6.Remove(label);Write6("prefs6",opts6);Hot6();};}}
+ var cb=new CheckBox{AutoSize=true,Text=label,Checked=opts6.Contains(label)};bar.Controls.Add(cb);cb.CheckedChanged+=(s,e)=>{if(label==lookKey63){SetLook63(cb.Checked);return;}if(label=="解压后询问回收"){if(cb.Checked)opts6.Remove(NoZipAsk);else opts6.Add(NoZipAsk);}if(cb.Checked)opts6.Add(label);else opts6.Remove(label);Write6("prefs6",opts6);Hot6();};}}
  refresh6();};
  var timer=new Timer{Interval=450};timer.Tick+=(s,e)=>{if(page.SelectedIndex==10){data=new List<Entry6>{new Entry6("文件索引",busy?status.Text:"空闲"),new Entry6("下载监听",zipReady?"运行中":"未监听"),new Entry6("解压与核对",unpacking?job6:"空闲"),new Entry6("暂存篮",transfer6?active6:"空闲")};lv.VirtualListSize=data.Count;lv.Invalidate();info.Text=(paused6?"已暂停扫描和新下载队列":"运行中")+"   "+(busy?status.Text:"索引空闲")+"   "+(unpacking?"下载处理中 "+job6:zipReady?"监听中":"未监听")+"   "+active6;}};timer.Start();
  d.FormClosed+=(s,e)=>{timer.Dispose();epoch++;refresh6=null;};page.SelectedIndexChanged+=(s,e)=>config();filter.SelectedIndexChanged+=(s,e)=>{if(filter.SelectedIndex>=0)refresh6();};page.SelectedIndex=initial;d.Show(this);}
@@ -145,7 +145,7 @@ async void Weekly6(){if(!opts6.Contains("每周下载体检"))return;
  try{var dirs=sources.ToArray();var r=await Task.Run(()=>Audit6(dirs));if(halt||IsDisposed)return;
  Toast(r.Count+" 项 · "+fmt(r.Sum(x=>x.bytes))+" · 同大小待核实 "+r.Count(x=>x.note.StartsWith("同大小"))+" 项","下载体检");Write6("audit6",new[]{DateTime.Now.ToString("s")});}catch(Exception ex){status.Text=ex.Message;}}
 void Start6(){
- opts6=new HashSet<string>(Read6("prefs6"));if(!File.Exists(Local("prefs6")))opts6.Add(lookKey63);Hot6();Listen6();
+ opts6=new HashSet<string>(Read6("prefs6"));if(!File.Exists(Local("prefs6")))opts6.Add(lookKey63);if(!opts6.Contains(NoZipAsk))opts6.Add("解压后询问回收");Hot6();Listen6();
  tray.ContextMenuStrip.Items.Insert(0,new ToolStripMenuItem("工具中心",null,(s,e)=>{Reveal();Hub();}));
  tray.ContextMenuStrip.Items.Insert(1,new ToolStripMenuItem("迷你悬浮窗",null,(s,e)=>Float6()));
  var t=new Timer{Interval=1000};int count=0;t.Tick+=(s,e)=>{if(count++%3600==0)Weekly6();if(!opts6.Contains("记录复制的文件路径")||seq6==GetClipboardSequenceNumber())return;
@@ -167,15 +167,23 @@ async void ZipReview6(string p){
  if(PreviewPlan(this,new List<Candidate>{a},false)){safe=Exclusions();await Task.Run(()=>ValidateItem(a,safe));if(halt)return;Recycle(a);Track("回收",p,"");}}
  catch(Exception e){MessageBox.Show("已保留原包。"+e.Message);}}
 void Notice6(string p,string note,string output){
- Push6("downloads6",DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss")+"\t"+(output==null?"已接收":"已解压")+"\t"+p+"\t"+note+" "+(output??""));
- if(notifyZip){var f=new PassiveTip{Icon=Icon,Text=note.Contains("内容重复")?"发现重复下载":"OKFile · 下载完成",TopMost=true,ShowInTaskbar=false,StartPosition=FormStartPosition.Manual,BackColor=BackColor,ClientSize=new Size(Px(525),Px(95))};
+ try{Write6("downloads6",new[]{DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss")+"\t"+(output==null?"已接收":"已解压")+"\t"+p+"\t"+note+" "+(output??"")}.Concat(Read6("downloads6").Where(line=>!CI.Equals(line.Split((char)9).ElementAtOrDefault(2),p))));history713++;}catch(Exception ex){Record(ex.Message);}
+ bool early=early713.ContainsKey(p);
+ bool ask=Importable(p)&&!opts6.Contains(NoAsk);
+ if(notifyZip&&ask&&!early)Ask713(p);
+ if(notifyZip&&(!ask&&!early||output!=null||note.Contains("内容重复")))Card713(p,note,output,false);
+ if(output!=null&&opts6.Contains("解压后询问回收")&&p.EndsWith(".zip",StringComparison.OrdinalIgnoreCase)&&CI.Equals(output,Path.Combine(Path.GetDirectoryName(p),Path.GetFileNameWithoutExtension(p))))ZipReview6(p);
+ }
+ void Card713(string p,string note,string output,bool fast){var f=new PassiveTip{Icon=Icon,Text=note.Contains("内容重复")?"发现重复下载":"OKFile · 下载完成",TopMost=true,ShowInTaskbar=false,StartPosition=FormStartPosition.Manual,BackColor=BackColor,ClientSize=new Size(Px(525),Px(95))};
  var area=Screen.FromControl(this).WorkingArea;f.Location=new Point(area.Right-f.Width-14,area.Bottom-f.Height-14);
  var bar=new FlowLayoutPanel{Dock=DockStyle.Bottom,Height=Px(50)};f.Controls.Add(bar);
  f.Controls.Add(new Label{Dock=DockStyle.Top,Height=Px(38),Text=Path.GetFileName(p)+"   "+note,AutoEllipsis=true});
  B6(bar,"预览",()=>Peek(p));B6(bar,"定位",()=>Locate6(p));B6(bar,"下载记录",()=>{Reveal();Hub(8);});B6(bar,"移动到",()=>MoveCard7(p));B6(bar,"回收…",()=>Card7(p));
- if(output==null&&Regex.IsMatch(p,@"(?i)\.(zip|rar|7z)$"))B6(bar,"解压",()=>Unpack6(p));
+ if(output==null&&(!fast||!unzip)&&Regex.IsMatch(p,@"(?i)\.(zip|rar|7z)$"))B6(bar,"解压",()=>Unpack6(p));
  var t=new Timer{Interval=8500};t.Tick+=(s,e)=>f.Close();f.FormClosed+=(s,e)=>t.Dispose();f.Show();t.Start();}
- if(output!=null&&opts6.Contains("解压后询问回收")&&p.EndsWith(".zip",StringComparison.OrdinalIgnoreCase))ZipReview6(p);}
+
 async void Unpack6(string path){if(unpacking)return;unpacking=true;try{var dest=await Task.Run(()=>ExtractZip(path));Notice6(path,"",dest);}catch(Exception e){MessageBox.Show(e.Message);}finally{unpacking=false;}}
 }
+
+
 

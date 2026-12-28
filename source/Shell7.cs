@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.IO;
 using System.Linq;
 using System.Drawing;
@@ -124,9 +124,11 @@ partial class OKFile {
  B6(bar,"保存设置",()=>{
  if(sKey.SelectedItem.Equals(bKey.SelectedItem)&&set["启用暂存篮快捷键"].Checked)throw new IOException("搜索与暂存篮快捷键不能相同");
  if(Startup7()!=set["登录时静默启动"].Checked)Startup7(set["登录时静默启动"].Checked);
+ if(set["解压后询问回收"].Checked)opts6.Remove(NoZipAsk);else opts6.Add(NoZipAsk);
  foreach(var kv in set.Where(x=>x.Key!="登录时静默启动")){if(kv.Value.Checked)opts6.Add(kv.Key);else opts6.Remove(kv.Key);}
  Write6("keys7",new[]{sKey,pKey,bKey}.Select(x=>((int)(Keys)x.SelectedItem).ToString()));SetLook63(set[lookKey63].Checked);Hot6();Keys7();track7=opts6.Contains("文件变动记录");f.Close();});
  B6(bar,"健康检查",()=>MessageBox.Show("程序  "+AppVersion+"\n搜索  "+hotStatus+"\n暂存篮  "+(bagReady7?"已注册":"未开启或冲突")+"\n预览  "+(!opts6.Contains(lookKey63)?"未启用":warn63?"按键冲突":"等待文件列表焦点")+"\n下载  "+(zipReady?"已监听":"未监听")+"\n索引  "+roots.Count+" 个目录\n最近预览错误  "+(Read6("lookErrors7").FirstOrDefault()??"未记录"),"运行状态"));
  B6(bar,"系统与更新",Setup);B6(bar,"下载规则",DownloadOptions);B6(bar,"清理策略",Cleanup);B6(bar,"文件助手",()=>{f.Close();Work7();});f.ShowDialog(this);}}
 }
+
 
