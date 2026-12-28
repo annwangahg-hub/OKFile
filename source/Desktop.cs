@@ -9,8 +9,8 @@ using System.Diagnostics;
 using System.Threading.Tasks;
 using Microsoft.Win32;
 using System.Collections.Concurrent;
-[assembly:System.Reflection.AssemblyVersion("0.7.9.0")]
-[assembly:System.Reflection.AssemblyFileVersion("0.7.9.0")]
+[assembly:System.Reflection.AssemblyVersion("0.7.10.0")]
+[assembly:System.Reflection.AssemblyFileVersion("0.7.10.0")]
 [assembly:System.Reflection.AssemblyProduct("OKFile")]
 partial class OKFile{
  [DllImport("user32.dll",SetLastError=true)]static extern bool RegisterHotKey(IntPtr h,int id,uint mod,uint key);
