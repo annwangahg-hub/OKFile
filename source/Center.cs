@@ -27,7 +27,82 @@ partial class OKFile {
  if(!File.Exists(exe))throw new IOException("未找到 REAPER (x64)，请检查安装目录。");
  return new ProcessStartInfo(exe,"-nonewinst "+Q(p)){UseShellExecute=false};
  }
- static void Send713(string p){using(var proc=Process.Start(Reaper713(p))){}}
+ static int Running715(){
+ int found=0,session;using(var self=Process.GetCurrentProcess())session=self.SessionId;
+ foreach(var proc in Process.GetProcessesByName("reaper"))using(proc){
+ try{if(proc.SessionId!=session)continue;if(found!=0)return -1;found=proc.Id;}catch(InvalidOperationException){}catch(System.ComponentModel.Win32Exception){return -1;}
+ }
+ return found;
+ }
+ static string Literal715(string path){
+ return "'"+String.Concat(Encoding.UTF8.GetBytes(path).Select(b=>"\\"+b.ToString("D3",System.Globalization.CultureInfo.InvariantCulture)))+"'";
+ }
+ static string Top715(string media,string result){
+ return "local file="+Literal715(media)+"\nlocal report="+Literal715(result)+"\nlocal name="+Literal715(Path.GetFileNameWithoutExtension(media))+@"
+local r=reaper
+local function done(msg)
+ local out=io.open(report,'w')
+ if out then out:write(msg) out:close() end
+end
+if r.GetPlayState() & 4 ~= 0 then done('recording') return end
+if not r.file_exists(file) then done('missing') return end
+local project=r.EnumProjects(-1,'')
+local cursor=r.GetCursorPositionEx(project)
+local before=r.CountTracks(project)
+local track=nil
+r.Undo_BeginBlock2(project)
+r.PreventUIRefresh(1)
+local ok,err=pcall(function()
+ r.InsertTrackAtIndex(0,false)
+ if r.CountTracks(project)~=before+1 then error('track') end
+ track=assert(r.GetTrack(project,0))
+ r.GetSetMediaTrackInfo_String(track,'P_NAME',name,true)
+ r.InsertMedia(file,512)
+ if r.CountTrackMediaItems(track)<1 then error('media') end
+ local item=assert(r.GetTrackMediaItem(track,0))
+ r.SetMediaItemInfo_Value(item,'D_POSITION',cursor)
+ r.UpdateItemInProject(item)
+end)
+if not ok and track and r.ValidatePtr2(project,track,'MediaTrack*') and r.CountTrackMediaItems(track)==0 then r.DeleteTrack(track) end
+r.SetEditCurPos2(project,cursor,false,false)
+r.PreventUIRefresh(-1)
+r.TrackList_AdjustWindows(false)
+r.UpdateArrange()
+r.Undo_EndBlock2(project,'OKFile - import to top track',-1)
+done(ok and 'ok' or 'failed')
+";
+ }
+ readonly HashSet<string> sending715=new HashSet<string>(CI);
+ async void Send713(string p){
+ if(!sending715.Add(p))return;
+ string script=null,result=null;
+ try{
+ var command=Reaper713(p);int pid=Running715();
+ if(pid<0)throw new IOException("检测到多个 REAPER 实例，请保留一个目标实例或手动拖入。");
+ if(pid==0){using(var proc=Process.Start(command)){}return;}
+ using(var target=Process.GetProcessById(pid)){
+ if(target.MainWindowHandle==IntPtr.Zero||!CI.Equals(target.MainModule.FileName,command.FileName))throw new IOException("请等待默认安装的 REAPER 完成启动，或从下载中心手动拖入。");
+ }
+ string root=Path.Combine(home,"ReaperImport");Directory.CreateDirectory(root);
+ if(Reparse(root))throw new IOException("导入目录不可用");
+ script=Path.Combine(root,Guid.NewGuid().ToString("N")+".lua");result=script+".result";
+ File.WriteAllText(script,Top715(Path.GetFullPath(p),result),new UTF8Encoding(false));
+ if(Running715()!=pid)throw new IOException("REAPER 已切换，请重新选择导入。");
+ command.Arguments="-nonewinst "+Q(script);
+ using(var proc=Process.Start(command)){}
+ for(int i=0;i<150;i++){
+ await Task.Delay(100);
+ if(File.Exists(result)){
+ string answer;try{answer=File.ReadAllText(result);}catch(IOException){continue;}
+ if(answer=="")continue;
+ if(answer=="recording")throw new IOException("REAPER 正在录音，未导入。请在录音结束后从下载中心重试。");
+ if(answer!="ok")throw new IOException("导入未完成，请检查文件格式和当前工程。");
+ if(!halt)Toast(Path.GetFileName(p),"已导入最上方新轨");return;
+ }}
+ throw new IOException("未收到 REAPER 确认，请先查看工程，避免重复导入。");
+ }catch(Exception ex){if(!halt)MessageBox.Show(ex.Message,"REAPER 导入");}
+ finally{sending715.Remove(p);foreach(var f in new[]{script,result})if(f!=null)try{File.Delete(f);}catch(IOException){}catch(UnauthorizedAccessException){}}
+ }
  int history713;
  void Log713(string path,string action,string detail,DateTime at){
  Push6("downloads6",String.Join("\t",at.ToString("yyyy-MM-dd HH:mm:ss"),action,path,detail.Replace('\t',' ').Replace('\n',' ').Replace('\r',' ')));history713++;
@@ -63,7 +138,7 @@ partial class OKFile {
  list.KeyDown+=(s,e)=>{if(e.KeyCode==Keys.Space){e.SuppressKeyPress=true;use(Peek);}};list.DoubleClick+=(s,e)=>use(Locate6);
  list.ItemDrag+=(s,e)=>use(p=>list.DoDragDrop(new DataObject(DataFormats.FileDrop,new[]{p}),DragDropEffects.Copy));
  B6(bar,"预览",()=>use(Peek));B6(bar,"定位",()=>use(Locate6));
- B6(bar,"打开并导入 REAPER",()=>use(Send713)).BackColor=Color.FromArgb(233,210,219);
+ B6(bar,"导入 REAPER",()=>use(Send713)).BackColor=Color.FromArgb(233,210,219);
  B6(bar,"解压",()=>use(p=>{if(Regex.IsMatch(p,@"(?i)\.(zip|rar|7z)$"))Unpack6(p);else MessageBox.Show(tab,"请选择压缩包");}));
  B6(bar,"核对并回收 ZIP",()=>use(ZipReview6));
  var timer=new Timer{Interval=600};timer.Tick+=(s,e)=>{if(version!=history713&&tabs.SelectedTab==tab)reload();};tab.Disposed+=(s,e)=>timer.Dispose();reload();timer.Start();
@@ -71,10 +146,11 @@ partial class OKFile {
  readonly List<Form> tips713=new List<Form>();
  void Ask713(string p){
  if(!notifyZip||halt||opts6.Contains(NoAsk)||!Importable(p))return;
- var f=new PassiveTip{Text="下载完成 · 是否打开 REAPER 并导入？",Icon=Icon,Font=Font,TopMost=true,ShowInTaskbar=false,StartPosition=FormStartPosition.Manual,BackColor=BackColor,ClientSize=new Size(Px(410),Px(95))};
+ int target715=Running715();bool open715=target715>0;
+ var f=new PassiveTip{Text=open715?"下载完成 · 导入当前工程最上方新轨？":"下载完成 · 是否打开 REAPER 并导入？",Icon=Icon,Font=Font,TopMost=true,ShowInTaskbar=false,StartPosition=FormStartPosition.Manual,BackColor=BackColor,ClientSize=new Size(Px(410),Px(95))};
  var bar=new FlowLayoutPanel{Dock=DockStyle.Bottom,Height=Px(48)};
  f.Controls.Add(bar);f.Controls.Add(new Label{Text=Path.GetFileName(p),UseMnemonic=false,AutoEllipsis=true,Dock=DockStyle.Top,Padding=new Padding(7),Height=Px(41)});
- B6(bar,"打开并导入 REAPER",()=>{Send713(p);f.Close();}).BackColor=Color.FromArgb(233,210,219);
+ B6(bar,open715?"导入最上方新轨":"打开并导入 REAPER",()=>{if(target715!=Running715()){MessageBox.Show("REAPER 的运行状态已改变，请从下载中心重新选择导入。");f.Close();return;}Send713(p);f.Close();}).BackColor=Color.FromArgb(233,210,219);
  B6(bar,"预览",()=>Peek(p));B6(bar,"暂不",()=>f.Close());
  var area=Screen.FromControl(this).WorkingArea;
  Action arrange=()=>{int bottom=area.Bottom-12;foreach(var tip in tips713){tip.Location=new Point(area.Right-tip.Width-12,bottom-tip.Height);bottom-=tip.Height+6;}};
@@ -141,11 +217,14 @@ partial class OKFile {
  if(Importable("file.lua")||!Importable("音效 1.WAV")||!Importable("test.mp4"))return 112;
  var dir=Path.Combine(home,"probe713");Directory.CreateDirectory(dir);
  var p=Path.Combine(dir,"音 效.wav");File.WriteAllText(p,"fixture");
+ string check=Top715(p,Path.Combine(dir,"test.result"));if(!check.Contains("r.InsertTrackAtIndex(0,false)")||!check.Contains("r.InsertMedia(file,512)")||!check.Contains("r.Undo_EndBlock2")||check.Contains(p)||Literal715("a'b")!=@"'\097\039\098'")return 116;
  var state=Path.Combine(dir,"state");Save713(state,new[]{"one"});Save713(state,new[]{"two"});if(File.ReadAllLines(state).Single()!="two")return 113;
  if(File.Exists(@"C:\Program Files\REAPER (x64)\reaper.exe")&&Reaper713(p).Arguments!="-nonewinst "+Q(p))return 114;
  return 0;
  }
 }
+
+
 
 
 
