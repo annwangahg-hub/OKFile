@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.IO;
 using System.Linq;
 using System.Collections.Generic;
@@ -266,7 +266,7 @@ partial class OKFile:Form {
  var note=new Label{Text="选中文件后输入标签，空格分隔。清空后保存可移除。",Location=new Point(675,665),AutoSize=true};Controls.Add(note);
  foreach(Control c in new Control[]{input,tag,note})c.Anchor=AnchorStyles.Bottom|AnchorStyles.Left;
  list.SetBounds(200,246,995,395);list.Anchor=AnchorStyles.Top|AnchorStyles.Bottom|AnchorStyles.Left|AnchorStyles.Right;
- list.View=View.Details;list.FullRowSelect=true;list.HideSelection=false;list.MultiSelect=true;list.VirtualMode=true;
+ list.View=View.Details;list.FullRowSelect=true;list.HideSelection=false;list.MultiSelect=true;list.VirtualMode=true;Keys714(list);
  list.Columns.Add("文件名",236);list.Columns.Add("类别 / 重复组",120);list.Columns.Add("标签",135);list.Columns.Add("大小",93);list.Columns.Add("修改日期",110);list.Columns.Add("原始位置",520);
  list.RetrieveVirtualItem+=(s,e)=>{if(e.ItemIndex<0||e.ItemIndex>=rows.Count){e.Item=new ListViewItem("");return;}var x=rows[e.ItemIndex];e.Item=new ListViewItem(new[]{(fav.Contains(x.path)?"★ ":"")+x.name,view.SelectedIndex==13&&x.hash.Length>=10?x.hash.Substring(0,10):x.kind,hits!=null&&hits.ContainsKey(x)?hits[x]:Labels(x),fmt(x.size),x.date.ToString("yyyy-MM-dd"),x.path},Array.IndexOf(kinds,x.kind));};
  list.SelectedIndexChanged+=(s,e)=>{if(changing)return;var x=Selected();if(list.SelectedIndices.Count<=1)Details(x);else if(list.SelectedIndices.Count==2)Details(null);};
@@ -448,7 +448,7 @@ partial class OKFile:Form {
  var casing=new ComboBox{DropDownStyle=ComboBoxStyle.DropDownList};casing.Items.AddRange(new[]{"原大小写","全部大写","全部小写"});casing.SelectedIndex=0;Put(d,casing,Px(630),Px(98),Px(135),Px(32));
  if(back)foreach(Control ctl in d.Controls)ctl.Visible=false;
  int y=back?14:144;
- var grid=new ListView{View=View.Details,FullRowSelect=true};Put(d,grid,Px(18),Px(y),Px(864),Px(445-y));grid.Columns.Add("原文件名",Px(220));grid.Columns.Add("新文件名",Px(220));grid.Columns.Add("检查",Px(155));grid.Columns.Add("所在目录",Px(250));
+ var grid=new ListView{View=View.Details,FullRowSelect=true};Put(d,grid,Px(18),Px(y),Px(864),Px(445-y));Keys714(grid);grid.Columns.Add("原文件名",Px(220));grid.Columns.Add("新文件名",Px(220));grid.Columns.Add("检查",Px(155));grid.Columns.Add("所在目录",Px(250));
  var info=new Label();Put(d,info,Px(18),Px(459),Px(660),Px(78));
  var apply=new Button{Text=back?"确认撤销":"执行改名",BackColor=Color.FromArgb(228,211,214)};Put(d,apply,Px(730),Px(469),Px(152),Px(45));
  List<Change> ready=null;
@@ -587,6 +587,7 @@ partial class OKFile:Form {
  app.realSession=true;app.light7=app.Read6("prefs6").Contains("极简常驻");
  if((args.Length==2&&args[0]=="--copy")||(args.Length==1&&args[0]=="--quiet")||app.light7&&args.Length==0){app.WindowState=FormWindowState.Minimized;app.Shown+=(s,e)=>app.Hide();}Application.Run(app);return 0;}catch(Exception ex){if(args.Length>0)Console.WriteLine(ex);else MessageBox.Show(ex.Message);return 7;}}
 }
+
 
 
 

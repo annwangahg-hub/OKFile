@@ -87,7 +87,7 @@ void Hub(int initial=0){
  e.Item=new ListViewItem(new[]{Path.GetFileName(x.path),x.bytes<0?"":fmt(x.bytes),x.date==default(DateTime)?"":x.date.ToString("yyyy-MM-dd HH:mm"),x.note,x.path});
  if(page.SelectedIndex==5)e.Item.BackColor=Color.FromName(x.note);};
  lv.DoubleClick+=(s,e)=>{var x=selected();if(x!=null&&page.SelectedIndex!=10)Locate6(x.path);};
- lv.KeyDown+=(s,e)=>{if(page.SelectedIndex!=10&&e.KeyCode==Keys.Space&&selected()!=null){e.SuppressKeyPress=true;Peek(selected().path);}};
+ Keys714(lv);lv.KeyDown+=(s,e)=>{if(page.SelectedIndex!=10&&e.KeyCode==Keys.Space&&selected()!=null){e.SuppressKeyPress=true;Peek(selected().path);}};
  map.Paint+=(s,e)=>{long total=data.Sum(x=>x.bytes);int left=0,i=0;foreach(var x in data.Take(20)){if(total==0)break;int w=(int)(map.Width*(double)x.bytes/total);var box=new Rectangle(left,2,Math.Max(0,w-2),map.Height-5);
  using(var b=new SolidBrush(new[]{Color.Pink,Color.PowderBlue,Color.PaleGoldenrod,Color.Thistle,Color.LightSeaGreen}[i++%5]))e.Graphics.FillRectangle(b,box);
  if(w>50)TextRenderer.DrawText(e.Graphics,Path.GetFileName(x.path)+"\n"+fmt(x.bytes),Font,box,Color.Black,TextFormatFlags.HorizontalCenter|TextFormatFlags.VerticalCenter|TextFormatFlags.EndEllipsis);left+=w;}};
@@ -184,6 +184,7 @@ void Notice6(string p,string note,string output){
 
 async void Unpack6(string path){if(unpacking)return;unpacking=true;try{var dest=await Task.Run(()=>ExtractZip(path));Notice6(path,"",dest);}catch(Exception e){MessageBox.Show(e.Message);}finally{unpacking=false;}}
 }
+
 
 
 

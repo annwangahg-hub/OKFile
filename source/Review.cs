@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.IO;
 using System.Linq;
 using System.Collections.Generic;
@@ -70,19 +70,23 @@ bool PreviewPlan(Form parent,List<Candidate> chosen,bool doc){
  var go=new Button{Text=verb+"  ("+rows.Count+")",FlatStyle=FlatStyle.Flat,ForeColor=Color.White,BackColor=rose,DialogResult=DialogResult.OK};
  var cancel=new Button{Text="取消",FlatStyle=FlatStyle.Flat,BackColor=Color.White,ForeColor=ink,DialogResult=DialogResult.Cancel};
  go.FlatAppearance.BorderSize=0;cancel.FlatAppearance.BorderColor=Color.FromArgb(225,213,219);
- Action<int> toggle=i=>{if(i<0)return;var a=rows[i];if(!off.Add(a))off.Remove(a);targets.Clear();foreach(var r in rows)if(!off.Contains(r))targets.Add(r.p);go.Enabled=targets.Count>0;go.Text=verb+" ("+targets.Count+")";head.Invalidate();list.Invalidate();};
+ Action refresh714=()=>{targets.Clear();foreach(var r in rows)if(!off.Contains(r))targets.Add(r.p);go.Enabled=targets.Count>0;go.Text=verb+" ("+targets.Count+")";head.Invalidate();list.Invalidate();};
+ Action<int> toggle=i=>{if(i<0||i>=rows.Count)return;var a=rows[i];if(!off.Add(a))off.Remove(a);refresh714();};
+ var all714=B6(head,"全选",()=>{off.Clear();refresh714();});var none714=B6(head,"清空勾选",()=>{off.UnionWith(rows);refresh714();});
+ d.KeyPreview=true;d.KeyDown+=(s,e)=>{if(e.KeyData==(Keys.Control|Keys.A)){e.SuppressKeyPress=true;all714.PerformClick();}};
  list.MouseDown+=(s,e)=>{if(e.Button==MouseButtons.Left&&e.X<Px(46)&&e.Clicks==1)toggle(list.IndexFromPoint(e.Location));};
  list.KeyDown+=(s,e)=>{if(e.KeyCode==Keys.Space){e.SuppressKeyPress=true;toggle(list.SelectedIndex);}};
  foot.Controls.AddRange(new Control[]{cancel,go});
  foot.Paint+=(s,e)=>txt(e.Graphics,doc?"双击查看完整路径":"双击查看详情   ·   移入回收站后仍占用磁盘空间",small,sub,Px(24),0,foot.Width-Px(314),foot.Height);
  d.Controls.AddRange(new Control[]{list,head,foot});d.CancelButton=cancel;d.ActiveControl=cancel;
- Action layout=()=>{int w=d.ClientSize.Width;go.SetBounds(w-Px(187),Px(16),Px(164),Px(40));cancel.SetBounds(w-Px(293),Px(16),Px(94),Px(40));head.Invalidate();list.Invalidate();foot.Invalidate();};
+ Action layout=()=>{int w=d.ClientSize.Width;all714.Location=new Point(w-Px(220),Px(16));none714.Location=new Point(w-Px(143),Px(16));go.SetBounds(w-Px(187),Px(16),Px(164),Px(40));cancel.SetBounds(w-Px(293),Px(16),Px(94),Px(40));head.Invalidate();list.Invalidate();foot.Invalidate();};
  d.Resize+=(s,e)=>layout();layout();
  if(pinkDemo)d.Shown+=(s,e)=>d.BeginInvoke(new Action(()=>{using(var b=new Bitmap(d.Width,d.Height)){d.DrawToBitmap(b,new Rectangle(Point.Empty,b.Size));b.Save(Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"OKFile-Pink.png"));}d.Close();}));
  if(d.ShowDialog(parent)!=DialogResult.OK)return false;chosen.RemoveAll(x=>off.Contains(x));return chosen.Count>0;
  }
 }
 }
+
 
 
 
