@@ -173,7 +173,7 @@ partial class OKFile{
  int k=nav.SelectedIndex;if(k==0)top.Controls.Add(input);
  add(k==0?"搜索":"分析",refresh);add("停止",()=>{if(cancel7!=null)cancel7.Cancel();});top.SetFlowBreak(top.Controls[top.Controls.Count-1],true);
  add("定位",()=>Locate6(current()));add("复制路径 ▾",()=>Path7(current(),root()));
- if(k==0){add("新建 ▾",()=>{var m=new ContextMenuStrip();foreach(var name in new[]{"新建文档.txt","新建表格.xlsx","新建工程.rpp"})m.Items.Add(name,null,(s,e)=>{try{var dir=root();New7(dir,name);Locate6(Path.Combine(dir,name));}catch(Exception err){MessageBox.Show(err.Message);}});m.Show(Cursor.Position);});
+ if(k==0){add("电脑清理",()=>CleanupAt(root()));add("新建 ▾",()=>{var m=new ContextMenuStrip();foreach(var name in new[]{"新建文档.txt","新建表格.xlsx","新建工程.rpp"})m.Items.Add(name,null,(s,e)=>{try{var dir=root();New7(dir,name);Locate6(Path.Combine(dir,name));}catch(Exception err){MessageBox.Show(err.Message);}});m.Show(Cursor.Position);});
  add("文件夹颜色 ▾",()=>ColorMenu7(Directory.Exists(current())?current():root()));
  add("收藏",()=>Pin6(root(),"MistyRose"));}
  if(k==3||k==4)add("预览勾选改名",()=>{
@@ -197,4 +197,5 @@ partial class OKFile{
  f.DragDrop+=(s,e)=>{path.Text=((string[])e.Data.GetData(DataFormats.FileDrop))[0];};
  f.FormClosing+=(s,e)=>{if(cancel7!=null)cancel7.Cancel();else if(pending)e.Cancel=true;};nav.SelectedIndex=index;f.Show(this);}
 }
+
 
