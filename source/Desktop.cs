@@ -9,8 +9,8 @@ using System.Diagnostics;
 using System.Threading.Tasks;
 using Microsoft.Win32;
 using System.Collections.Concurrent;
-[assembly:System.Reflection.AssemblyVersion("0.7.15.0")]
-[assembly:System.Reflection.AssemblyFileVersion("0.7.15.0")]
+[assembly:System.Reflection.AssemblyVersion("0.8.0.0")]
+[assembly:System.Reflection.AssemblyFileVersion("0.8.0.0")]
 [assembly:System.Reflection.AssemblyProduct("OKFile")]
 partial class OKFile{
  [DllImport("user32.dll",SetLastError=true)]static extern bool RegisterHotKey(IntPtr h,int id,uint mod,uint key);
@@ -100,7 +100,7 @@ partial class OKFile{
  list.KeyDown+=(s,e)=>{if(e.Control&&e.KeyCode==Keys.C){e.SuppressKeyPress=true;CopyPaths(list.SelectedIndices.Cast<int>().Select(n=>rows[n].path));}};
  }
  void Setup(){
- using(var d=new Form{Icon=System.Drawing.Icon.ExtractAssociatedIcon(Application.ExecutablePath),Text="OKFile "+AppVersion+"    /    设置与更新",Font=Font,BackColor=BackColor,StartPosition=FormStartPosition.CenterParent,ClientSize=new Size(Px(560),Px(410)),AutoScroll=true}){
+ {var d=new Form{Icon=System.Drawing.Icon.ExtractAssociatedIcon(Application.ExecutablePath),Text="OKFile "+AppVersion+"    /    设置与更新",Font=Font,BackColor=BackColor,StartPosition=FormStartPosition.CenterParent,ClientSize=new Size(Px(560),Px(410)),AutoScroll=true};
  Func<string,bool,int,CheckBox> cb=(label,val,y)=>{var box=new CheckBox{Text=label,Checked=val};Put(d,box,Px(22),Px(y),Px(505),Px(33));return box;};
  var a=cb("关闭窗口时保留在系统托盘",hideClose,15);
  var b=cb("全局快速搜索    Ctrl + Alt + "+(Keys)searchKey7+"   ·   "+hotStatus,hot,56);
@@ -112,7 +112,7 @@ partial class OKFile{
  btn("回退上一版",23,263,()=>Upgrade(d,true));btn("检查在线更新",375,263,()=>Online(d));
   var location=new TextBox{Text=Application.ExecutablePath,ReadOnly=true,BackColor=Color.White};Put(d,location,Px(23),Px(344),Px(338),Px(32));
  var tip=new ToolTip();tip.SetToolTip(location,"当前运行路径，双击定位程序");location.DoubleClick+=(s,e)=>Process.Start("explorer.exe","/select,"+Q(Application.ExecutablePath));
- btn("保存设置",375,339,()=>{if(shell.Checked!=Installed()||shell.Checked&&!ShellReady7())Shell(shell.Checked);SetLook63(look63.Checked);hideClose=a.Checked;hot=b.Checked;live=c.Checked;Directory.CreateDirectory(home);File.WriteAllLines(pref,new[]{hideClose.ToString(),hot.ToString(),live.ToString()});MonitorRoots();Hot();d.Close();});d.ShowDialog(this);}}
+ btn("保存设置",375,339,()=>{if(shell.Checked!=Installed()||shell.Checked&&!ShellReady7())Shell(shell.Checked);SetLook63(look63.Checked);hideClose=a.Checked;hot=b.Checked;live=c.Checked;Directory.CreateDirectory(home);File.WriteAllLines(pref,new[]{hideClose.ToString(),hot.ToString(),live.ToString()});MonitorRoots();Hot();d.Close();});if(building080)Mount080(d,"设置");else using(d)d.ShowDialog(this);}}
  string hotStatus="";void Hot(){
  if(registered)UnregisterHotKey(Handle,501);registered=hot&&RegisterHotKey(Handle,501,0x4003,searchKey7);
  int err=Marshal.GetLastWin32Error();hotStatus=!hot?"未开启":registered?"已注册":err==1409?"已占用":"注册失败 "+err;if(hot&&!registered)status.Text="Ctrl+Alt+"+(Keys)searchKey7+" "+hotStatus+"，请从托盘打开快速搜索。";}
@@ -259,6 +259,8 @@ partial class OKFile{
  }finally{if(!keep&&Directory.Exists(stage)){foreach(string n in core)File.Delete(Path.Combine(stage,n));Directory.Delete(stage,false);}}
  }
 }
+
+
 
 
 

@@ -73,24 +73,35 @@ done(ok and 'ok' or 'failed')
 ";
  }
  readonly HashSet<string> sending715=new HashSet<string>(CI);
- async void Send713(string p){
+ void Send713(string p){Send080(p,false);}
+ async void Send080(string p,bool temp){
  if(!sending715.Add(p))return;
  string script=null,result=null;
  try{
  var command=Reaper713(p);int pid=Running715();
- if(pid<0)throw new IOException("检测到多个 REAPER 实例，请保留一个目标实例或手动拖入。");
- if(pid==0){using(var proc=Process.Start(command)){}return;}
- using(var target=Process.GetProcessById(pid)){
+ if(!temp&&pid<0)throw new IOException("检测到多个 REAPER 实例，请保留一个目标实例或手动拖入。");
+ if(!temp&&pid==0){using(var proc=Process.Start(command)){}return;}
+ if(!temp)using(var target=Process.GetProcessById(pid)){
  if(target.MainWindowHandle==IntPtr.Zero||!CI.Equals(target.MainModule.FileName,command.FileName))throw new IOException("请等待默认安装的 REAPER 完成启动，或从下载中心手动拖入。");
  }
  string root=Path.Combine(home,"ReaperImport");Directory.CreateDirectory(root);
  if(Reparse(root))throw new IOException("导入目录不可用");
  script=Path.Combine(root,Guid.NewGuid().ToString("N")+".lua");result=script+".result";
- File.WriteAllText(script,Top715(Path.GetFullPath(p),result),new UTF8Encoding(false));
+ string lua=Top715(Path.GetFullPath(p),result);
+ if(temp){
+ string dir=Path.Combine(home,"TempProjects",DateTime.Now.ToString("yyyyMMdd-HHmmss")+"-"+Guid.NewGuid().ToString("N").Substring(0,8));
+ Directory.CreateDirectory(dir);if(Reparse(dir))throw new IOException("临时工程目录不可用");
+ string rpp=Path.Combine(dir,"OKFile.rpp");
+ File.WriteAllText(rpp,"<REAPER_PROJECT 0.1 \"7.0/x64\" 0\r\n  SAMPLERATE 48000 1 0\r\n>\r\n",new UTF8Encoding(false));
+ lua=lua.Replace("local cursor=", "local _,actual=r.EnumProjects(-1,'')\nif actual:lower()~="+Literal715(rpp.ToLowerInvariant())+" or r.CountTracks(project)>0 then done('wrong') return end\nlocal cursor=").Replace("done(ok and", "if ok then r.Main_SaveProject(project,false) end\ndone(ok and");
+ command.Arguments="-newinst "+Q(rpp)+" "+Q(script);
+ }else{
  if(Running715()!=pid)throw new IOException("REAPER 已切换，请重新选择导入。");
  command.Arguments="-nonewinst "+Q(script);
+ }
+ File.WriteAllText(script,lua,new UTF8Encoding(false));
  using(var proc=Process.Start(command)){}
- for(int i=0;i<150;i++){
+ for(int i=0;i<(temp?600:150);i++){
  await Task.Delay(100);
  if(File.Exists(result)){
  string answer;try{answer=File.ReadAllText(result);}catch(IOException){continue;}
@@ -131,11 +142,12 @@ done(ok and 'ok' or 'failed')
  if(a[1]=="离线新增")row.BackColor=Color.MistyRose;
  list.Items.Add(row);if(CI.Equals(prior,a[2]))row.Selected=true;
  }
- count.Text=list.Items.Count+" 项 · 空格预览";version=history713;
+ count.Text=list.Items.Count+" 项 · 单击播放 / 空格预览";version=history713;
  }finally{list.EndUpdate();}};
  time.SelectedIndexChanged+=(s,e)=>reload();src.SelectedIndexChanged+=(s,e)=>reload();offline.CheckedChanged+=(s,e)=>reload();
  Action<Action<string>> use=fn=>{var p=pick();if(p==null||!File.Exists(p)){MessageBox.Show(tab,"请选中一个仍在原路径的文件。");return;}try{fn(p);}catch(Exception ex){MessageBox.Show(tab,ex.Message);}};
- list.KeyDown+=(s,e)=>{if(e.KeyCode==Keys.Space){e.SuppressKeyPress=true;use(Peek);}};list.DoubleClick+=(s,e)=>use(Locate6);
+ ClickList080(list,i=>list.Items[i].Tag as string);
+ list.KeyDown+=(s,e)=>{if(e.KeyCode==Keys.Space){e.SuppressKeyPress=true;use(Peek);}};list.DoubleClick+=(s,e)=>{if(!ClickFile080(pick()))use(Locate6);};
  list.ItemDrag+=(s,e)=>use(p=>list.DoDragDrop(new DataObject(DataFormats.FileDrop,new[]{p}),DragDropEffects.Copy));
  B6(bar,"预览",()=>use(Peek));B6(bar,"定位",()=>use(Locate6));
  B6(bar,"导入 REAPER",()=>use(Send713)).BackColor=Color.FromArgb(233,210,219);
@@ -147,11 +159,12 @@ done(ok and 'ok' or 'failed')
  void Ask713(string p){
  if(!notifyZip||halt||opts6.Contains(NoAsk)||!Importable(p))return;
  int target715=Running715();bool open715=target715>0;
- var f=new PassiveTip{Text=open715?"下载完成 · 导入当前工程最上方新轨？":"下载完成 · 是否打开 REAPER 并导入？",Icon=Icon,Font=Font,TopMost=true,ShowInTaskbar=false,StartPosition=FormStartPosition.Manual,BackColor=BackColor,ClientSize=new Size(Px(410),Px(95))};
+ var f=new PassiveTip{Text="下载完成 · 是否新建 REAPER 临时工程？",Icon=Icon,Font=Font,TopMost=true,ShowInTaskbar=false,StartPosition=FormStartPosition.Manual,BackColor=BackColor,ClientSize=new Size(Px(open715?535:390),Px(95))};
  var bar=new FlowLayoutPanel{Dock=DockStyle.Bottom,Height=Px(48)};
  f.Controls.Add(bar);f.Controls.Add(new Label{Text=Path.GetFileName(p),UseMnemonic=false,AutoEllipsis=true,Dock=DockStyle.Top,Padding=new Padding(7),Height=Px(41)});
- B6(bar,open715?"导入最上方新轨":"打开并导入 REAPER",()=>{if(target715!=Running715()){MessageBox.Show("REAPER 的运行状态已改变，请从下载中心重新选择导入。");f.Close();return;}Send713(p);f.Close();}).BackColor=Color.FromArgb(233,210,219);
- B6(bar,"预览",()=>Peek(p));B6(bar,"暂不",()=>f.Close());
+ B6(bar,"是，新建临时工程",()=>{Send080(p,true);f.Close();}).BackColor=Color.FromArgb(233,210,219);
+ if(open715)B6(bar,"导入当前工程最上方",()=>{if(target715!=Running715()){MessageBox.Show("REAPER 的运行状态已改变，请从下载中心重新选择导入。");f.Close();return;}Send713(p);f.Close();}).BackColor=Color.FromArgb(233,210,219);
+ B6(bar,"预览",()=>Peek(p));B6(bar,"否",()=>f.Close());
  var area=Screen.FromControl(this).WorkingArea;
  Action arrange=()=>{int bottom=area.Bottom-12;foreach(var tip in tips713){tip.Location=new Point(area.Right-tip.Width-12,bottom-tip.Height);bottom-=tip.Height+6;}};
  if(tips713.Count>=3)tips713.Last().Close();tips713.Insert(0,f);arrange();
@@ -223,6 +236,7 @@ done(ok and 'ok' or 'failed')
  return 0;
  }
 }
+
 
 
 

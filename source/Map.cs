@@ -159,14 +159,14 @@ partial class OKFile:Form {
  Put(inspect,listen,15,532,245,38);
  Put(this,status,192,ClientSize.Height-36,ClientSize.Width-208,32);status.Anchor=AnchorStyles.Left|AnchorStyles.Right|AnchorStyles.Bottom;
  Resize+=(s,e)=>ResizeD();ResizeD();KeyPreview=true;
- KeyDown+=(s,e)=>{if(e.Control&&!e.Alt&&e.KeyCode==Keys.F){search.Focus();search.SelectAll();e.SuppressKeyPress=true;}if(e.KeyCode==Keys.F4){expanded=!expanded;ResizeD();Details(Selected());}};
+ KeyDown+=(s,e)=>{if(e.Control&&!e.Alt&&e.KeyCode==Keys.F){if(stage080!=null)Route080("文件搜索");search.Focus();search.SelectAll();e.SuppressKeyPress=true;}if(e.KeyCode==Keys.F4){expanded=!expanded;ResizeD();Details(Selected());}};
  FormClosing+=(s,e)=>{revision++;StopSound();};Details(null);
  }
  bool sizing;
  void ResizeD(){if(sizing||WindowState==FormWindowState.Minimized)return;sizing=true;try{
  if(inspect.Visible!=expanded)inspect.Visible=expanded;int width=Math.Max(Px(550),ClientSize.Width-Px(expanded?515:209));if(center.Width!=width)center.Width=width;
  string label=expanded?"收起详情":"展开详情";if(toggle.Text!=label)toggle.Text=label;
- if(view.Parent!=null&&view.Parent!=this){view.Height=Math.Min(Px(520),Math.Max(Px(132),view.Parent.ClientSize.Height-Px(100)));foreach(Control c in view.Parent.Controls)if(c.Text=="本地文件索引")c.Top=view.Bottom+Px(9);}
+ if(stage080!=null)Rail080();else if(view.Parent!=null&&view.Parent!=this){view.Height=Math.Min(Px(520),Math.Max(Px(132),view.Parent.ClientSize.Height-Px(100)));foreach(Control c in view.Parent.Controls)if(c.Text=="本地文件索引")c.Top=view.Bottom+Px(9);}
  }finally{sizing=false;}}
  void StopSound(){if(player!=null){player.Stop();player.Dispose();player=null;}listen.Text="试听 WAV";}
  static Bitmap Wave(string p){
@@ -566,7 +566,7 @@ partial class OKFile:Form {
  status.Text=(cancel?"已停止":"正文搜索完成")+"   ·   已处理 "+done+"   ·   命中 "+found.Count+"   ·   无法读取或超限 "+failed+"   ·   修改搜索词退出正文结果";
  }finally{busy=false;foreach(Control b in actions.Controls)b.Enabled=b!=stop;search.Enabled=view.Enabled=list.Enabled=true;}
  }
- [STAThread] static int Main(string[] args){if(args.Length==2&&args[0]=="--look")return Look6(args[1]);if(args.Length==1&&args[0]=="--pink-demo"){Application.EnableVisualStyles();new OKFile().DemoPink();return 0;}
+ [STAThread] static int Main(string[] args){if(args.Length==2&&args[0]=="--download-look")return Look6(args[1],true);if(args.Length==2&&args[0]=="--look")return Look6(args[1]);if(args.Length==1&&args[0]=="--pink-demo"){Application.EnableVisualStyles();new OKFile().DemoPink();return 0;}
  try{if(args.Length==1&&args[0]=="--ui-test")return UITest();if(args.Length==5&&args[0]=="--apply")return ApplyLocal(args);if(args.Length==1&&args[0]=="--integration-test")return IntegrationTest();if(!(args.Length==1&&args[0]=="--test")&&!First(args))return 0;Application.SetUnhandledExceptionMode(UnhandledExceptionMode.ThrowException);Application.EnableVisualStyles();if(args.Length==1&&args[0]=="--test"){foreach(float zoom in new float[]{1.25f,1.5f}){simulate=zoom;using(var d=new OKFile()){if(d.view.ItemHeight!=d.Px(34)||d.center.Right>d.inspect.Left+2||d.search.Right>d.center.Width)return 12;}}simulate=0;}var app=new OKFile();
  if(args.Length==1&&args[0]=="--test"){
  home=Path.Combine(AppDomain.CurrentDomain.BaseDirectory,Guid.NewGuid().ToString());db=Path.Combine(home,"catalog.bin");
@@ -587,6 +587,8 @@ partial class OKFile:Form {
  app.realSession=true;app.light7=app.Read6("prefs6").Contains("极简常驻");
  if((args.Length==2&&args[0]=="--copy")||(args.Length==1&&args[0]=="--quiet")||app.light7&&args.Length==0){app.WindowState=FormWindowState.Minimized;app.Shown+=(s,e)=>app.Hide();}Application.Run(app);return 0;}catch(Exception ex){if(args.Length>0)Console.WriteLine(ex);else MessageBox.Show(ex.Message);return 7;}}
 }
+
+
 
 
 

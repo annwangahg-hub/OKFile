@@ -86,7 +86,8 @@ void Hub(int initial=0){
  lv.RetrieveVirtualItem+=(s,e)=>{if(e.ItemIndex>=data.Count){e.Item=new ListViewItem("");return;}var x=data[e.ItemIndex];
  e.Item=new ListViewItem(new[]{Path.GetFileName(x.path),x.bytes<0?"":fmt(x.bytes),x.date==default(DateTime)?"":x.date.ToString("yyyy-MM-dd HH:mm"),x.note,x.path});
  if(page.SelectedIndex==5)e.Item.BackColor=Color.FromName(x.note);};
- lv.DoubleClick+=(s,e)=>{var x=selected();if(x!=null&&page.SelectedIndex!=10)Locate6(x.path);};
+ ClickList080(lv,i=>page.SelectedIndex==8&&i<data.Count?data[i].path:null);
+ lv.DoubleClick+=(s,e)=>{var x=selected();if(page.SelectedIndex==8&&x!=null&&ClickFile080(x.path))return;if(x!=null&&page.SelectedIndex!=10)Locate6(x.path);};
  Keys714(lv);lv.KeyDown+=(s,e)=>{if(page.SelectedIndex!=10&&e.KeyCode==Keys.Space&&selected()!=null){e.SuppressKeyPress=true;Peek(selected().path);}};
  map.Paint+=(s,e)=>{long total=data.Sum(x=>x.bytes);int left=0,i=0;foreach(var x in data.Take(20)){if(total==0)break;int w=(int)(map.Width*(double)x.bytes/total);var box=new Rectangle(left,2,Math.Max(0,w-2),map.Height-5);
  using(var b=new SolidBrush(new[]{Color.Pink,Color.PowderBlue,Color.PaleGoldenrod,Color.Thistle,Color.LightSeaGreen}[i++%5]))e.Graphics.FillRectangle(b,box);
@@ -130,7 +131,7 @@ void Hub(int initial=0){
  var cb=new CheckBox{AutoSize=true,Text=label,Checked=opts6.Contains(label)};bar.Controls.Add(cb);cb.CheckedChanged+=(s,e)=>{if(label==lookKey63){SetLook63(cb.Checked);return;}if(label=="解压后询问回收"){if(cb.Checked)opts6.Remove(NoZipAsk);else opts6.Add(NoZipAsk);}if(cb.Checked)opts6.Add(label);else opts6.Remove(label);Write6("prefs6",opts6);Hot6();};}}
  refresh6();};
  var timer=new Timer{Interval=450};timer.Tick+=(s,e)=>{if(page.SelectedIndex==10){data=new List<Entry6>{new Entry6("文件索引",busy?status.Text:"空闲"),new Entry6("下载监听",zipReady?"运行中":"未监听"),new Entry6("解压与核对",unpacking?job6:"空闲"),new Entry6("暂存篮",transfer6?active6:"空闲")};lv.VirtualListSize=data.Count;lv.Invalidate();info.Text=(paused6?"已暂停扫描和新下载队列":"运行中")+"   "+(busy?status.Text:"索引空闲")+"   "+(unpacking?"下载处理中 "+job6:zipReady?"监听中":"未监听")+"   "+active6;}};timer.Start();
- d.FormClosed+=(s,e)=>{timer.Dispose();epoch++;refresh6=null;};page.SelectedIndexChanged+=(s,e)=>config();filter.SelectedIndexChanged+=(s,e)=>{if(filter.SelectedIndex>=0)refresh6();};page.SelectedIndex=initial;d.Show(this);}
+ d.FormClosed+=(s,e)=>{timer.Dispose();epoch++;refresh6=null;};page.SelectedIndexChanged+=(s,e)=>config();filter.SelectedIndexChanged+=(s,e)=>{if(filter.SelectedIndex>=0)refresh6();};page.SelectedIndex=initial;if(building080)Mount080(d,"工具中心");else d.Show(this);}
 void Pin6(string path,string color){var a=Read6("pins6").Where(x=>!CI.Equals(x.Split('\t')[0],path)).ToList();if(color!="")a.Insert(0,path+"\t"+color);Write6("pins6",a);}
 
 HashSet<string> opts6=new HashSet<string>();string job6="";
@@ -184,6 +185,8 @@ void Notice6(string p,string note,string output){
 
 async void Unpack6(string path){if(unpacking)return;unpacking=true;try{var dest=await Task.Run(()=>ExtractZip(path));Notice6(path,"",dest);}catch(Exception e){MessageBox.Show(e.Message);}finally{unpacking=false;}}
 }
+
+
 
 
 

@@ -253,8 +253,9 @@ partial class OKFile{
  grid.DoubleClick+=(s,e)=>{if(pick()!=null)Locate6(current());};grid.KeyDown+=(s,e)=>{if(e.KeyCode==Keys.Space&&pick()!=null){e.SuppressKeyPress=true;Peek(current());}};
  f.DragEnter+=(s,e)=>e.Effect=e.Data.GetDataPresent(DataFormats.FileDrop)?DragDropEffects.Copy:DragDropEffects.None;
  f.DragDrop+=(s,e)=>{path.Text=((string[])e.Data.GetData(DataFormats.FileDrop))[0];};
- f.FormClosing+=(s,e)=>{if(cancel7!=null)cancel7.Cancel();else if(pending)e.Cancel=true;};nav.SelectedIndex=index;f.Show(this);}
+ f.FormClosing+=(s,e)=>{if(cancel7!=null)cancel7.Cancel();else if(pending)e.Cancel=true;};nav.SelectedIndex=index;if(building080)Mount080(f,"文件助手");else f.Show(this);}
 }
+
 
 
 

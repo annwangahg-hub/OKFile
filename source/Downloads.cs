@@ -38,7 +38,7 @@ partial class OKFile{
  var lines=File.ReadAllLines(config);enabledZip=lines[0]=="on";unzip=lines[1]=="on";notifyZip=lines[2]=="on";compare=lines[3]=="on";rules=Encoding.UTF8.GetString(Convert.FromBase64String(lines[4]));sources=lines.Skip(5).ToList();if(enabledZip)WatchAll();}
  catch(Exception ex){Record("请检查下载设置 "+ex.Message);}}
  void DownloadOptions(){
- using(var f=new Form{Icon=System.Drawing.Icon.ExtractAssociatedIcon(Application.ExecutablePath),Text="下载管理   /   OKFile",BackColor=BackColor,Font=Font,StartPosition=FormStartPosition.CenterParent,ClientSize=new Size(Px(766),Px(528)),AutoScroll=true}){
+ {var f=new Form{Icon=System.Drawing.Icon.ExtractAssociatedIcon(Application.ExecutablePath),Text="下载管理   /   OKFile",BackColor=BackColor,Font=Font,StartPosition=FormStartPosition.CenterParent,ClientSize=new Size(Px(766),Px(528)),AutoScroll=true};
  var tabs=new TabControl();Put(f,tabs,Px(16),Px(54),Px(732),Px(404));
  var a=new TabPage("监听目录");var b=new TabPage("自定义规则");var c=new TabPage("处理记录");Center713(tabs);tabs.TabPages.AddRange(new[]{a,b,c});
  foreach(TabPage pg in tabs.TabPages){pg.BackColor=BackColor;pg.AutoScroll=true;}
@@ -58,8 +58,9 @@ partial class OKFile{
  var edit=new TextBox{Multiline=true,ScrollBars=ScrollBars.Both,WordWrap=false,Text=rules};put(b,edit,12,78,690,213);
  put(b,new Label{Text="例   zip;7z | Foley | 拟音素材 | 解压\r\n未匹配的普通文件只记录，压缩包跟随自动解压开关。"},12,305,685,60);
  activity=new ListBox{HorizontalScrollbar=true};activity.Items.AddRange(records.ToArray());put(c,activity,12,12,690,294);
- put(c,new Label{Text="双击记录定位原文件。版本识别仅供参考。下载中心保留最近 500 条下载记录。"},12,316,686,36);
- activity.DoubleClick+=(s,e)=>{string line=activity.SelectedItem as string;if(line==null)return;string path=line.Split('|').Last().Trim();if(File.Exists(path))Process.Start("explorer.exe","/select,\""+path+"\"");};
+ put(c,new Label{Text="单击媒体预览，双击其他记录定位。版本识别仅供参考。下载中心保留最近 500 条下载记录。"},12,316,686,36);
+ activity.MouseClick+=(s,e)=>{int at=activity.IndexFromPoint(e.Location);if(at>=0&&e.Button==MouseButtons.Left)DownloadClick080(activity.Items[at].ToString().Split('|').Last().Trim());};
+ activity.DoubleClick+=(s,e)=>{string line=activity.SelectedItem as string;if(line==null)return;string path=line.Split('|').Last().Trim();if(!ClickFile080(path)&&File.Exists(path))Process.Start("explorer.exe","/select,\""+path+"\"");};
  var save=new Button{Text="保存设置",BackColor=Color.FromArgb(229,215,218)};put(f,save,600,469,145,41);
  put(f,new Label{Text="离线新增在下次启动时提醒 · 不自动移动或删除"},21,480,550,34);
  save.Click+=(s,e)=>{try{
@@ -71,7 +72,8 @@ partial class OKFile{
  Directory.CreateDirectory(home);File.WriteAllLines(config,new[]{on.Checked?"on":"off",unzipBox.Checked?"on":"off",pop.Checked?"on":"off",dup.Checked?"on":"off",Convert.ToBase64String(Encoding.UTF8.GetBytes(edit.Text))}.Concat(paths));
  generation++;enabledZip=on.Checked;unzip=unzipBox.Checked;notifyZip=pop.Checked;compare=dup.Checked;sources=paths;rules=edit.Text;if(enabledZip)WatchAll();else{downloadsButton.Text="下载管理";Record("已关闭监听");}f.Close();}
  catch(Exception ex){MessageBox.Show(f,ex.Message);}};
- f.ShowDialog(this);activity=null;}}
+ tabs.Anchor|=AnchorStyles.Bottom|AnchorStyles.Right;save.Anchor=AnchorStyles.Bottom|AnchorStyles.Right;foreach(var l in f.Controls.OfType<Label>())l.Anchor=AnchorStyles.Left|AnchorStyles.Bottom;
+ f.Disposed+=(s,e)=>activity=null;if(building080)Mount080(f,"下载管理");else using(f)f.ShowDialog(this);}}
 
 
  static List<string[]> ParseRules(string text){
@@ -296,6 +298,8 @@ partial class OKFile{
  app.halt=true;if(!File.Exists(Path.Combine(month,"chat","note.txt")))return 57;if(!File.Exists(Path.Combine(folder,"live","ok.txt"))||Directory.Exists(Path.Combine(folder,"old")))return 47;
  Console.WriteLine("ZIP OK");return 0;}
 }
+
+
 
 
 

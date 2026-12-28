@@ -1,4 +1,4 @@
-# OKFile 0.7.15 · Windows x64
+# OKFile 0.8.0 · Windows x64
 
 [下载 Windows 完整包](https://github.com/annwangahg-hub/OKFile/releases/latest)。已安装的用户可从「设置更新 → 检查在线更新」升级。更新前请关闭预览窗口。0.7.1 起跳过未变化的组件，更新助手遇到文件冲突时使用独立副本。也可先从托盘退出旧版，解压至独立目录启动 OKFile.exe，保留 vault.dll。共用本机设置及文件索引，回退仅恢复程序组件。请使用可信来源，本包未签名，请核对发布来源。
 
@@ -45,3 +45,4 @@ source 目录包含 .NET Framework 4.8 WinForms/WPF 源码和构建脚本，需�
 
 ## REAPER 导入
 下载音频或视频后仍需点确认。默认安装的 REAPER x64 已打开时，OKFile 通过一次性 ReaScript 在当前工程第 1 轨位置插入新轨，以文件名命名，在编辑光标处导入。录音时跳过，多实例时请手动拖入。REAPER 未启动时沿用直接打开媒体的方式。未收到确认时请先检查工程再重试。
+

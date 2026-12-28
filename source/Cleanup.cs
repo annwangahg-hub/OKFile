@@ -313,7 +313,7 @@ partial class OKFile{
  void Cleanup(){CleanupAt(DefaultDownloads());}
  void CleanupAt(string start72){
  if(busy||refreshing){MessageBox.Show("索引或文件任务正在进行，请稍后再打开电脑清理。");return;}
- using(var f=new Form{Icon=Icon,Text="电脑清理   ·   OKFile",Font=Font,BackColor=BackColor,ClientSize=new Size(Px(1030),Px(642)),StartPosition=FormStartPosition.CenterParent,AutoScroll=true}){
+ {var f=new Form{Icon=Icon,Text="电脑清理   ·   OKFile",Font=Font,BackColor=BackColor,ClientSize=new Size(Px(1030),Px(642)),StartPosition=FormStartPosition.CenterParent,AutoScroll=true};
  Action<Control,int,int,int,int> add=(ctrl,x,y,w,h)=>Put(f,ctrl,Px(x),Px(y),Px(w),Px(h));
  Func<string,int,int,int,Button> btn=(text,x,y,w)=>{var b=new Button{Text=text,BackColor=Color.White,FlatStyle=FlatStyle.Flat};b.FlatAppearance.BorderSize=0;add(b,x,y,w,36);return b;};
  var path=new TextBox{ReadOnly=true,Text=start72};add(path,18,19,505,30);
@@ -547,7 +547,7 @@ partial class OKFile{
  f.Height=Math.Min(work75.Height,Math.Max(f.Height,work75.Height*4/5));
  f.Shown+=(sender,args)=>fit75();fit75();
  var wheel75=new Scroll75(f,list2);Application.AddMessageFilter(wheel75);
- try{f.ShowDialog(this);}finally{Application.RemoveMessageFilter(wheel75);}}}
+ f.Disposed+=(s,e)=>{Application.RemoveMessageFilter(wheel75);if(token!=null)token.Cancel();};if(building080)Mount080(f,"电脑清理");else using(f)f.ShowDialog(this);}}
  static int CleanTest(){
  var app=new OKFile();
  var demo74=Directory.CreateDirectory(Path.Combine(home,"versions74")).FullName;File.WriteAllText(Path.Combine(demo74,"sound.rpp"),"test");
@@ -636,6 +636,7 @@ public class CleanGuard:ICleanSink{
  public void PostDeleteItem(uint f,IntPtr a,int hr,IntPtr b){}
  public void PreNewItem(uint f,IntPtr a,IntPtr b){}public void PostNewItem(uint f,IntPtr a,IntPtr b,IntPtr c,uint n,int hr,IntPtr d){}
  public void UpdateProgress(uint a,uint b){}public void ResetTimer(){}public void PauseTimer(){}public void ResumeTimer(){}}
+
 
 
 

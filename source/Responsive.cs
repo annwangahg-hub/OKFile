@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.IO;
 using System.Linq;
 using System.Collections.Generic;
@@ -96,7 +96,7 @@ partial class OKFile {
  folders.Items.AddRange(roots.ToArray());ShowRows();status.Text="本地清单已载入。";}
  catch(Exception err){if(!IsDisposed)status.Text="加载失败  "+err.Message;}
  finally{if(!IsDisposed){busy=false;actions.Enabled=true;view.Enabled=search.Enabled=true;list.Enabled=!renderPending;}}
- if(!IsDisposed){Desktop();StartZip();Start6();Start7();}
+ if(!IsDisposed){Desktop();StartZip();Start6();Start7();Init080();}
  }
 
  static int UITest(){
@@ -126,5 +126,6 @@ partial class OKFile {
  d.view.SelectedIndex=0;d.search.Text="Foley_12345.";wait();if(d.rows.Count!=1)return 96;
  pulse.Dispose();d.Close();return 0;}
 }
+
 
 

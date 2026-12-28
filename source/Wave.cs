@@ -64,7 +64,7 @@ partial class OKFile{
  using(var pen=new Pen(Color.FromArgb(83,206,255),2))e.Graphics.DrawLine(pen,head,6,head,Height-6);
  }}
  static string Code6(double s){var t=TimeSpan.FromSeconds(Math.Max(0,s));return (t.TotalHours>=1?((int)t.TotalHours)+":":"")+t.Minutes.ToString("00")+":"+t.Seconds.ToString("00")+"."+t.Milliseconds.ToString("000");}
- void WaveWindow6(string path,bool demo=false){
+ void WaveWindow6(string path,bool demo=false,bool direct=false){
  using(var d=Window6(Path.GetFileName(path),880,304))
  using(var timer=new Timer{Interval=32}){
  d.BackColor=Color.FromArgb(235,230,232);d.ForeColor=Color.FromArgb(40,36,38);d.MinimumSize=new Size(Px(570),Px(230));
@@ -101,11 +101,12 @@ partial class OKFile{
  wave.MouseUp+=(s,e)=>{if(drag){drag=false;wave.Capture=false;seek(wave.Ratio(e.X));run();}};
  d.KeyPreview=true;d.KeyDown+=(s,e)=>{if(e.KeyCode==Keys.Space||e.KeyCode==Keys.Escape){e.SuppressKeyPress=true;d.Close();}};
  d.FormClosed+=(s,e)=>{timer.Stop();player.Close();};
- d.Shown+=async(s,e)=>{try{if(!demo){player.MediaOpened+=(ss,ee)=>{if(!d.IsDisposed){play.Enabled=true;if(auto.Checked&&!playing)run();}};player.Open(new Uri(Path.GetFullPath(path)));}var a=await Task.Run(()=>Cache7(path));if(d.IsDisposed)return;wave.peaks=a;meta.Text=(a.rate/1000.0).ToString("0.###")+" kHz  ·  "+a.bits+"bit"+(a.floating?" F":"");seek(demo?.38:player.Position.TotalSeconds/a.duration);
+ d.Shown+=async(s,e)=>{try{if(!demo){player.MediaOpened+=(ss,ee)=>{if(!d.IsDisposed){play.Enabled=true;if((direct||auto.Checked)&&!playing)run();}};player.Open(new Uri(Path.GetFullPath(path)));}var a=await Task.Run(()=>Cache7(path));if(d.IsDisposed)return;wave.peaks=a;meta.Text=(a.rate/1000.0).ToString("0.###")+" kHz  ·  "+a.bits+"bit"+(a.floating?" F":"");seek(demo?.38:player.Position.TotalSeconds/a.duration);
  if(demo){play.Text="Ⅱ";play.Enabled=true;using(var b=new Bitmap(d.Width,d.Height)){d.DrawToBitmap(b,new Rectangle(Point.Empty,b.Size));b.Save("OKFile-Wave.png");}d.Close();return;}
  
  }catch(Exception err){if(!d.IsDisposed){Error7(err.Message);code.Text="无法读取此 WAV";d.Text=err.Message;if(demo)d.Close();}}};
  Application.Run(d);}}
 }
+
 
 
