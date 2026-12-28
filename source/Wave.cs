@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.IO;
 using System.Drawing;
 using System.Windows.Forms;
@@ -42,7 +42,7 @@ partial class OKFile{
  }
  class Wave6:Panel{
  public Peaks6 peaks;public double pos;public int margin6=22;Bitmap cache;
- public Wave6(){DoubleBuffered=true;ResizeRedraw=true;BackColor=Color.FromArgb(38,33,30);Cursor=Cursors.Cross;}
+ public Wave6(){DoubleBuffered=true;ResizeRedraw=true;BackColor=Color.FromArgb(140,140,140);Cursor=Cursors.Cross;}
  protected override void Dispose(bool disposing){if(disposing&&cache!=null)cache.Dispose();base.Dispose(disposing);}
  public double Ratio(int x){return Math.Min(1,Math.Max(0,(x-margin6)/(double)Math.Max(1,Width-margin6*2)));}
  protected override void OnPaint(PaintEventArgs e){
@@ -50,10 +50,10 @@ partial class OKFile{
  var a=peaks;int w=Width-2*margin6;
  if(cache==null||cache.Size!=Size){
  if(cache!=null)cache.Dispose();cache=new Bitmap(Width,Height);
- using(var g=Graphics.FromImage(cache))using(var pen=new Pen(Color.FromArgb(199,198,198))){
+ using(var g=Graphics.FromImage(cache))using(var pen=new Pen(Color.FromArgb(16,16,16))){
  g.Clear(BackColor);float lane=(Height-12f)/a.channels;
  for(int c=0;c<a.channels;c++){
- float mid=6+(c+.5f)*lane,amp=lane*.475f;
+ if(c>0)using(var divider=new Pen(Color.FromArgb(144,48,73)))g.DrawLine(divider,0,6+c*lane,Width,6+c*lane);float mid=6+(c+.5f)*lane,amp=lane*.475f;
  g.DrawLine(pen,margin6,mid,Width-margin6,mid);
  for(int x=0;x<w;x++){
  int i=x*a.bins/w,end=Math.Min(a.bins,Math.Max(i+1,(x+1)*a.bins/w));float lo=0,hi=0;
@@ -61,19 +61,19 @@ partial class OKFile{
  g.DrawLine(pen,x+margin6,mid-hi*amp,x+margin6,mid-lo*amp);
  }}}}
  e.Graphics.DrawImageUnscaled(cache,0,0);int head=margin6+(int)(pos*w);
- using(var pen=new Pen(Color.FromArgb(246,244,242),2))e.Graphics.DrawLine(pen,head,6,head,Height-6);
+ using(var pen=new Pen(Color.FromArgb(83,206,255),2))e.Graphics.DrawLine(pen,head,6,head,Height-6);
  }}
  static string Code6(double s){var t=TimeSpan.FromSeconds(Math.Max(0,s));return (t.TotalHours>=1?((int)t.TotalHours)+":":"")+t.Minutes.ToString("00")+":"+t.Seconds.ToString("00")+"."+t.Milliseconds.ToString("000");}
  void WaveWindow6(string path,bool demo=false){
  using(var d=Window6(Path.GetFileName(path),880,304))
  using(var timer=new Timer{Interval=32}){
- d.BackColor=Color.FromArgb(38,33,30);d.ForeColor=Color.WhiteSmoke;d.MinimumSize=new Size(Px(570),Px(230));
+ d.BackColor=Color.FromArgb(235,230,232);d.ForeColor=Color.FromArgb(40,36,38);d.MinimumSize=new Size(Px(570),Px(230));
  Place7(d);var wave=new Wave6{Dock=DockStyle.Fill,margin6=Px(19)};
  var foot=new Panel{Dock=DockStyle.Bottom,Height=Px(46)};
- var code=new Label{ForeColor=Color.Silver,TextAlign=ContentAlignment.MiddleLeft,Text="正在读取波形…",Font=new Font("Consolas",Px(12),GraphicsUnit.Pixel)};
+ var code=new Label{ForeColor=Color.FromArgb(58,52,55),TextAlign=ContentAlignment.MiddleLeft,Text="正在读取波形…",Font=new Font("Consolas",Px(12),GraphicsUnit.Pixel)};
  var meta=new Label{TextAlign=ContentAlignment.MiddleRight,Font=new Font("Segoe UI",Px(12),GraphicsUnit.Pixel)};
- var play=new Button{FlatStyle=FlatStyle.Flat,BackColor=Color.FromArgb(52,47,44),ForeColor=Color.White,Text="▶",Enabled=false};play.FlatAppearance.BorderSize=0;
- var auto=new CheckBox{Text="Auto Play",ForeColor=Color.Gainsboro,Font=meta.Font};
+ var play=new Button{FlatStyle=FlatStyle.Flat,BackColor=Color.FromArgb(226,199,210),ForeColor=Color.FromArgb(60,39,48),Text="▶",Enabled=false};play.FlatAppearance.BorderSize=0;
+ var auto=new CheckBox{Text="Auto Play",ForeColor=Color.FromArgb(58,52,55),Font=meta.Font};
  var volume=new Panel{Cursor=Cursors.Hand};
  foot.Controls.AddRange(new Control[]{code,meta,play,auto,volume});d.Controls.Add(wave);d.Controls.Add(foot);
  Action layout=()=>{int w=d.ClientSize.Width,mid=w/2;code.SetBounds(Px(19),0,Px(200),Px(38));meta.SetBounds(Px(219),0,Math.Max(1,mid-Px(305)),Px(38));meta.Visible=w>=Px(850);
@@ -86,7 +86,7 @@ partial class OKFile{
  Action<int> adjust=n=>{vol=Math.Max(0,Math.Min(100,n));player.Volume=vol*.01;volume.Invalidate();};
  volume.Paint+=(s,e)=>{int y=volume.Height/2,x=Px(7)+(volume.Width-Px(14))*vol/100;e.Graphics.SmoothingMode=System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
  using(var pen=new Pen(Color.Gray,Px(4)))e.Graphics.DrawLine(pen,Px(7),y,volume.Width-Px(7),y);
- e.Graphics.FillEllipse(Brushes.LightGray,x-Px(6),y-Px(6),Px(12),Px(12));};
+ e.Graphics.FillEllipse(Brushes.DimGray,x-Px(6),y-Px(6),Px(12),Px(12));};
  MouseEventHandler change=(s,e)=>{if(e.Button==MouseButtons.Left)adjust((e.X-Px(7))*100/Math.Max(1,volume.Width-Px(14)));};
  volume.MouseDown+=change;volume.MouseMove+=change;volume.MouseUp+=(s,e)=>save();d.MouseWheel+=(s,e)=>{adjust(vol+8*Math.Sign(e.Delta));save();};
  Action<double> seek=x=>{if(wave.peaks==null)return;wave.pos=Math.Max(0,Math.Min(1,x));code.Text=Code6(wave.pos*wave.peaks.duration)+" / "+Code6(wave.peaks.duration);wave.Invalidate();};
