@@ -1,4 +1,4 @@
-# OKFile 0.7.8 · Windows x64
+# OKFile 0.7.9 · Windows x64
 
 [下载 Windows 完整包](https://github.com/annwangahg-hub/OKFile/releases/latest)。已安装的用户可从「设置更新 → 检查在线更新」升级。更新前请关闭预览窗口。0.7.1 起跳过未变化的组件，更新助手遇到文件冲突时使用独立副本。也可通过「设置更新 → 选择本地更新包」选原 ZIP。也可先从托盘退出旧版，解压至独立目录启动 OKFile.exe，保留 vault.dll。共用本机设置及文件索引，回退仅恢复程序组件。请使用可信来源，本包未签名，请核对发布来源。
 

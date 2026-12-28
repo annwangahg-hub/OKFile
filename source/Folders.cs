@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.IO;
 using System.Linq;
 using System.Drawing;
@@ -7,7 +7,7 @@ using System.Collections.Generic;
 using System.Threading.Tasks;
 using System.Text.RegularExpressions;
 partial class OKFile{
- class Folder62{public string path,key,reason;public Version v;public bool old;}
+ class Folder62{public string path,key,reason;public Version v;public bool old,older79;}
  static List<Folder62> Folders62(IEnumerable<DirectoryInfo> dirs,int count,List<string> safe){
  var rows=new List<Folder62>();
  foreach(var dir in dirs)try{
@@ -22,7 +22,7 @@ partial class OKFile{
  bool software=false;
  foreach(var x in group.OrderByDescending(x=>x.v)){
  bool locked=Blocked(x.path,safe)||safe.Any(p=>Under(p,x.path));
- bool known=Regex.IsMatch(x.path.Substring(x.path.LastIndexOf('\\')+1),@"(?i)(?:^OKFile[-_ ]|[-_ ](?:win(?:dows)?(?:32|64)?|macos|linux|portable|x64|arm64)(?:[-_ ]|$))");
+ bool known=File.Exists(Path.Combine(x.path,"manifest.json"))||Regex.IsMatch(x.path.Substring(x.path.LastIndexOf('\\')+1),@"(?i)(?:^OKFile[-_ ]|[-_ ](?:win(?:dows)?(?:32|64)?|macos|linux|portable|x64|arm64)(?:[-_ ]|$))");
  bool personal=false;
  if(!locked)try{foreach(var p in new DirectoryInfo(x.path).EnumerateFileSystemInfos()){
  if(Project(p.FullName)||(p.Attributes&FileAttributes.ReparsePoint)!=0){locked=true;break;}
@@ -30,10 +30,10 @@ partial class OKFile{
  if(Media(p.Name)||OfficeDoc(p.Name)||Regex.IsMatch(p.Name,@"(?i)\.(db|sqlite|ini|json|bak|rpp|wav|flac|mp3|png|jpg|pdf|docx|xlsx)$"))personal=true;
  }}catch{locked=true;}
  software|=known;
- x.old=!recent.Contains(x.v)&&!locked;
+ x.older79=!recent.Contains(x.v);x.old=x.older79&&!locked;
  x.reason=locked?"使用中或受保护":!x.old?"保留新版":personal?"旧版 · 含数据，请核对":"旧版 · 检查后可删除";
  }
- if(software&&group.Any(x=>x.old))review.AddRange(group.OrderByDescending(x=>x.v));
+ if(software&&group.Any(x=>x.older79))review.AddRange(group.OrderByDescending(x=>x.v));
  }
  return review;}
  void ShowFolders62(Form owner,List<Folder62> rows){
@@ -45,7 +45,7 @@ partial class OKFile{
  Action locate=()=>{if(lv.SelectedItems.Count>0)Locate6(((Folder62)lv.SelectedItems[0].Tag).path);};
  lv.DoubleClick+=(s,e)=>locate();var bar=new FlowLayoutPanel{Dock=DockStyle.Bottom,Height=Px(54),FlowDirection=FlowDirection.RightToLeft};
  B6(bar,"定位所选文件夹",locate);B6(bar,"关闭",f.Close);
- f.Controls.AddRange(new Control[]{lv,title,bar});lv.Items[rows.FindIndex(x=>x.old)].Selected=true;
+ f.Controls.AddRange(new Control[]{lv,title,bar});if(rows.Count>0)lv.Items[Math.Max(0,rows.FindIndex(x=>x.old))].Selected=true;
  f.Shown+=(s,e)=>lv.Focus();f.ShowDialog(owner);
  }}
  string folderState62="";bool checking62;
