@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.IO;
@@ -78,10 +78,26 @@ partial class OKFile{
  static string[] MatchRule(string p,string text){
  string ext=Path.GetExtension(p).TrimStart('.');
  return ParseRules(text).FirstOrDefault(r=>(r[0]=="*"||r[0].Split(';').Any(z=>z.Trim().TrimStart('.').Equals(ext,StringComparison.OrdinalIgnoreCase)))&&Contains(Path.GetFileName(p),r[1]))??new[]{"","","其他","解压"};}
+ static IEnumerable<DirectoryInfo> WatchFolders73(DirectoryInfo root){
+ yield return root;
+ foreach(var d in root.EnumerateDirectories()){
+ if((d.Attributes&FileAttributes.ReparsePoint)!=0)continue;
+ if(Regex.IsMatch(d.Name,@"^20\d\d[-_](0[1-9]|1[0-2])$")){yield return d;continue;}
+ if(!root.Name.Equals("WXWork",StringComparison.OrdinalIgnoreCase)||!Regex.IsMatch(d.Name,@"^[0-9]+$"))continue;
+ DirectoryInfo[] months;
+ try{
+ var cache=new DirectoryInfo(Path.Combine(d.FullName,"Cache"));
+ var files=new DirectoryInfo(Path.Combine(cache.FullName,"File"));
+ if(!cache.Exists||(cache.Attributes&FileAttributes.ReparsePoint)!=0||!files.Exists||(files.Attributes&FileAttributes.ReparsePoint)!=0)continue;
+ months=files.GetDirectories("20??-??").Where(m=>Regex.IsMatch(m.Name,@"^20\d\d-(0[1-9]|1[0-2])$")&&(m.Attributes&FileAttributes.ReparsePoint)==0).OrderByDescending(m=>m.Name).Take(2).ToArray();
+ }catch(IOException){continue;}catch(UnauthorizedAccessException){continue;}
+ foreach(var month in months)yield return month;
+ }
+ }
  static Dictionary<string,string> Snapshot(string path){
  var found=new Dictionary<string,string>(StringComparer.OrdinalIgnoreCase);
  var root=new DirectoryInfo(path);
- foreach(var folder in new[]{root}.Concat(root.EnumerateDirectories().Where(d=>Regex.IsMatch(d.Name,@"^20\d\d[-_](0[1-9]|1[0-2])$")&&(d.Attributes&FileAttributes.ReparsePoint)==0))){
+ foreach(var folder in WatchFolders73(root)){
  foreach(var f in folder.EnumerateFiles()){
  try{if(!Regex.IsMatch(f.Name,@"^(\.|~)|\.(crdownload|download|part|partial|tmp|temp|aria2|opdownload)$",RegexOptions.IgnoreCase)&&(f.Attributes&(FileAttributes.ReparsePoint|FileAttributes.System|FileAttributes.Offline|FileAttributes.Hidden))==0)
  found[f.FullName]=f.Length+"-"+f.LastWriteTimeUtc.Ticks;}catch(IOException){}}
