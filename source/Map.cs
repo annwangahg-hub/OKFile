@@ -44,7 +44,7 @@ partial class OKFile:Form {
  buttons61=actions.Controls.OfType<Button>().ToArray();
  foreach(var b in buttons61){b.Padding=Padding.Empty;b.AutoSize=false;b.Margin=Padding.Empty;b.TextAlign=ContentAlignment.MiddleCenter;b.UseMnemonic=false;}
  more61=new Button{Text="更多 ▾",FlatStyle=FlatStyle.Flat,BackColor=actions.BackColor};more61.FlatAppearance.BorderSize=0;actions.Controls.Add(more61);
- more61.Click+=(s,e)=>{var m=new ContextMenuStrip();foreach(var b in buttons61.Where(z=>!z.Visible)){var item=m.Items.Add(b.Text,null,(ss,ee)=>{var act=b.Tag as Action;if(b.Enabled&&act!=null)act();});item.Enabled=b.Enabled;}m.Closed+=(ss,ee)=>m.Dispose();m.Show(more61,0,more61.Height);};
+ more61.Click+=(s,e)=>{var m=new ContextMenuStrip();foreach(var b in buttons61.Where(z=>!z.Visible)){var item=m.Items.Add(b.Text,null,(ss,ee)=>{var act=b.Tag as Action;if(b.Enabled&&act!=null)act();});item.Enabled=b.Enabled;}DisposeMenu081(m);m.Show(more61,0,more61.Height);};
  actions.Parent.SizeChanged+=(s,e)=>Arrange61();Shown+=(s,e)=>Arrange61();Arrange61();
  }
  Button stop; volatile bool cancel; int skipped;

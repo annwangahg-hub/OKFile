@@ -9,10 +9,17 @@ partial class OKFile{
  Dictionary<string,Button> nav080=new Dictionary<string,Button>();
  Dictionary<string,Form> panes080=new Dictionary<string,Form>();
  string active080="文件搜索";bool building080;
+ void DisposeMenu081(ContextMenuStrip menu){
+ // WinForms still reparents the dropdown handle after Closed returns.
+ menu.Closed+=(sender,args)=>{
+ if(IsHandleCreated&&!Disposing&&!IsDisposed)
+ BeginInvoke((MethodInvoker)(()=>{if(!menu.IsDisposed&&!menu.Visible)menu.Dispose();}));
+ };
+ }
  void Menu080(Control anchor,params object[] items){
  var m=new ContextMenuStrip{Font=Font};
  for(int i=0;i<items.Length;i+=2){var act=(Action)items[i+1];m.Items.Add((string)items[i],null,(s,e)=>act());}
- m.Closed+=(s,e)=>m.Dispose();m.Show(anchor,0,anchor.Height);
+ DisposeMenu081(m);m.Show(anchor,0,anchor.Height);
  }
  void Rail080(){
  if(stage080==null)return;
