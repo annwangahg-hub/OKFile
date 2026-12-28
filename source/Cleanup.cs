@@ -32,7 +32,7 @@ partial class OKFile{
  var file=entry as FileInfo;
  if(file==null)todo.Push((DirectoryInfo)entry);
  else{
- if(!Regex.IsMatch(entry.Name,@"(?i)\.(exe|dll|msi|pdb|manifest|ico|cs|rs|ps1)$|^(readme|license)(\.md|\.txt)?$"))return null;
+ if(!Regex.IsMatch(entry.Name,@"(?i)\.(exe|dll|msi|pdb|manifest|ico|cs|rs|ps1)$|^(readme|license|使用说明)(\.md|\.txt)?$"))return null;
  if(Regex.IsMatch(entry.Name,@"(?i)\.(exe|msi)$"))binary=true;
  bytes+=file.Length;}
  rows.Add(entry.FullName+"|"+entry.LastWriteTimeUtc.Ticks+"|"+(file==null?-1:file.Length));
@@ -112,10 +112,10 @@ partial class OKFile{
  if(Project(child.FullName)){if(Loose(child.FullName)&&CI.Equals(d,folder))mixed=true;else{marker=child.FullName;break;}}}
  if(marker!=null){r.Skip(marker,"工程目录保护");continue;}
  var versionPaths=new HashSet<string>(CI);
- if(!mixed){var group62=Folders62(children.OfType<DirectoryInfo>(),count,safe);r.folders62.AddRange(group62);foreach(var row62 in group62)versionPaths.Add(row62.path);}
+ {var group62=Folders62(children.OfType<DirectoryInfo>(),count,safe);r.folders62.AddRange(group62);foreach(var row62 in group62)versionPaths.Add(row62.path);}
  if(children.Count==0&&d!=folder){r.files.Add(new Candidate(new DirectoryInfo(d)){kind="空文件夹",why="扫描时为空"});continue;}
  foreach(var f in children){token.ThrowIfCancellationRequested();if(!(f is DirectoryInfo))r.examined++;if(r.examined%200==0)cleanStep="分析名称   ·   已检查 "+r.examined+" 个文件";
- if(mixed&&(f is DirectoryInfo||!Package(f.Name))){r.Skip(f.FullName,"RPP 同级保护，只分析独立安装包或压缩包");continue;}
+ if(mixed&&!versionPaths.Contains(f.FullName)&&(f is DirectoryInfo||!Package(f.Name))){r.Skip(f.FullName,"RPP 同级保护，仅分析软件版本目录和独立安装包、压缩包");continue;}
  if((f.Attributes&(FileAttributes.ReparsePoint|FileAttributes.Hidden|FileAttributes.System|FileAttributes.Offline))!=0||Blocked(f.FullName,safe)){r.Skip(f.FullName,"隐藏、系统、链接、离线或受保护");continue;}
  if(f is DirectoryInfo){ if(versionPaths.Contains(f.FullName)){
  var v=r.folders62.FirstOrDefault(z=>z.old&&CI.Equals(z.path,f.FullName));
@@ -192,6 +192,18 @@ partial class OKFile{
  dirs.Add(new Candidate(d){browse=true,keep=true,kind=version?"已解压目录":"文件夹",why=why});}
  if(report!=null){var empty=report.files.Where(x=>x.empty).ToDictionary(x=>x.p,CI);for(int i=0;i<dirs.Count;i++){Candidate a;if(empty.TryGetValue(dirs[i].p,out a))dirs[i]=a;}}
  return dirs.OrderBy(x=>x.p,CI).ToList();}
+ sealed class Scroll75:IMessageFilter{
+ readonly Form owner;readonly ListView rows;
+ public Scroll75(Form f,ListView v){owner=f;rows=v;}
+ [DllImport("user32.dll")] static extern IntPtr SendMessage(IntPtr hwnd,int msg,IntPtr w,IntPtr l);
+ public bool PreFilterMessage(ref Message m){
+ if(m.Msg!=0x20A||Form.ActiveForm!=owner||!owner.Enabled||!rows.Enabled||!rows.IsHandleCreated||rows.ContextMenuStrip!=null&&rows.ContextMenuStrip.Visible)return false;
+ var pt=Cursor.Position;
+ if(!owner.RectangleToScreen(owner.ClientRectangle).Contains(pt))return false;
+ if(owner.VerticalScroll.Visible&&!rows.RectangleToScreen(rows.ClientRectangle).Contains(pt))return false;
+ if(m.HWnd==rows.Handle)return false;
+ SendMessage(rows.Handle,m.Msg,m.WParam,m.LParam);return true;
+ }}
  string testFolder;int testPage;
  void Cleanup(){CleanupAt(DefaultDownloads());}
  void CleanupAt(string start72){
@@ -330,7 +342,7 @@ partial class OKFile{
  cancelScan.Enabled=false;
  if(testFolder!=null){f.Opacity=0;path.Text=testFolder;f.Shown+=async(s,e)=>{
  try{scan.PerformClick();while(working)await Task.Delay(50);
- if(list2.Items.Count!=150){Console.WriteLine(info.Text);return;}
+ int oldHeight75=list2.Height;int oldClient75=f.ClientSize.Height;f.Height+=Px(60);if(list2.Height-oldHeight75!=f.ClientSize.Height-oldClient75||list2.Bottom>=total.Top||trash.Bottom>f.ClientSize.Height)return;f.Height-=Px(60);if(list2.Items.Count!=150){Console.WriteLine(info.Text);return;}
  list2.Items[0].Checked=true;if(picked.Count!=1||!picked.First().keep)return;deselect.PerformClick();
  allBtn.PerformClick();if(picked.Count!=318)return;flip.PerformClick();if(picked.Count!=0)return;picks74[2].PerformClick();if(picked.Count!=318)return;tabs74[1].PerformClick();if(picked.Count!=318)return;tabs74[0].PerformClick();if(picked.Count!=318)return;deselect.PerformClick();
  next.PerformClick();if(page!=1)return;
@@ -338,10 +350,42 @@ partial class OKFile{
  verifyBox.Checked=true;scan.PerformClick();cancelScan.PerformClick();while(working)await Task.Delay(50);
  if(info.Text.StartsWith("已停止"))testPage=1;Console.WriteLine("paging and stop "+testPage);
  }finally{f.Close();}};}
- f.ShowDialog(this);}}
+ var baseSize=f.ClientSize;
+ var layout75=f.Controls.Cast<Control>().ToDictionary(c=>c,c=>c.Bounds);
+ f.AutoScroll=false;
+ var work75=Screen.FromControl(this).WorkingArea;
+ int border75=f.Height-f.ClientSize.Height;
+ f.MinimumSize=new Size(Math.Min(f.Width,work75.Width),Math.Min(Px(515)+border75,work75.Height));
+ Action fit75=()=>{
+ int dx=f.ClientSize.Width-baseSize.Width,dy=f.ClientSize.Height-baseSize.Height;
+ f.SuspendLayout();
+ try{
+ foreach(var pair in layout75){
+ var c=pair.Key;var b=pair.Value;
+ if(c==list2){b.Width+=dx;b.Height+=dy;}
+ else if(b.Y>=Px(500)){b.Y+=dy;if(c==total)b.Width+=dx;else if(b.X>=Px(670))b.X+=dx;}
+ else if(c==path||c==info)b.Width+=dx;
+ else if(b.Y<Px(55)&&b.X>Px(510)||c==only72||c==up72||c==verifyBox)b.X+=dx;
+ else continue;
+ c.Bounds=b;
+ }
+ for(int k=0;k<5;k++){
+ int l=Px(18)+(f.ClientSize.Width-Px(35))*k/5;
+ int w=Px(18)+(f.ClientSize.Width-Px(35))*(k+1)/5-l-Px(6);
+ foreach(var c in new[]{tabs74[k],k==0?deselect:picks74[k]})c.SetBounds(l,c.Top,w,c.Height);}
+ int free=Math.Max(0,list2.ClientSize.Width-Px(26));
+ int[] pct={13,24,9,18,19,17};
+ for(int i=0;i<6;i++)list2.Columns[i].Width=free*pct[i]/100;
+ }finally{f.ResumeLayout();}
+ };
+ f.ClientSizeChanged+=(sender,args)=>{if(f.WindowState!=FormWindowState.Minimized)fit75();};
+ f.Height=Math.Min(work75.Height,Math.Max(f.Height,work75.Height*4/5));
+ f.Shown+=(sender,args)=>fit75();fit75();
+ var wheel75=new Scroll75(f,list2);Application.AddMessageFilter(wheel75);
+ try{f.ShowDialog(this);}finally{Application.RemoveMessageFilter(wheel75);}}}
  static int CleanTest(){
  var app=new OKFile();
- var demo74=Directory.CreateDirectory(Path.Combine(home,"versions74")).FullName;
+ var demo74=Directory.CreateDirectory(Path.Combine(home,"versions74")).FullName;File.WriteAllText(Path.Combine(demo74,"sound.rpp"),"test");
  foreach(var version in new[]{"1.0","2.0","3.0"})File.WriteAllText(Path.Combine(Directory.CreateDirectory(Path.Combine(demo74,"Tool-"+version+"-win64")).FullName,"Tool.exe"),"test");
  var safe74=new List<string>();var token74=System.Threading.CancellationToken.None;
  var test74=app.Analyze(demo74,false,2,safe74,token74,false).files.SingleOrDefault(x=>x.snapshot74!=null);
