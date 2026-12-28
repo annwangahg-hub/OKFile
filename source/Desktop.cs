@@ -9,8 +9,8 @@ using System.Diagnostics;
 using System.Threading.Tasks;
 using Microsoft.Win32;
 using System.Collections.Concurrent;
-[assembly:System.Reflection.AssemblyVersion("0.7.10.0")]
-[assembly:System.Reflection.AssemblyFileVersion("0.7.10.0")]
+[assembly:System.Reflection.AssemblyVersion("0.7.11.0")]
+[assembly:System.Reflection.AssemblyFileVersion("0.7.11.0")]
 [assembly:System.Reflection.AssemblyProduct("OKFile")]
 partial class OKFile{
  [DllImport("user32.dll",SetLastError=true)]static extern bool RegisterHotKey(IntPtr h,int id,uint mod,uint key);
@@ -36,7 +36,7 @@ partial class OKFile{
   if(!first&&a.Length==0){
  var other=OtherCopy();
  while(other!=null){
- var answer=MessageBox.Show(other+"\r\n\r\n你刚打开的是  "+AppVersion+"\r\n"+Application.ExecutablePath+"\r\n\r\n请在任务栏右下角找到 OKFile，右键选「退出」，再点「重试」。点窗口 X 可能仅隐藏到托盘。\r\n如要保留原快捷方式，也可取消并在旧版「设置更新」里选择新版 ZIP。","OKFile · 另一份程序正在运行",MessageBoxButtons.RetryCancel,MessageBoxIcon.Information);
+ var answer=MessageBox.Show(other+"\r\n\r\n你刚打开的是  "+AppVersion+"\r\n"+Application.ExecutablePath+"\r\n\r\n请在任务栏右下角找到 OKFile，右键选「退出」，再点「重试」。点窗口 X 可能仅隐藏到托盘。\r\n如要保留原快捷方式，也可取消并在旧版「设置更新」里点击「检查在线更新」。","OKFile · 另一份程序正在运行",MessageBoxButtons.RetryCancel,MessageBoxIcon.Information);
  if(answer!=DialogResult.Retry)return false;
  try{first=singleton.WaitOne(1200);}catch(System.Threading.AbandonedMutexException){first=true;}
  if(first)break;
@@ -106,10 +106,10 @@ partial class OKFile{
  var b=cb("全局快速搜索    Ctrl + Alt + "+(Keys)searchKey7+"   ·   "+hotStatus,hot,56);
  var c=cb("运行时自动更新已扫描目录的索引",live,97);
  var shell=cb("启用资源管理器右键菜单（当前 Windows 用户）",Installed(),138);
- var look63=cb("资源管理器空格预览    ·    选中单个本地文件后按空格",opts6.Contains(lookKey63),178);var desc=new Label{Text="Windows 11 可在「显示更多选项」查看菜单。移动软件后请重新启用。\r\n支持 GitHub 更新和本地 ZIP。保留原索引及上一版程序。"};
+ var look63=cb("资源管理器空格预览    ·    选中单个本地文件后按空格",opts6.Contains(lookKey63),178);var desc=new Label{Text="Windows 11 可在「显示更多选项」查看菜单。移动软件后请重新启用。\r\n通过 GitHub 在线更新。保留原索引及上一版程序。"};
  Put(d,desc,Px(25),Px(215),Px(510),Px(46));
  Action<string,int,int,Action> btn=(text,x,y,action)=>{var u=new Button{Text=text,BackColor=Color.White};Put(d,u,Px(x),Px(y),Px(152),Px(42));u.Click+=(s,e)=>{try{action();}catch(Exception err){MessageBox.Show(err.Message);}};};
- btn("选择本地更新包",23,263,()=>Upgrade(d,false));btn("回退上一版",194,263,()=>Upgrade(d,true));btn("检查在线更新",365,263,()=>Online(d));
+ btn("回退上一版",23,263,()=>Upgrade(d,true));btn("检查在线更新",375,263,()=>Online(d));
   var location=new TextBox{Text=Application.ExecutablePath,ReadOnly=true,BackColor=Color.White};Put(d,location,Px(23),Px(344),Px(338),Px(32));
  var tip=new ToolTip();tip.SetToolTip(location,"当前运行路径，双击定位程序");location.DoubleClick+=(s,e)=>Process.Start("explorer.exe","/select,"+Q(Application.ExecutablePath));
  btn("保存设置",375,339,()=>{if(shell.Checked!=Installed()||shell.Checked&&!ShellReady7())Shell(shell.Checked);SetLook63(look63.Checked);hideClose=a.Checked;hot=b.Checked;live=c.Checked;Directory.CreateDirectory(home);File.WriteAllLines(pref,new[]{hideClose.ToString(),hot.ToString(),live.ToString()});MonitorRoots();Hot();d.Close();});d.ShowDialog(this);}}
@@ -238,12 +238,12 @@ partial class OKFile{
  if(HashFile(Path.Combine(stage,core[0]))!=args[3]||HashFile(Path.Combine(stage,core[1]))!=args[4])throw new IOException("更新文件已发生变化");
  Swap(install,stage);try{foreach(var n in core){File.Delete(Path.Combine(stage,n+".old"));File.Delete(Path.Combine(stage,n));}File.Delete(Path.Combine(stage,"ready"));Directory.Delete(stage,false);}catch(IOException){}catch(UnauthorizedAccessException){}
  Process.Start(Path.Combine(install,"OKFile.exe"));return 0;
- }catch(Exception e){MessageBox.Show("本地更新失败，请核对程序目录及备份。"+e.Message);return 1;}}
+ }catch(Exception e){MessageBox.Show("安装更新失败，请核对程序目录及备份。"+e.Message);return 1;}}
  void Upgrade(Form settings,bool rollback,string online=null,Version expected=null){
  if(transfer6||unpacking||busy||refreshing)throw new IOException("请等待当前任务结束");
- if(!CI.Equals(Application.ExecutablePath,Path.Combine(install,"OKFile.exe")))throw new IOException("请先将主程序恢复为 OKFile.exe，再打开更新。");string zip=online??backup;
- if(!rollback&&online==null){using(var pick=new System.Windows.Forms.OpenFileDialog{Filter="OKFile 更新包|*.zip",Title="选择可信来源的 OKFile 完整便携包"}){if(pick.ShowDialog(settings)!=DialogResult.OK)return;zip=pick.FileName;}}
- if(!File.Exists(zip))throw new IOException("还没有上一版备份");
+ if(!CI.Equals(Application.ExecutablePath,Path.Combine(install,"OKFile.exe")))throw new IOException("请先将主程序恢复为 OKFile.exe，再打开更新。");string zip=rollback?backup:online;
+ if(!rollback&&(online==null||expected==null))throw new IOException("请重新检查在线更新");
+ if(!File.Exists(zip))throw new IOException(rollback?"还没有上一版备份":"下载文件缺失，请重试");
  var id=Guid.NewGuid().ToString("N");string stage=Path.Combine(install,id);
  bool keep=false;
  try{
@@ -259,6 +259,8 @@ partial class OKFile{
  }finally{if(!keep&&Directory.Exists(stage)){foreach(string n in core)File.Delete(Path.Combine(stage,n));Directory.Delete(stage,false);}}
  }
 }
+
+
 
 
 
