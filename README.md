@@ -1,4 +1,4 @@
-# OKFile 0.7.11 · Windows x64
+# OKFile 0.7.12 · Windows x64
 
 [下载 Windows 完整包](https://github.com/annwangahg-hub/OKFile/releases/latest)。已安装的用户可从「设置更新 → 检查在线更新」升级。更新前请关闭预览窗口。0.7.1 起跳过未变化的组件，更新助手遇到文件冲突时使用独立副本。也可先从托盘退出旧版，解压至独立目录启动 OKFile.exe，保留 vault.dll。共用本机设置及文件索引，回退仅恢复程序组件。请使用可信来源，本包未签名，请核对发布来源。
 
@@ -30,6 +30,7 @@
 ## 源码
 
 source 目录包含 .NET Framework 4.8 WinForms/WPF 源码和构建脚本，需要 Windows SDK 10.0.26100。Rust x64 MSVC 构建命令为 rustc --edition=2021 --crate-type cdylib -O vault.rs -o vault.dll，再运行 .\build.ps1。
+
 
 
 
