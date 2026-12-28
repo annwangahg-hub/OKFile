@@ -38,14 +38,14 @@ partial class OKFile{
  var lines=File.ReadAllLines(config);enabledZip=lines[0]=="on";unzip=lines[1]=="on";notifyZip=lines[2]=="on";compare=lines[3]=="on";rules=Encoding.UTF8.GetString(Convert.FromBase64String(lines[4]));sources=lines.Skip(5).ToList();if(enabledZip)WatchAll();}
  catch(Exception ex){Record("请检查下载设置 "+ex.Message);}}
  void DownloadOptions(){
- using(var f=new Form{Text="下载管理   /   OKFile",BackColor=BackColor,Font=Font,StartPosition=FormStartPosition.CenterParent,ClientSize=new Size(Px(766),Px(528)),AutoScroll=true}){
+ using(var f=new Form{Icon=System.Drawing.Icon.ExtractAssociatedIcon(Application.ExecutablePath),Text="下载管理   /   OKFile",BackColor=BackColor,Font=Font,StartPosition=FormStartPosition.CenterParent,ClientSize=new Size(Px(766),Px(528)),AutoScroll=true}){
  var tabs=new TabControl();Put(f,tabs,Px(16),Px(54),Px(732),Px(404));
  var a=new TabPage("监听目录");var b=new TabPage("自定义规则");var c=new TabPage("处理记录");tabs.TabPages.AddRange(new[]{a,b,c});
  foreach(TabPage pg in tabs.TabPages){pg.BackColor=BackColor;pg.AutoScroll=true;}
  Action<Control,Control,int,int,int,int> put=(p,k,x,y,w,h)=>Put(p,k,Px(x),Px(y),Px(w),Px(h));
  var on=new CheckBox{Text="启用下载监听",Checked=enabledZip};put(f,on,22,10,156,33);
  var unzipBox=new CheckBox{Text="自动解压",Checked=unzip};put(f,unzipBox,190,10,120,33);
- var pop=new CheckBox{Text="解压完成通知",Checked=notifyZip};put(f,pop,326,10,160,33);
+ var pop=new CheckBox{Text="下载完成通知",Checked=notifyZip};put(f,pop,326,10,160,33);
  var dup=new CheckBox{Text="按内容检查重复下载",Checked=compare};put(f,dup,502,10,224,33);
  var dirs=new ListBox{HorizontalScrollbar=true};dirs.Items.AddRange(sources.ToArray());put(a,dirs,14,16,688,145);
  Action<string,int,Action> btn=(txt,x,fn)=>{var bt=new Button{Text=txt,BackColor=Color.White,FlatStyle=FlatStyle.Flat};bt.FlatAppearance.BorderSize=0;bt.Click+=(s,e)=>fn();put(a,bt,x,170,154,36);};
@@ -113,9 +113,9 @@ partial class OKFile{
  downloadsButton.Text="下载管理";
  foreach(string folder in dirs)try{latest[folder]=await Task.Run(()=>Snapshot(folder));if(halt||id!=generation)return;trackers[folder]=new Tracker(latest[folder]);}catch(Exception ex){Record("目录不可用 "+folder+" "+ex.Message);}
  zipReady=true;Record("已监听 "+trackers.Count+" 个目录");
- while(!halt&&generation==id){
+ int cycle62=0;while(!halt&&generation==id){
  await Task.Delay(2500);if(halt||id!=generation)return;
- var jobs=new List<string>();
+ if(paused6)continue;if(cycle62++%24==0)Poll62(dirs,id);var jobs=new List<string>();
  foreach(var folder in dirs){
  try{var snap=await Task.Run(()=>Snapshot(folder));if(halt||id!=generation)return;
  latest[folder]=snap;if(!trackers.ContainsKey(folder))trackers[folder]=new Tracker(snap);
@@ -128,14 +128,14 @@ partial class OKFile{
  unpacking=true;
  try{
  var rule=MatchRule(p,rules);if(rule[3]=="跳过"){Record("规则跳过 | "+p);continue;}
- string output=null;
+ job6=Path.GetFileName(p);string output=null,origin="";
  string details=await Task.Run(()=>{
  using(var lockFile=File.Open(p,FileMode.Open,FileAccess.Read,FileShare.None)){}
- string note=(compare?Duplicate(p,files):"")+VersionsOf(p,files);
+ origin=Origin6(p);string note=(compare?Duplicate(p,files):"")+VersionsOf(p,files);
  if(unzip&&rule[3]=="解压"&&Regex.IsMatch(p,@"\.(rar|7z|zip)$",RegexOptions.IgnoreCase))output=ExtractZip(p);
  return note;});
  Record("["+rule[2]+"]   "+details+(output==null?"已接收":"已解压到 "+output)+" | "+p);
- if(output!=null)Toast(output);NotifyVersion(p,files);retries.Remove(p);
+ if(!halt)Notice6(p,details+origin,output);NotifyVersion(p,files);retries.Remove(p);
  }catch(Exception ex){int n;retries.TryGetValue(p,out n);if((ex is IOException||ex is InvalidDataException)&&n<3){retries[p]=n+1;foreach(var t in trackers.Values)t.Retry(p);Record("等待下载完成 | "+p);}else Record("跳过 "+ex.Message+" | "+p);}
  finally{unpacking=false;}
  }}}
@@ -164,7 +164,7 @@ partial class OKFile{
  using(var proc=Process.Start(start)){
  proc.StandardInput.Close();proc.BeginErrorReadLine();
  using(var timer=new System.Threading.Timer(_=>{try{proc.Kill();}catch{}},null,180000,System.Threading.Timeout.Infinite)){
- try{var buf=new byte[65536];int n;while((n=proc.StandardOutput.BaseStream.Read(buf,0,buf.Length))>0){if((limit-=n)<0)throw new InvalidOperationException("解压长度超过限制");to.Write(buf,0,n);}
+ try{var buf=new byte[65536];int n;while((n=proc.StandardOutput.BaseStream.Read(buf,0,buf.Length))>0){if(cancelExtract6)throw new OperationCanceledException("已取消解压");if((limit-=n)<0)throw new InvalidOperationException("解压长度超过限制");to.Write(buf,0,n);}
  proc.WaitForExit();if(proc.ExitCode!=0||exact&&limit!=0)throw new InvalidDataException("加密、分卷、损坏或解压超时");}
  finally{if(!proc.HasExited)proc.Kill();}}}}
  static List<Part> ListExternal(string source,string stage){
@@ -193,7 +193,7 @@ partial class OKFile{
  string full=Path.GetFullPath(Path.Combine(root,s));
  if(!full.StartsWith(root.TrimEnd('\\')+"\\",StringComparison.OrdinalIgnoreCase)||full.Length>=248)throw new InvalidOperationException("路径异常或过长");
  return full;}
- static string ExtractZip(string source){
+ static volatile bool cancelExtract6;static string ExtractZip(string source){cancelExtract6=false;
  var info=new FileInfo(source);
  if((info.Attributes&(FileAttributes.Offline|FileAttributes.ReparsePoint|FileAttributes.System))!=0||info.Length>2147483648L)throw new InvalidOperationException("仅支持本地 2 GB 以内压缩包");
  string folder=info.DirectoryName;
@@ -226,13 +226,13 @@ partial class OKFile{
  if(directory)continue;
  using(var output=new FileStream(dest,FileMode.CreateNew,FileAccess.Write,FileShare.None)){
  made.Add(dest);if(!native){Pipe("x -so -spd -p- -bsp0 -- \""+source+"\" \""+entry.FullName+"\"",output,entry.Length,true);}else using(var input=entry.native.Open()){long left=entry.Length;int n;
- while((n=input.Read(buffer,0,buffer.Length))>0){left-=n;if(left<0)throw new InvalidDataException("文件长度异常");output.Write(buffer,0,n);}
+ while((n=input.Read(buffer,0,buffer.Length))>0){if(cancelExtract6)throw new OperationCanceledException("已取消解压");left-=n;if(left<0)throw new InvalidDataException("文件长度异常");output.Write(buffer,0,n);}
  if(left!=0)throw new InvalidDataException("压缩包不完整");}}
  Zone(dest);}
  for(int i=1;i<10000;i++){
  var target=SafePath(folder,stem+(i==1?"":" ("+i+")"));
  if(Directory.Exists(target)||File.Exists(target))continue;
- var only=Directory.GetFileSystemEntries(stage);if(only.Length==1&&Directory.Exists(only[0])&&String.Equals(Path.GetFileName(only[0]),stem,StringComparison.OrdinalIgnoreCase)){Directory.Move(only[0],target);try{Directory.Delete(stage,false);}catch{}}else Directory.Move(stage,target);published=true;return target;}
+ if(cancelExtract6)throw new OperationCanceledException("已取消解压");var only=Directory.GetFileSystemEntries(stage);if(only.Length==1&&Directory.Exists(only[0])&&String.Equals(Path.GetFileName(only[0]),stem,StringComparison.OrdinalIgnoreCase)){Directory.Move(only[0],target);try{Directory.Delete(stage,false);}catch{}}else Directory.Move(stage,target);published=true;return target;}
  throw new InvalidOperationException("同名目录过多");
  }finally{if(!published){
  foreach(var path in made)try{File.Delete(path);}catch{}
@@ -275,6 +275,7 @@ partial class OKFile{
  app.halt=true;if(!File.Exists(Path.Combine(month,"chat","note.txt")))return 57;if(!File.Exists(Path.Combine(folder,"live","ok.txt"))||Directory.Exists(Path.Combine(folder,"old")))return 47;
  Console.WriteLine("ZIP OK");return 0;}
 }
+
 
 
 

@@ -9,8 +9,8 @@ using System.Diagnostics;
 using System.Threading.Tasks;
 using Microsoft.Win32;
 using System.Collections.Concurrent;
-[assembly:System.Reflection.AssemblyVersion("0.5.5.0")]
-[assembly:System.Reflection.AssemblyFileVersion("0.5.5.0")]
+[assembly:System.Reflection.AssemblyVersion("0.7.1.0")]
+[assembly:System.Reflection.AssemblyFileVersion("0.7.1.0")]
 [assembly:System.Reflection.AssemblyProduct("OKFile")]
 partial class OKFile{
  [DllImport("user32.dll",SetLastError=true)]static extern bool RegisterHotKey(IntPtr h,int id,uint mod,uint key);
@@ -42,18 +42,18 @@ partial class OKFile{
  if(first)break;
  }
  }
- if(!first||a.Length==2){
+ if(!first&&a.Length==1&&a[0]=="--quiet")return false;if(!first||a.Length==2){
  Directory.CreateDirectory(inbox);string tmp=Path.Combine(inbox,Guid.NewGuid().ToString("N"));
- var valid=a.Length==2&&new[]{"--find","--rename","--select","--copy"}.Contains(a[0])&&Path.IsPathRooted(a[1]);
+ var valid=a.Length==2&&new[]{"--find","--rename","--select","--copy","--tools"}.Contains(a[0])&&Path.IsPathRooted(a[1]);
  File.WriteAllLines(tmp,valid?a:new[]{"--show",""});File.Move(tmp,tmp+".cmdfile");}
  return first;}
- protected override void WndProc(ref Message m){if(m.Msg==0x312&&m.WParam.ToInt32()==501){Quick();return;}base.WndProc(ref m);}
+ protected override void WndProc(ref Message m){if(m.Msg==0x312&&m.WParam.ToInt32()==504){Reveal();Hub(4);return;}if(m.Msg==0x312&&m.WParam.ToInt32()==503){Selected6();return;}if(m.Msg==0x312&&m.WParam.ToInt32()>=501&&m.WParam.ToInt32()<=502){Quick();return;}base.WndProc(ref m);}
  void Reveal(){if(!Enabled)return;Show();if(WindowState==FormWindowState.Minimized)WindowState=FormWindowState.Normal;Activate();BringToFront();}
  Form quick;
  void Quick(){
  if(!Enabled||busy)return;
  if(quick!=null&&!quick.IsDisposed){quick.Activate();return;}
- var f=new Form{Text="OKFile   ·   快速搜索    /    已索引文件",StartPosition=FormStartPosition.CenterScreen,Font=Font,BackColor=BackColor,ClientSize=new Size(Px(730),Px(428)),KeyPreview=true,MinimizeBox=false,MaximizeBox=false,FormBorderStyle=FormBorderStyle.FixedDialog};
+ var f=new Form{Icon=System.Drawing.Icon.ExtractAssociatedIcon(Application.ExecutablePath),Text="OKFile   ·   快速搜索    /    已索引文件",StartPosition=FormStartPosition.CenterScreen,Font=Font,BackColor=BackColor,ClientSize=new Size(Px(730),Px(428)),KeyPreview=true,MinimizeBox=false,MaximizeBox=false,FormBorderStyle=FormBorderStyle.FixedDialog};
  quick=f;var q=new TextBox{Font=new Font(Font.FontFamily,14)};Put(f,q,Px(15),Px(16),Px(699),Px(38));
  var results=new ListView{FullRowSelect=true,MultiSelect=false,HideSelection=false,View=View.Details};Put(f,results,Px(15),Px(65),Px(699),Px(313));results.Columns.Add("文件名",Px(250));results.Columns.Add("所在位置",Px(425));
  var foot=new Label{Text="输入关键词   ·   ↑ ↓ 选择    Enter 定位    Ctrl + Enter 在主窗口查看    Esc 关闭"};Put(f,foot,Px(15),Px(391),Px(697),Px(27));
@@ -72,13 +72,14 @@ partial class OKFile{
  else if(q.Focused&&results.Items.Count>0&&(e.KeyCode==Keys.Down||e.KeyCode==Keys.Up)){int n=results.SelectedIndices.Count==0?0:results.SelectedIndices[0];n=Math.Max(0,Math.Min(results.Items.Count-1,n+(e.KeyCode==Keys.Down?1:-1)));results.Items[n].Selected=true;results.EnsureVisible(n);}else return;e.SuppressKeyPress=true;};
  f.FormClosed+=(s,e)=>{seq++;delay.Dispose();quick=null;};if(!realSession)f.Opacity=0;f.Show();q.Focus();}
  [ThreadStatic]static Dictionary<string,string> workerLabels;
- static string[] verbs={@"Software\Classes\*\shell\OKFileView05",@"Software\Classes\*\shell\OKFileRename05",@"Software\Classes\Directory\shell\OKFileSearch05",@"Software\Classes\*\shell\OKFileCopy05",@"Software\Classes\Directory\shell\OKFileCopy05",@"Software\Classes\Directory\Background\shell\OKFileCopy05"};
+ static string[] verbs={@"Software\Classes\*\shell\OKFileView05",@"Software\Classes\*\shell\OKFileRename05",@"Software\Classes\Directory\shell\OKFileSearch05",@"Software\Classes\*\shell\OKFileCopy05",@"Software\Classes\Directory\shell\OKFileCopy05",@"Software\Classes\Directory\Background\shell\OKFileCopy05",@"Software\Classes\*\shell\OKFileTools07",@"Software\Classes\Directory\shell\OKFileTools07",@"Software\Classes\Directory\Background\shell\OKFileTools07"};
+ static bool ShellReady7(){using(var k=Registry.CurrentUser.OpenSubKey(verbs[6]+@"\command"))return k!=null&&Contains((string)k.GetValue("",""),Application.ExecutablePath);}
  static bool Installed(){using(var k=Registry.CurrentUser.OpenSubKey(verbs[0]+@"\command"))return k!=null&&Contains((string)k.GetValue("",""),Application.ExecutablePath);}
  static void Shell(bool install){
  for(int i=0;i<verbs.Length;i++){
- string command=Q(Application.ExecutablePath)+" "+new[]{"--select","--rename","--find","--copy","--copy","--copy"}[i]+(i==5?" \"%V\"":" \"%1\"");
+ string command=Q(Application.ExecutablePath)+" "+new[]{"--select","--rename","--find","--copy","--copy","--copy","--tools","--tools","--tools"}[i]+(i==5||i==8?" \"%V\"":" \"%1\"");
  if(install){using(var k=Registry.CurrentUser.CreateSubKey(verbs[i])){
- k.SetValue("",new[]{"OKFile · 查看文件","OKFile · 批量改名预览","OKFile · 搜索此目录","OKFile · 复制完整路径","OKFile · 复制完整路径","OKFile · 复制当前文件夹路径"}[i]);k.SetValue("Icon",Q(Application.ExecutablePath)+",0");k.SetValue("MultiSelectModel","Document");using(var sub=k.CreateSubKey("command"))sub.SetValue("",command);}}
+ k.SetValue("",new[]{"OKFile · 查看文件","OKFile · 批量改名预览","OKFile · 搜索此目录","OKFile · 复制完整路径","OKFile · 复制完整路径","OKFile · 复制当前文件夹路径","OKFile · 文件助手","OKFile · 文件助手","OKFile · 文件助手"}[i]);k.SetValue("Icon",Q(Application.ExecutablePath)+",0");k.SetValue("MultiSelectModel","Document");using(var sub=k.CreateSubKey("command"))sub.SetValue("",command);}}
  else{using(var k=Registry.CurrentUser.OpenSubKey(verbs[i]+@"\command"))if(k==null||!String.Equals((string)k.GetValue("",""),command,StringComparison.OrdinalIgnoreCase))continue;
  Registry.CurrentUser.DeleteSubKey(verbs[i]+@"\command",false);Registry.CurrentUser.DeleteSubKey(verbs[i],false);}
  }}
@@ -89,38 +90,38 @@ partial class OKFile{
  foreach(var p in files){try{var a=File.ReadAllLines(p);File.Delete(p);if(a.Length!=2)continue;if(a[0]=="--copy"){if(Path.IsPathRooted(a[1]))copied.Add(a[1]);continue;}Reveal();
  string path=a[1];if(a[0]=="--rename"&&File.Exists(path))batch.Add(new Item(new FileInfo(path)));
  else if(a[0]=="--select"&&File.Exists(path)){if(!expanded){expanded=true;ResizeD();}list.SelectedIndices.Clear();int at=rows.FindIndex(x=>String.Equals(path,x.path,StringComparison.OrdinalIgnoreCase));if(at>=0){list.Items[at].Selected=true;list.EnsureVisible(at);}else Details(new Item(new FileInfo(path)));status.Text="已打开文件详情。未索引文件可从对应目录添加到索引。";}
- else if(a[0]=="--find"&&Directory.Exists(path)){view.SelectedIndex=0;ClearHits();search.Text="path:"+Q(path.TrimEnd('\\')+"\\");ShowRows();status.Text="仅搜索已索引内容。未收录时请添加目录并手动扫描。";}}
+ else if(a[0]=="--tools"){Work7(path,Directory.Exists(path)?0:path.EndsWith(".rpp",StringComparison.OrdinalIgnoreCase)?6:10);}else if(a[0]=="--find"&&Directory.Exists(path)){view.SelectedIndex=0;ClearHits();search.Text="path:"+Q(path.TrimEnd('\\')+"\\");ShowRows();status.Text="仅搜索已索引内容。未收录时请添加目录并手动扫描。";}}
  catch(Exception e){status.Text=e.Message;}}
  if(copied.Count>0)CopyPaths(copied);if(batch.Count>0){external=batch.GroupBy(x=>x.path,StringComparer.OrdinalIgnoreCase).Select(g=>g.First()).ToList();try{Rename(false);}finally{external=null;}}}
  List<Item> external;
  void CopyPaths(IEnumerable<string> paths){try{var a=paths.Distinct(StringComparer.OrdinalIgnoreCase).ToArray();if(a.Length==0)return;Clipboard.SetText(String.Join(Environment.NewLine,a));status.Text="已复制 "+a.Length+" 条完整路径";}catch{status.Text="剪贴板忙，请重试";}}
- void ContextActions(){KeyDown+=(s,e)=>{if(e.Control&&e.Alt&&e.KeyCode==Keys.F&&!registered){Quick();e.SuppressKeyPress=true;}};
- var menu=new ContextMenuStrip();menu.Items.Add("复制完整路径",null,(s,e)=>CopyPaths(list.SelectedIndices.Cast<int>().Select(n=>rows[n].path)));menu.Items.Add("定位原文件",null,(s,e)=>Locate());menu.Items.Add("批量改名预览",null,(s,e)=>Rename(false));list.ContextMenuStrip=menu;
+ void ContextActions(){KeyDown+=(s,e)=>{if(hot&&e.Control&&e.Alt&&e.KeyCode==(Keys)searchKey7&&!registered){Quick();e.SuppressKeyPress=true;}};
+ var menu=new ContextMenuStrip();menu.Items.Add("加入暂存篮",null,(s,e)=>{foreach(int i in list.SelectedIndices)basket.Add(rows[i].path);Hub(4);});menu.Items.Add("复制完整路径",null,(s,e)=>CopyPaths(list.SelectedIndices.Cast<int>().Select(n=>rows[n].path)));menu.Items.Add("定位原文件",null,(s,e)=>Locate());menu.Items.Add("批量改名预览",null,(s,e)=>Rename(false));list.ContextMenuStrip=menu;
  list.KeyDown+=(s,e)=>{if(e.Control&&e.KeyCode==Keys.C){e.SuppressKeyPress=true;CopyPaths(list.SelectedIndices.Cast<int>().Select(n=>rows[n].path));}};
  }
  void Setup(){
- using(var d=new Form{Text="OKFile "+AppVersion+"    /    设置与更新",Font=Font,BackColor=BackColor,StartPosition=FormStartPosition.CenterParent,ClientSize=new Size(Px(560),Px(410)),AutoScroll=true}){
+ using(var d=new Form{Icon=System.Drawing.Icon.ExtractAssociatedIcon(Application.ExecutablePath),Text="OKFile "+AppVersion+"    /    设置与更新",Font=Font,BackColor=BackColor,StartPosition=FormStartPosition.CenterParent,ClientSize=new Size(Px(560),Px(410)),AutoScroll=true}){
  Func<string,bool,int,CheckBox> cb=(label,val,y)=>{var box=new CheckBox{Text=label,Checked=val};Put(d,box,Px(22),Px(y),Px(505),Px(33));return box;};
  var a=cb("关闭窗口时保留在系统托盘",hideClose,15);
- var b=cb("全局快速搜索    Ctrl + Alt + F   ·   "+hotStatus,hot,56);
+ var b=cb("全局快速搜索    Ctrl + Alt + "+(Keys)searchKey7+"   ·   "+hotStatus,hot,56);
  var c=cb("运行时自动更新已扫描目录的索引",live,97);
  var shell=cb("启用资源管理器右键菜单（当前 Windows 用户）",Installed(),138);
- var desc=new Label{Text="Windows 11 可在「显示更多选项」查看菜单。移动软件后请重新启用。\r\n更新只读取手动选择的 ZIP。保留原索引及上一版程序。"};
- Put(d,desc,Px(25),Px(185),Px(510),Px(72));
+ var look63=cb("资源管理器空格预览    ·    选中单个本地文件后按空格",opts6.Contains(lookKey63),178);var desc=new Label{Text="Windows 11 可在「显示更多选项」查看菜单。移动软件后请重新启用。\r\n支持 GitHub 更新和本地 ZIP。保留原索引及上一版程序。"};
+ Put(d,desc,Px(25),Px(215),Px(510),Px(46));
  Action<string,int,int,Action> btn=(text,x,y,action)=>{var u=new Button{Text=text,BackColor=Color.White};Put(d,u,Px(x),Px(y),Px(152),Px(42));u.Click+=(s,e)=>{try{action();}catch(Exception err){MessageBox.Show(err.Message);}};};
  btn("选择本地更新包",23,263,()=>Upgrade(d,false));btn("回退上一版",194,263,()=>Upgrade(d,true));btn("检查在线更新",365,263,()=>Online(d));
   var location=new TextBox{Text=Application.ExecutablePath,ReadOnly=true,BackColor=Color.White};Put(d,location,Px(23),Px(344),Px(338),Px(32));
  var tip=new ToolTip();tip.SetToolTip(location,"当前运行路径，双击定位程序");location.DoubleClick+=(s,e)=>Process.Start("explorer.exe","/select,"+Q(Application.ExecutablePath));
- btn("保存设置",375,339,()=>{if(shell.Checked!=Installed())Shell(shell.Checked);hideClose=a.Checked;hot=b.Checked;live=c.Checked;Directory.CreateDirectory(home);File.WriteAllLines(pref,new[]{hideClose.ToString(),hot.ToString(),live.ToString()});MonitorRoots();Hot();d.Close();});d.ShowDialog(this);}}
+ btn("保存设置",375,339,()=>{if(shell.Checked!=Installed()||shell.Checked&&!ShellReady7())Shell(shell.Checked);SetLook63(look63.Checked);hideClose=a.Checked;hot=b.Checked;live=c.Checked;Directory.CreateDirectory(home);File.WriteAllLines(pref,new[]{hideClose.ToString(),hot.ToString(),live.ToString()});MonitorRoots();Hot();d.Close();});d.ShowDialog(this);}}
  string hotStatus="";void Hot(){
- if(registered)UnregisterHotKey(Handle,501);registered=hot&&RegisterHotKey(Handle,501,0x4003,70);
- int err=Marshal.GetLastWin32Error();hotStatus=!hot?"未开启":registered?"已注册":err==1409?"已占用":"注册失败 "+err;if(hot&&!registered)status.Text="Ctrl+Alt+F "+hotStatus+"，请从托盘打开快速搜索。";}
+ if(registered)UnregisterHotKey(Handle,501);registered=hot&&RegisterHotKey(Handle,501,0x4003,searchKey7);
+ int err=Marshal.GetLastWin32Error();hotStatus=!hot?"未开启":registered?"已注册":err==1409?"已占用":"注册失败 "+err;if(hot&&!registered)status.Text="Ctrl+Alt+"+(Keys)searchKey7+" "+hotStatus+"，请从托盘打开快速搜索。";}
  void Desktop(){
  starting=true;LoadCleanup();ContextActions();
  if(File.Exists(pref)){var v=File.ReadAllLines(pref);if(v.Length==3){hideClose=v[0]=="True";hot=v[1]=="True";live=v[2]=="True";}}
  tray=new NotifyIcon{Icon=Icon.ExtractAssociatedIcon(Application.ExecutablePath),Text="OKFile "+AppVersion+"",Visible=true,ContextMenuStrip=new ContextMenuStrip()};
  tray.DoubleClick+=(s,e)=>Reveal();tray.ContextMenuStrip.Items.Add("打开 OKFile",null,(s,e)=>Reveal());tray.ContextMenuStrip.Items.Add("快速搜索",null,(s,e)=>Quick());tray.ContextMenuStrip.Items.Add("设置与更新",null,(s,e)=>{if(Enabled&&!busy){Reveal();Setup();}});
- tray.ContextMenuStrip.Items.Add("退出",null,(s,e)=>{if(!Enabled||busy||unpacking||refreshing){MessageBox.Show("请先关闭弹窗，等待或停止当前任务");return;}exiting=true;Close();});
+ tray.ContextMenuStrip.Items.Add("退出",null,(s,e)=>{if(!Enabled||busy||transfer6||unpacking||refreshing){MessageBox.Show("请先关闭弹窗，等待或停止当前任务");return;}exiting=true;Close();});
  FormClosed+=(s,e)=>{tick.Stop();StopWatching();if(registered)UnregisterHotKey(Handle,501);tray.Visible=false;tray.Dispose();if(quick!=null)quick.Close();};
  MonitorRoots();Hot();tick.Tick+=(s,e)=>{if(!busy&&Enabled&&!refreshing&&!halt){try{Commands();if(Enabled&&!busy)FlushIndex();}catch(Exception err){status.Text=err.Message;}}};tick.Start();
  }
@@ -131,12 +132,12 @@ partial class OKFile{
  volatile bool overflow;
  void StopWatching(){foreach(var w in watchers)w.Dispose();watchers.Clear();queue=new ConcurrentQueue<string>();}
  void MonitorRoots(){
- StopWatching();if(!live||!File.Exists(db))return;
+ StopWatching();if(light7||!live||!File.Exists(db))return;
  foreach(var p in roots)try{
  var w=new FileSystemWatcher(p){IncludeSubdirectories=true,InternalBufferSize=32768,NotifyFilter=NotifyFilters.FileName|NotifyFilters.DirectoryName|NotifyFilters.LastWrite|NotifyFilters.Size};
  var q=queue;Action<string> add=path=>{if(path.StartsWith(home+"\\",StringComparison.OrdinalIgnoreCase)||path.IndexOf("\\.OKZip-",StringComparison.OrdinalIgnoreCase)>=0)return;if(q.Count<50000)q.Enqueue(path);else overflow=true;};
  FileSystemEventHandler change=(s,e)=>add(e.FullPath);
- w.Created+=change;w.Deleted+=change;w.Changed+=change;w.Renamed+=(s,e)=>{add(e.OldFullPath);add(e.FullPath);};w.Error+=(s,e)=>overflow=true;watchers.Add(w);w.EnableRaisingEvents=true;
+ w.Created+=change;w.Deleted+=change;w.Changed+=change;w.Created+=(s,e)=>Event7("新增",e.FullPath);w.Deleted+=(s,e)=>Event7("删除",e.FullPath);w.Renamed+=(s,e)=>{Event7("移动或改名",e.OldFullPath,e.FullPath);add(e.OldFullPath);add(e.FullPath);};w.Error+=(s,e)=>overflow=true;watchers.Add(w);w.EnableRaisingEvents=true;
  }catch{overflow=true;}
  if(watchers.Count>0)status.Text="已监听 "+watchers.Count+" 个索引目录    ·    Ctrl + Alt + F 快速搜索";}
  static bool SafeNode(FileSystemInfo f){return (f.Attributes&(FileAttributes.ReparsePoint|FileAttributes.System|FileAttributes.Offline))==0&&!f.FullName.Equals(home,StringComparison.OrdinalIgnoreCase);}
@@ -227,21 +228,21 @@ partial class OKFile{
  static void Swap(string dir,string stage){
  var previous=Path.Combine(dir,"OKFile.previous.zip");var newBackup=Path.Combine(stage,"previous.zip");Pack(dir,newBackup);
  if(File.Exists(previous))TryReplace(newBackup,previous,null);else File.Move(newBackup,previous);
- var moved=new List<string>();try{foreach(var n in core){TryReplace(Path.Combine(stage,n),Path.Combine(dir,n),Path.Combine(stage,n+".old"));moved.Add(n);}}
+ var moved=new List<string>();try{foreach(var n in core){if(HashFile(Path.Combine(stage,n))==HashFile(Path.Combine(dir,n)))continue;TryReplace(Path.Combine(stage,n),Path.Combine(dir,n),Path.Combine(stage,n+".old"));moved.Add(n);}}
  catch{foreach(var n in moved)TryReplace(Path.Combine(stage,n+".old"),Path.Combine(dir,n),null);throw;}}
  static int ApplyLocal(string[] args){
  try{
- var proc=Process.GetProcessById(int.Parse(args[1]));if(!String.Equals(proc.MainModule.FileName,Path.Combine(install,"OKFile.exe"),StringComparison.OrdinalIgnoreCase))return 20;
+ var proc=Process.GetProcessById(int.Parse(args[1]));if(!String.Equals(proc.MainModule.FileName,Path.Combine(install,"OKFile.exe"),StringComparison.OrdinalIgnoreCase))throw new IOException("请将主程序命名为 OKFile.exe 后重试");
  var stage=Path.Combine(install,Guid.Parse(args[2]).ToString("N"));
  File.WriteAllText(Path.Combine(stage,"ready"),"ok");if(!proc.WaitForExit(25000))throw new IOException("原程序尚未退出");
  if(HashFile(Path.Combine(stage,core[0]))!=args[3]||HashFile(Path.Combine(stage,core[1]))!=args[4])throw new IOException("更新文件已发生变化");
- Swap(install,stage);foreach(var n in core)File.Delete(Path.Combine(stage,n+".old"));File.Delete(Path.Combine(stage,"ready"));Directory.Delete(stage,false);
+ Swap(install,stage);try{foreach(var n in core){File.Delete(Path.Combine(stage,n+".old"));File.Delete(Path.Combine(stage,n));}File.Delete(Path.Combine(stage,"ready"));Directory.Delete(stage,false);}catch(IOException){}catch(UnauthorizedAccessException){}
  Process.Start(Path.Combine(install,"OKFile.exe"));return 0;
  }catch(Exception e){MessageBox.Show("本地更新失败，请核对程序目录及备份。"+e.Message);return 1;}}
  void Upgrade(Form settings,bool rollback,string online=null,Version expected=null){
- if(unpacking||busy||refreshing)throw new IOException("请等待当前任务结束");
- string zip=online??backup;
- if(!rollback&&online==null){using(var pick=new OpenFileDialog{Filter="OKFile 更新包|*.zip",Title="选择可信来源的 OKFile 完整便携包"}){if(pick.ShowDialog(settings)!=DialogResult.OK)return;zip=pick.FileName;}}
+ if(transfer6||unpacking||busy||refreshing)throw new IOException("请等待当前任务结束");
+ if(!CI.Equals(Application.ExecutablePath,Path.Combine(install,"OKFile.exe")))throw new IOException("请先将主程序恢复为 OKFile.exe，再打开更新。");string zip=online??backup;
+ if(!rollback&&online==null){using(var pick=new System.Windows.Forms.OpenFileDialog{Filter="OKFile 更新包|*.zip",Title="选择可信来源的 OKFile 完整便携包"}){if(pick.ShowDialog(settings)!=DialogResult.OK)return;zip=pick.FileName;}}
  if(!File.Exists(zip))throw new IOException("还没有上一版备份");
  var id=Guid.NewGuid().ToString("N");string stage=Path.Combine(install,id);
  bool keep=false;
@@ -249,15 +250,18 @@ partial class OKFile{
  Version version=Stage(zip,stage);if(expected!=null&&version.ToString(3)!=expected.ToString())throw new IOException("版本不符");Version now=typeof(OKFile).Assembly.GetName().Version;
  if(!rollback&&version<=now)throw new IOException("请选择高于 "+now.ToString(3)+" 的版本。");
  if(MessageBox.Show(settings,"当前 "+now.ToString(3)+"   →   "+version.ToString(3)+"\r\n"+zip+"\r\n将备份现有程序并重启。该功能不验证发布者签名，仅安装可信来源的包。","确认更新",MessageBoxButtons.YesNo,MessageBoxIcon.Warning,MessageBoxDefaultButton.Button2)!=DialogResult.Yes)return;
- if(unpacking||busy)throw new IOException("请等待当前下载任务结束");
- string helper=Path.Combine(install,"OKFile.LocalUpdate."+now+".exe");if(!File.Exists(helper)||HashFile(helper)!=HashFile(Application.ExecutablePath)){if(File.Exists(helper))throw new IOException("请在退出后移除旧的 OKFile.LocalUpdate.exe");File.Copy(Application.ExecutablePath,helper);}
+ if(transfer6||unpacking||busy||refreshing)throw new IOException("请等待当前文件任务结束");if(prev7!=null&&!prev7.HasExited){prev7.CloseMainWindow();if(!prev7.WaitForExit(1500))throw new IOException("请关闭预览窗口再重试。");}
+ string helper=Path.Combine(install,"OKFile.LocalUpdate."+now+".exe");if(!File.Exists(helper)||HashFile(helper)!=HashFile(Application.ExecutablePath)){if(File.Exists(helper))helper=Path.Combine(install,"OKFile.LocalUpdate."+id+".exe");File.Copy(Application.ExecutablePath,helper);}
  var p=Process.Start(helper,"--apply "+Process.GetCurrentProcess().Id+" "+id+" "+HashFile(Path.Combine(stage,core[0]))+" "+HashFile(Path.Combine(stage,core[1])));
  for(int i=0;i<100&&!File.Exists(Path.Combine(stage,"ready"));i++)System.Threading.Thread.Sleep(50);
- if(!File.Exists(Path.Combine(stage,"ready")))throw new IOException("更新助手未能启动");
- keep=true;halt=true;exiting=true;settings.Close();BeginInvoke((Action)(()=>Close()));
+ if(!File.Exists(Path.Combine(stage,"ready")))throw new IOException("更新助手未能启动，请退出托盘后将完整 ZIP 解压至独立目录");
+ keep=true;halt=true;exiting=true;if(settings!=this)settings.Close();BeginInvoke((Action)(()=>Close()));
  }finally{if(!keep&&Directory.Exists(stage)){foreach(string n in core)File.Delete(Path.Combine(stage,n));Directory.Delete(stage,false);}}
  }
 }
+
+
+
 
 
 

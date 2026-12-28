@@ -30,7 +30,7 @@ partial class OKFile {
  if(form.inspect.Contains(c)||c==form.inspect){
  if(c==form.pathBox&&form.pathBox.GetLineFromCharIndex(form.pathBox.TextLength)>1){SendMessage(c.Handle,0x20A,new IntPtr(delta<<16),coords);return true;}
  if(Scroll(form.inspect,delta))return true;}
- if(c==form.actions||form.actions.Contains(c)){if(Scroll(form.actions,delta))return true;}
+ if(c==form.actions||form.actions.Contains(c))return true;
  if(c==form.center||form.center.Contains(c)){if(form.list.VirtualListSize>0){SendMessage(form.list.Handle,0x20A,new IntPtr(delta<<16),coords);return true;}}
  return Scroll(form,delta);}
  bool Scroll(ScrollableControl panel,int delta){
@@ -87,7 +87,7 @@ partial class OKFile {
  caption.Text=kinds[v];empty.Visible=rows.Count==0;empty.Text=all.Count==0?"添加桌面、下载或目录，再点击「开始扫描」\r\n\r\n原文件保留在原位置":"当前分类没有匹配结果";
  amounts=totals;bar.Invalidate();
  summary.Text="文件库   /   "+rows.Count+" 项   ·   "+fmt(amounts.Sum())+"     |     全库 "+all.Count+" 项   ·   跳过 "+skipped+"     "+(all.Count>0?stamp.ToString("yyyy-MM-dd HH:mm"):"");
- if(v==13)status.Text="点击核对内容进行全库查重。仅比较非空文件，结果仅本次有效。";
+ if(v==13)status.Text=result61!=""?result61:"点击核对内容进行全库查重。仅比较非空文件，结果仅本次有效。";
  }
  async void StartResponsive(){
  var wheel=new Wheels(this);Application.AddMessageFilter(wheel);FormClosed+=(s,e)=>{Application.RemoveMessageFilter(wheel);StopQuery();};
@@ -96,7 +96,7 @@ partial class OKFile {
  folders.Items.AddRange(roots.ToArray());ShowRows();status.Text="本地清单已载入。";}
  catch(Exception err){if(!IsDisposed)status.Text="加载失败  "+err.Message;}
  finally{if(!IsDisposed){busy=false;actions.Enabled=true;view.Enabled=search.Enabled=true;list.Enabled=!renderPending;}}
- if(!IsDisposed){Desktop();StartZip();}
+ if(!IsDisposed){Desktop();StartZip();Start6();Start7();}
  }
 
  static int UITest(){
@@ -126,3 +126,5 @@ partial class OKFile {
  d.view.SelectedIndex=0;d.search.Text="Foley_12345.";wait();if(d.rows.Count!=1)return 96;
  pulse.Dispose();d.Close();return 0;}
 }
+
+
