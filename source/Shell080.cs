@@ -44,7 +44,7 @@ partial class OKFile{
  var stale=links080.Controls.Cast<Control>().ToArray();links080.Controls.Clear();if(stale.Length>0&&IsHandleCreated&&!Disposing)BeginInvoke((MethodInvoker)(()=>{foreach(var control in stale)control.Dispose();}));page080.Text=name;
  Action<string,Action> link=(label,act)=>B6(links080,label,act);
  if(name=="文件搜索"){
- Button dir=null,scan=null,rename=null;
+ link("全盘搜索",AllDisks94);Button dir=null,scan=null,rename=null;
  Action<string> run=label=>{var b=buttons61.First(x=>x.Text==label);if(b.Enabled&&actions.Enabled)((Action)b.Tag)();};
  dir=B6(links080,"管理目录 ▾",()=>Menu080(dir,"添加桌面",(Action)(()=>run("+ 桌面")),"添加下载目录",(Action)(()=>run("+ 下载")),"添加其他目录",(Action)(()=>run("+ 目录")),"移出扫描范围",(Action)(()=>run("移出范围"))));
  scan=B6(links080,busy?"停止":"扫描 ▾",()=>{if(busy){cancel=true;return;}Menu080(scan,"扫描文件索引",(Action)(()=>Run(false)),"核对重复内容",(Action)(()=>Run(true)));});
@@ -115,7 +115,7 @@ partial class OKFile{
  view.SelectedIndexChanged+=(s,e)=>{if(stage080.Visible)Route080("文件搜索");};
  view.Click+=(s,e)=>{if(stage080.Visible)Route080("文件搜索");};
  Rail080();Route080("文件搜索");
- var tick=new Timer{Interval=250};tick.Tick+=(s,e)=>{if(Visible&&WindowState!=FormWindowState.Minimized&&active080=="文件搜索"&&links080.Controls.Count>=3){links080.Controls[1].Text=busy?"停止":"扫描 ▾";links080.Controls[2].Text=hits==null?"搜正文":"退出正文搜索";}};Disposed+=(s,e)=>tick.Dispose();tick.Start();
+ var tick=new Timer{Interval=250};tick.Tick+=(s,e)=>{if(Visible&&WindowState!=FormWindowState.Minimized&&active080=="文件搜索"&&links080.Controls.Count>=4){links080.Controls[2].Text=busy?"停止":"扫描 ▾";links080.Controls[3].Text=hits==null?"搜正文":"退出正文搜索";}};Disposed+=(s,e)=>tick.Dispose();tick.Start();
  }
 }
 
