@@ -86,13 +86,16 @@ done(ok and 'ok' or 'failed')
  if(answer!="ok")throw new IOException("导入未完成，请检查文件格式和当前工程。");
  if(halt||IsDisposed||Disposing)return null;
  var tip=new PassiveTip{FormBorderStyle=FormBorderStyle.None,ShowInTaskbar=false,StartPosition=FormStartPosition.Manual,TopMost=true,BackColor=Color.FromArgb(231,216,219),ClientSize=new Size(Px(410),Px(112))};
+ bool simulation=pid==System.Diagnostics.Process.GetCurrentProcess().Id;
+ if(simulation){tip.Opacity=0;tip.TopMost=false;}
  var h=ImportWindow90(pid,exe);
  var area=(h==IntPtr.Zero?Screen.FromControl(this):Screen.FromHandle(h)).WorkingArea;
  tip.Location=new Point(area.Right-tip.Width-18,area.Bottom-tip.Height-18);
- var label=new Label{Text="REAPER 导入成功 · "+(temp?"临时工程":"当前工程")+"最上方新轨\r\n点击查看 REAPER\r\n"+Path.GetFileName(file),Dock=DockStyle.Fill,Padding=new Padding(12),Font=Font,AutoEllipsis=true,UseMnemonic=false,Cursor=Cursors.Hand};
+ var label=new Label{Text=(simulation?"测试模拟 · 未导入 · ":"REAPER 导入成功 · ")+(temp?"临时工程":"当前工程")+"最上方新轨\r\n点击查看 REAPER\r\n"+Path.GetFileName(file),Dock=DockStyle.Fill,Padding=new Padding(12),Font=Font,AutoEllipsis=true,UseMnemonic=false,Cursor=Cursors.Hand};
  tip.Controls.Add(label);
  var timer=new System.Windows.Forms.Timer{Interval=150};int ticks=0;
  Func<bool> focus=()=>{
+ if(simulation)return false;
  var target=ImportWindow90(pid,exe);
  if(target==IntPtr.Zero)return false;
  if(IsIconic(target))ShowWindowAsync(target,9);
