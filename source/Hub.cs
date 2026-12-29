@@ -174,7 +174,7 @@ void ZipReview6(string p){ZipReview6(p,false);} async void ZipReview6(string p,b
  if(PreviewPlan(this,new List<Candidate>{a},false,automatic)){safe=Exclusions();await Task.Run(()=>ValidateItem(a,safe,proof,true));if(halt||IsDisposed)return;Recycle(a);Track("回收",p,"");}}
  catch(Exception e){MessageBox.Show("已保留原包。"+e.Message);}}
 void Notice6(string p,string note,string output){
- try{Write6("downloads6",new[]{DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss")+"\t"+(output==null?"已接收":"已解压")+"\t"+p+"\t"+note+" "+(output??"")}.Concat(Read6("downloads6").Where(line=>!CI.Equals(line.Split((char)9).ElementAtOrDefault(2),p))));history713++;}catch(Exception ex){Record(ex.Message);}
+ try{Write6("downloads6",new[]{DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss")+"\t"+(output==null?"已接收":"已解压")+"\t"+p+"\t"+note+" "+(output??"")}.Concat(Read6("downloads6").Where(line=>Output91(line.Split((char)9))!=null||!CI.Equals(line.Split((char)9).ElementAtOrDefault(2),p))));history713++;}catch(Exception ex){Record(ex.Message);}
  bool early=early713.ContainsKey(p);
  bool ask=Importable(p)&&!opts6.Contains(NoAsk);
  if(notifyZip&&ask&&!early)Ask713(p);
@@ -184,13 +184,15 @@ void Notice6(string p,string note,string output){
  void Card713(string p,string note,string output,bool fast){var f=new PassiveTip{Icon=Icon,Text=note.Contains("内容重复")?"发现重复下载":"OKFile · 下载完成",TopMost=true,ShowInTaskbar=false,StartPosition=FormStartPosition.Manual,BackColor=BackColor,ClientSize=new Size(Px(525),Px(95))};
  var area=Screen.FromControl(this).WorkingArea;f.Location=new Point(area.Right-f.Width-14,area.Bottom-f.Height-14);
  var bar=new FlowLayoutPanel{Dock=DockStyle.Bottom,Height=Px(50)};f.Controls.Add(bar);
- f.Controls.Add(new Label{Dock=DockStyle.Top,Height=Px(38),Text=Path.GetFileName(p)+"   "+note,AutoEllipsis=true});
- B6(bar,"预览",()=>Peek(p));B6(bar,"定位",()=>Locate6(p));B6(bar,"下载记录",()=>{Reveal();Hub(8);});B6(bar,"移动到",()=>MoveCard7(p));B6(bar,"回收…",()=>Card7(p));
+ f.Controls.Add(new Label{Dock=DockStyle.Top,Height=Px(38),Text=output==null?Path.GetFileName(p)+"   "+note:"已解压到 "+Path.GetFileName(output),UseMnemonic=false,AutoEllipsis=true});
+ if(output!=null){B6(bar,"打开文件夹",()=>{try{if(Directory.Exists(output))Process.Start("explorer.exe",Q(output));else MessageBox.Show(output+" 已移动或无法访问");}catch(Exception ex){MessageBox.Show(ex.Message);}});B6(bar,"定位",()=>Locate6(output));}else{B6(bar,"预览",()=>Peek(p));B6(bar,"定位",()=>Locate6(p));}B6(bar,"下载记录",()=>{Reveal();Hub(8);});B6(bar,"移动到",()=>MoveCard7(p));B6(bar,"回收…",()=>Card7(p));
  if(output==null&&(!fast||!unzip)&&Regex.IsMatch(p,@"(?i)\.(zip|rar|7z)$"))B6(bar,"解压",()=>Unpack6(p));
  var t=new Timer{Interval=8500};t.Tick+=(s,e)=>f.Close();f.FormClosed+=(s,e)=>t.Dispose();f.Show();t.Start();}
 
 async void Unpack6(string path){if(unpacking)return;unpacking=true;try{var dest=await Task.Run(()=>ExtractZip(path));Notice6(path,"",dest);}catch(Exception e){MessageBox.Show(e.Message);}finally{unpacking=false;}}
 }
+
+
 
 
 

@@ -122,13 +122,20 @@ partial class OKFile{
  try{if(Path.GetExtension(path).ToLowerInvariant()==".exe"){var f=FileVersionInfo.GetVersionInfo(path);if(f.FileVersion!=null)return new Version(f.FileMajorPart,f.FileMinorPart,f.FileBuildPart,f.FilePrivatePart);}}catch{}
  return null;}
  static string VersionsOf(string path,List<string> files){
- if(!Regex.IsMatch(path,@"\.(exe|msi|msix|zip|7z|rar)$",RegexOptions.IgnoreCase))return "";
+ if(!Package(path))return "";
  string key;var v=ReadVersion(path,out key);if(v==null||key=="")return "";
  Version best=null;
  foreach(var p in files){if(p==path||!String.Equals(Path.GetExtension(p),Path.GetExtension(path),StringComparison.OrdinalIgnoreCase))continue;
  string other;var w=ReadVersion(p,out other);if(w!=null&&key==other&&(best==null||w>best))best=w;}
  return "版本 "+v+(best==null?"":v>best?"（较新，已有 "+best+"）":v<best?"（较旧，已有 "+best+"）":"（同版本）")+"   ";}
  void EnableZip(string path){sources=new List<string>{path};enabledZip=true;notifyZip=false;WatchAll();}
+ Action<string> openExtracted92=dir=>{using(var proc=Process.Start(new ProcessStartInfo("explorer.exe",Q(dir)){UseShellExecute=false})){}};
+ void AutoOpen92(string output){
+ if(output==null||halt||IsDisposed||Disposing)return;
+ try{
+ if(Directory.Exists(output)&&!Reparse(output))openExtracted92(output);
+ }catch(Exception e){Log82("open-folder",e);Record("已解压，无法打开目录 | "+output);}
+ }
  bool zipReady;
  async void WatchAll(){zipReady=false;Record("正在后台读取监听目录…");
  int id=++generation;var dirs=sources.ToArray();var trackers=new Dictionary<string,Tracker>();var latest=new Dictionary<string,Dictionary<string,string>>();var retries=new Dictionary<string,int>();
@@ -158,7 +165,11 @@ partial class OKFile{
  if(unzip&&rule[3]=="解压"&&Regex.IsMatch(p,@"\.(rar|7z|zip)$",RegexOptions.IgnoreCase))output=ExtractZip(p);
  return note;});
  Record("["+rule[2]+"]   "+details+(output==null?"已接收":"已解压到 "+output)+" | "+p);
- if(!halt)Notice6(p,details+origin,output);NotifyVersion(p,files);retries.Remove(p);
+ retries.Remove(p);
+ if(!halt&&id==generation){
+ AutoOpen92(output);
+ try{Notice6(p,details+origin,output);NotifyVersion(p,files);}catch(Exception notice){Log82("download-notice",notice);}
+ }
  }catch(Exception ex){int n;retries.TryGetValue(p,out n);if((ex is IOException||ex is InvalidDataException)&&n<3){retries[p]=n+1;foreach(var t in trackers.Values)t.Retry(p);Record("等待下载完成 | "+p);}else Record("跳过 "+ex.Message+" | "+p);}
  finally{unpacking=false;}
  }} }finally{foreach(var w in watchers)w.Dispose();}}
@@ -286,18 +297,20 @@ partial class OKFile{
  Console.WriteLine(ext+" passed");}
  var app=new OKFile();app.notifyZip=false;
  var other=Path.Combine(home,"wechat");Directory.CreateDirectory(other);
+ var opened92=new List<string>();app.openExtracted92=opened92.Add;app.AutoOpen92(null);app.AutoOpen92(Path.Combine(other,"missing"));
  app.sources=new List<string>{folder,other};app.WatchAll();for(int j=0;j<300&&!app.zipReady;j++){Application.DoEvents();System.Threading.Thread.Sleep(20);}if(!app.zipReady)return 58;
  var month=Path.Combine(other,"2026-12");Directory.CreateDirectory(month);
- MakeZip(Path.Combine(month,"chat.zip"),"note.txt");
+ Directory.CreateDirectory(Path.Combine(month,"chat"));MakeZip(Path.Combine(month,"chat.zip"),"note.txt");
  if(!VersionsOf("Tool-v1.2.exe",new List<string>{"Tool-v1.1.exe"}).Contains("较新"))return 54;
  if(MatchRule("x.wav",app.rules)[2]!="音频素材")return 55;
  if(Duplicate(Path.Combine(dest,"inner","readme.txt"),new List<string>{Path.Combine(folder,"Music","mix.txt")})=="")return 56;
  MakeZip(Path.Combine(folder,"live.zip"),"ok.txt");
  var timer=System.Diagnostics.Stopwatch.StartNew();
- while(timer.ElapsedMilliseconds<18000&&(!File.Exists(Path.Combine(folder,"live","ok.txt"))||!File.Exists(Path.Combine(month,"chat","note.txt")))){Application.DoEvents();System.Threading.Thread.Sleep(40);}
- app.halt=true;if(!File.Exists(Path.Combine(month,"chat","note.txt")))return 57;if(!File.Exists(Path.Combine(folder,"live","ok.txt"))||Directory.Exists(Path.Combine(folder,"old")))return 47;
- Console.WriteLine("ZIP OK");return 0;}
+ while(timer.ElapsedMilliseconds<18000&&(opened92.Count<2||!File.Exists(Path.Combine(folder,"live","ok.txt"))||!File.Exists(Path.Combine(month,"chat (2)","note.txt")))){Application.DoEvents();System.Threading.Thread.Sleep(40);}
+ app.halt=true;if(!File.Exists(Path.Combine(month,"chat (2)","note.txt")))return 57;if(!File.Exists(Path.Combine(folder,"live","ok.txt"))||Directory.Exists(Path.Combine(folder,"old")))return 47;
+ if(opened92.Count!=2||!opened92.Contains(Path.Combine(month,"chat (2)"))||!opened92.Contains(Path.Combine(folder,"live")))return 175;Console.WriteLine("ZIP OK + exact auto-open targets");return 0;}
 }
+
 
 
 

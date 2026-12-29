@@ -54,7 +54,7 @@ partial class OKFile{
  search.Focus();return;}
  if(name=="首页"){link("桌面分区",()=>Panel90(0));link("临时区",()=>Panel90(1));link("文件去向",()=>Panel90(2));link("时间线",()=>Panel90(3));}
  if(name=="收藏夹")link("路径收藏",()=>Panel90(8));
- if(name=="下载管理"){link("企业微信附件",()=>Panel90(4));link("待处理",()=>Panel90(9));}
+ if(name=="下载管理"){link("企业微信附件",()=>Switch92(1));link("待处理",()=>Switch92(5));link("附件目录设置",()=>Panel90(4));}
  if(name=="工具中心"){link("WAV 检查",()=>Panel90(5));link("台词核对",()=>Panel90(6));link("回包对比",()=>Panel90(7));}
  if(name=="下载管理")link("下载体检",()=>NavigateHub080(9));
  if(name=="电脑清理"){
@@ -118,4 +118,5 @@ partial class OKFile{
  var tick=new Timer{Interval=250};tick.Tick+=(s,e)=>{if(active080=="文件搜索"&&links080.Controls.Count>=3){links080.Controls[1].Text=busy?"停止":"扫描 ▾";links080.Controls[2].Text=hits==null?"搜正文":"退出正文搜索";}};Disposed+=(s,e)=>tick.Dispose();tick.Start();
  }
 }
+
 

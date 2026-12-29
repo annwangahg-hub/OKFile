@@ -27,7 +27,7 @@ var names=new[]{"桌面分区","临时区","文件去向","时间线","企业微
 for(int r=0;r<5;r++){
 for(int i=0;i<10;i++){
 go(i<4?"首页":i==4||i==9?"下载管理":i==8?"收藏夹":"工具中心");
-top(names[i]);var f=(Form)t.GetField("desk90",flags).GetValue(a);f.Opacity=0;var pages=(ComboBox)t.GetField("pages90",flags).GetValue(a);
+top(names[i]);if(i==4||i==9){if(!panes["下载管理"].Visible)throw new Exception("download route");continue;}var f=(Form)t.GetField("desk90",flags).GetValue(a);f.Opacity=0;var pages=(ComboBox)t.GetField("pages90",flags).GetValue(a);
 if(!f.Visible||pages.SelectedIndex!=i)throw new Exception("wrong page "+i);
 var controls=walk(f).OfType<Button>().Where(b=>b.Visible).ToList();
 foreach(var b in controls.Where(b=>b.Text=="刷新"||b.Text=="停止"))tap(b);
@@ -44,4 +44,5 @@ Console.WriteLine("clicks="+n+" labels="+log.Count);Console.WriteLine(String.Joi
 var trayPanel=(Form)t.GetField("desk90",flags).GetValue(a);if(trayPanel!=null)trayPanel.Close();
 a.Close();return 0;
 }catch(Exception e){Console.WriteLine(e.GetBaseException().GetType().Name+" "+e.GetBaseException().Message+" "+e.GetBaseException().StackTrace);return 9;}}}
+
 

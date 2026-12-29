@@ -111,11 +111,15 @@ done(ok and 'ok' or 'failed')
  }
  readonly HashSet<string> sending715=new HashSet<string>(CI);
  void Send713(string p){Send080(p,false);}
- async void Send080(string p,bool temp){
+ void Send080(string p,bool temp){Send92(new[]{p},temp,-1);}
+ async void Send92(string[] paths,bool temp,int expected){
+ string p=paths[0];if(paths.Any(sending715.Contains)){MessageBox.Show("素材正在导入，请勿重复操作。");return;}
+ foreach(var other in paths.Skip(1))sending715.Add(other);
  if(!sending715.Add(p))return;
  string script=null,result=null;
  try{
- var command=Reaper713(p);int pid=Running715();
+ foreach(var other in paths.Skip(1))Reaper713(other);
+ var command=Reaper713(p);int pid=Running715();if(expected>=0&&pid!=expected)throw new IOException("REAPER 状态已变化，请重新选择。");
  if(!temp&&pid<0)throw new IOException("检测到多个 REAPER 实例，请保留一个目标实例或手动拖入。");
  if(!temp&&pid==0){if(MessageBox.Show("是否新建 REAPER 临时工程并导入？","REAPER 尚未运行",MessageBoxButtons.YesNo,MessageBoxIcon.Question,MessageBoxDefaultButton.Button2)!=DialogResult.Yes)return;temp=true;}
  if(!temp)using(var target=Process.GetProcessById(pid)){
@@ -124,7 +128,7 @@ done(ok and 'ok' or 'failed')
  string root=Path.Combine(home,"ReaperImport");Directory.CreateDirectory(root);
  if(Reparse(root))throw new IOException("导入目录不可用");
  script=Path.Combine(root,Guid.NewGuid().ToString("N")+".lua");result=script+".result";
- string lua=Top715(Path.GetFullPath(p),result);
+ string lua=Batch92(paths,result);
  if(temp){
  string dir=Path.Combine(home,"TempProjects",DateTime.Now.ToString("yyyyMMdd-HHmmss")+"-"+Guid.NewGuid().ToString("N").Substring(0,8));
  Directory.CreateDirectory(dir);if(Reparse(dir))throw new IOException("临时工程目录不可用");
@@ -145,11 +149,11 @@ done(ok and 'ok' or 'failed')
  if(answer=="")continue;
  if(answer=="recording")throw new IOException("REAPER 正在录音，未导入。请在录音结束后从下载中心重试。");
  
- ImportResult90(answer,p,temp,pid,command.FileName);return;
+ ImportResult90(answer,paths.Length==1?p:paths.Length+" 个素材 · 每个素材一轨",temp,pid,command.FileName);return;
  }}
  throw new IOException("未收到 REAPER 确认，请先查看工程，避免重复导入。");
  }catch(Exception ex){if(!halt)MessageBox.Show(ex.Message,"REAPER 导入");}
- finally{sending715.Remove(p);foreach(var f in new[]{script,result})if(f!=null)try{File.Delete(f);}catch(IOException){}catch(UnauthorizedAccessException){}}
+ finally{foreach(var sent in paths)sending715.Remove(sent);foreach(var f in new[]{script,result})if(f!=null)try{File.Delete(f);}catch(IOException){}catch(UnauthorizedAccessException){}}
  }
  int history713;
  void Log713(string path,string action,string detail,DateTime at){
@@ -160,42 +164,16 @@ done(ok and 'ok' or 'failed')
  try{return !string.IsNullOrEmpty(Path.GetFileName(path))&&Path.GetDirectoryName(path)!=null;}
  catch(ArgumentException){return false;}catch(NotSupportedException){return false;}catch(PathTooLongException){return false;}
  }
- void Center713(TabControl tabs){
- var tab=new TabPage("下载中心"){BackColor=BackColor};tabs.TabPages.Add(tab);tabs.SelectedTab=tab;
- var origins=Read6("downloadOrigins713");
- var top=new FlowLayoutPanel{Dock=DockStyle.Top,Height=Px(43),Padding=new Padding(4)};
- var bar=new FlowLayoutPanel{Dock=DockStyle.Bottom,Height=Px(49)};
- var list=new ListView{Dock=DockStyle.Fill,View=View.Details,FullRowSelect=true,HideSelection=false,MultiSelect=false,ShowItemToolTips=true};
- tab.Controls.Add(list);tab.Controls.Add(top);tab.Controls.Add(bar);
- list.Columns.Add("时间",Px(136));list.Columns.Add("来源",Px(80));list.Columns.Add("文件名",Px(275));list.Columns.Add("状态",Px(100));list.Columns.Add("路径",Px(380));
- Func<string[],ComboBox> combo=items=>{var b=new ComboBox{DropDownStyle=ComboBoxStyle.DropDownList,Width=Px(125)};b.Items.AddRange(items);b.SelectedIndex=0;top.Controls.Add(b);return b;};
- var time=combo(new[]{"全部时间","今天","昨天","最近 7 天","最近 30 天"});var src=combo(new[]{"全部来源","浏览器","微信","企业微信","其他"});
- var offline=new CheckBox{Text="仅离线新增",AutoSize=true};top.Controls.Add(offline);
- var count=new Label{AutoSize=true,Padding=new Padding(5)};top.Controls.Add(count);
- Func<string> pick=()=>list.SelectedItems.Count==0?null:list.SelectedItems[0].Tag as string;
- int version=-1;
- Action reload=()=>{
- string prior=pick();var seen=new HashSet<string>(CI);list.BeginUpdate();try{list.Items.Clear();
- foreach(var line in Read6("downloads6")){
- var a=line.Split('\t');DateTime stamp;if(a.Length<3||!DownloadPath82(a[2])||!DateTime.TryParse(a[0],out stamp)||!seen.Add(a[2]))continue;
- string name=Source713(a[2],a.Length>3?a[3]:"");foreach(var entry in origins){var pair=entry.Split((char)9);if(pair.Length==2&&Under(a[2],pair[0])){name=pair[1];break;}}
- if(!Date713(stamp,time.SelectedIndex,DateTime.Now)||src.SelectedIndex>0&&src.Text!=name||offline.Checked&&a[1]!="离线新增")continue;
- var row=new ListViewItem(new[]{stamp.ToString("MM-dd HH:mm:ss"),name,Path.GetFileName(a[2]),a[1],a[2]}){Tag=a[2],ToolTipText=a[2]};
- if(a[1]=="离线新增")row.BackColor=Color.MistyRose;
- list.Items.Add(row);if(CI.Equals(prior,a[2]))row.Selected=true;
- }
- count.Text=list.Items.Count+" 项 · 单击播放 / 空格预览";version=history713;
- }finally{list.EndUpdate();}};
- time.SelectedIndexChanged+=(s,e)=>reload();src.SelectedIndexChanged+=(s,e)=>reload();offline.CheckedChanged+=(s,e)=>reload();
- Action<Action<string>> use=fn=>{var p=pick();if(p==null||!File.Exists(p)){MessageBox.Show(tab,"请选中一个仍在原路径的文件。");return;}try{fn(p);}catch(Exception ex){MessageBox.Show(tab,ex.Message);}};
- ClickList080(list,i=>list.Items[i].Tag as string);
- list.KeyDown+=(s,e)=>{if(e.KeyCode==Keys.Space){e.SuppressKeyPress=true;use(Peek);}};list.DoubleClick+=(s,e)=>{if(!ClickFile080(pick()))use(Locate6);};
- list.ItemDrag+=(s,e)=>use(p=>list.DoDragDrop(new DataObject(DataFormats.FileDrop,new[]{p}),DragDropEffects.Copy));
- B6(bar,"预览",()=>use(Peek));B6(bar,"定位",()=>use(Locate6));
- B6(bar,"导入 REAPER",()=>use(Send713)).BackColor=Color.FromArgb(233,210,219);
- B6(bar,"解压",()=>use(p=>{if(Regex.IsMatch(p,@"(?i)\.(zip|rar|7z)$"))Unpack6(p);else MessageBox.Show(tab,"请选择压缩包");}));
- B6(bar,"核对并回收 ZIP",()=>use(ZipReview6));
- var timer=new Timer{Interval=600};timer.Tick+=(s,e)=>{if(!moving82&&!tab.IsDisposed&&tab.Visible&&version!=history713&&tabs.SelectedTab==tab)reload();};tab.Disposed+=(s,e)=>timer.Dispose();reload();timer.Start();
+ static string Output91(string[] a){
+ if(a.Length<4||a[1]!="已解压"||!DownloadPath82(a[2]))return null;
+ try{
+ string stem=Path.GetFileNameWithoutExtension(a[2]).TrimEnd(' ','.');
+ var root=Path.Combine(Path.GetDirectoryName(a[2]),stem==""?"Archive":stem);
+ int start=a[3].LastIndexOf(root,StringComparison.OrdinalIgnoreCase);
+ if(start<0||!Path.IsPathRooted(root))return null;
+ var folder=a[3].Substring(start).TrimEnd();
+ return Regex.IsMatch(folder.Substring(root.Length),@"^( \([0-9]+\))?$")?folder:null;
+ }catch(ArgumentException){return null;}catch(IOException){return null;}catch(NotSupportedException){return null;}
  }
  readonly List<Form> tips713=new List<Form>();
  void Ask713(string p){
@@ -278,6 +256,8 @@ done(ok and 'ok' or 'failed')
  return 0;
  }
 }
+
+
 
 
 
