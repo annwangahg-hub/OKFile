@@ -242,10 +242,7 @@ local created={}")
  B6(bar,"复制路径",()=>{var files=selected();if(files.Length>0)CopyPaths(files.Select(x=>x.path).ToArray());});
  B6(bar,"导入 REAPER",()=>{
  var files=selected().Select(x=>x.path).ToArray();
- if(files.Length==0||files.Any(p=>!Importable(p)))throw new IOException("请选择音视频文件，可多选。");
- int pid=Running715();if(pid<0)throw new IOException("多个 REAPER 实例，请保留一个目标实例。");
- string msg=(pid>0?"导入当前工程最上方":"新建 REAPER 临时工程并导入")+" "+files.Length+" 个素材？每个素材单独一轨。\r\n"+String.Join("\r\n",files.Take(8).Select(Path.GetFileName))+(files.Length>8?"\r\n…":"");
- if(MessageBox.Show(tab,msg,"确认导入",MessageBoxButtons.YesNo,MessageBoxIcon.Question,MessageBoxDefaultButton.Button2)==DialogResult.Yes)Send92(files,pid==0,pid);
+ Confirm93(tab,files);
  });
  B6(bar,"对比版本",async ()=>{
  try{

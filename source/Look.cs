@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Text;
 using System.Linq;
 using System.Windows.Forms;
@@ -55,12 +55,12 @@ partial class OKFile {
  switch63.Click+=(s,e)=>SetLook63(!switch63.Checked);tray.ContextMenuStrip.Items.Insert(0,switch63);
  var pulse=new Timer{Interval=45};
  pulse.Tick+=(s,e)=>{
- if(!opts6.Contains(lookKey63)||halt){Release6();return;}
+ if(!opts6.Contains(lookKey63)||halt){Release6();pulse.Interval=1000;return;}
  IntPtr h=Explorer6(),v=View63(h);
  if(v==IntPtr.Zero||target6!=v)Release6();
- if(v==IntPtr.Zero||space6)return;
+ pulse.Interval=v==IntPtr.Zero?160:45;if(v==IntPtr.Zero||space6)return;
  space6=RegisterHotKey(Handle,503,0x4000,previewKey7);target6=v;
- if(!space6&&!warn63){warn63=true;Toast("预览键注册失败，请检查快捷键冲突。","文件预览");}};
+ if(!space6)pulse.Interval=1000;if(!space6&&!warn63){warn63=true;Toast("预览键注册失败，请检查快捷键冲突。","文件预览");}};
  pulse.Start();FormClosed+=(s,e)=>{pulse.Dispose();Release6();};}
  void Release6(){if(space6){UnregisterHotKey(Handle,503);space6=false;}target6=IntPtr.Zero;}
  async void Selected6(){

@@ -30,8 +30,8 @@ partial class OKFile{
  }
  void Fit080(){
  foreach(Form f in panes080.Values.ToArray())if(!f.IsDisposed&&f.Visible){
- int min=f.Name=="电脑清理"?1030:f.Name=="下载管理"?766:f.Name=="设置"?560:830;
- int height=f.Name=="下载管理"?528:f.Name=="设置"?410:520;
+ int min=f.Name=="电脑清理"?1030:f.Name=="下载管理"?766:f.Name=="设置"?260:830;
+ int height=f.Name=="下载管理"?528:f.Name=="设置"?240:520;
  int w=Math.Max(Px(min),stage080.ClientSize.Width-Px(16)),h=Math.Max(Px(height),stage080.ClientSize.Height-Px(15));
  f.SetBounds(Px(8)+stage080.AutoScrollPosition.X,Px(6)+stage080.AutoScrollPosition.Y,w,h);
  }}
@@ -115,7 +115,7 @@ partial class OKFile{
  view.SelectedIndexChanged+=(s,e)=>{if(stage080.Visible)Route080("文件搜索");};
  view.Click+=(s,e)=>{if(stage080.Visible)Route080("文件搜索");};
  Rail080();Route080("文件搜索");
- var tick=new Timer{Interval=250};tick.Tick+=(s,e)=>{if(active080=="文件搜索"&&links080.Controls.Count>=3){links080.Controls[1].Text=busy?"停止":"扫描 ▾";links080.Controls[2].Text=hits==null?"搜正文":"退出正文搜索";}};Disposed+=(s,e)=>tick.Dispose();tick.Start();
+ var tick=new Timer{Interval=250};tick.Tick+=(s,e)=>{if(Visible&&WindowState!=FormWindowState.Minimized&&active080=="文件搜索"&&links080.Controls.Count>=3){links080.Controls[1].Text=busy?"停止":"扫描 ▾";links080.Controls[2].Text=hits==null?"搜正文":"退出正文搜索";}};Disposed+=(s,e)=>tick.Dispose();tick.Start();
  }
 }
 

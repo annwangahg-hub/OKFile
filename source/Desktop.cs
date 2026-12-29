@@ -9,8 +9,8 @@ using System.Diagnostics;
 using System.Threading.Tasks;
 using Microsoft.Win32;
 using System.Collections.Concurrent;
-[assembly:System.Reflection.AssemblyVersion("0.9.2.0")]
-[assembly:System.Reflection.AssemblyFileVersion("0.9.2.0")]
+[assembly:System.Reflection.AssemblyVersion("0.9.3.0")]
+[assembly:System.Reflection.AssemblyFileVersion("0.9.3.0")]
 [assembly:System.Reflection.AssemblyProduct("OKFile")]
 partial class OKFile{
  [DllImport("user32.dll",SetLastError=true)]static extern bool RegisterHotKey(IntPtr h,int id,uint mod,uint key);
@@ -44,7 +44,7 @@ partial class OKFile{
  }
  if(!first&&a.Length==1&&a[0]=="--quiet")return false;if(!first||a.Length==2){
  Directory.CreateDirectory(inbox);string tmp=Path.Combine(inbox,Guid.NewGuid().ToString("N"));
- var valid=a.Length==2&&new[]{"--find","--rename","--select","--copy","--tools"}.Contains(a[0])&&Path.IsPathRooted(a[1]);
+ var valid=a.Length==2&&new[]{"--find","--rename","--select","--copy","--tools","--reaper"}.Contains(a[0])&&Path.IsPathRooted(a[1]);
  File.WriteAllLines(tmp,valid?a:new[]{"--show",""});File.Move(tmp,tmp+".cmdfile");}
  return first;}
  protected override void WndProc(ref Message m){if(m.Msg==0x312&&m.WParam.ToInt32()==504){Reveal();Hub(4);return;}if(m.Msg==0x312&&m.WParam.ToInt32()==503){Selected6();return;}if(m.Msg==0x312&&m.WParam.ToInt32()>=501&&m.WParam.ToInt32()<=502){Quick();return;}base.WndProc(ref m);}
@@ -72,26 +72,35 @@ partial class OKFile{
  else if(q.Focused&&results.Items.Count>0&&(e.KeyCode==Keys.Down||e.KeyCode==Keys.Up)){int n=results.SelectedIndices.Count==0?0:results.SelectedIndices[0];n=Math.Max(0,Math.Min(results.Items.Count-1,n+(e.KeyCode==Keys.Down?1:-1)));results.Items[n].Selected=true;results.EnsureVisible(n);}else return;e.SuppressKeyPress=true;};
  f.FormClosed+=(s,e)=>{seq++;delay.Dispose();quick=null;};if(!realSession)f.Opacity=0;f.Show();q.Focus();}
  [ThreadStatic]static Dictionary<string,string> workerLabels;
- static string[] verbs={@"Software\Classes\*\shell\OKFileView05",@"Software\Classes\*\shell\OKFileRename05",@"Software\Classes\Directory\shell\OKFileSearch05",@"Software\Classes\*\shell\OKFileCopy05",@"Software\Classes\Directory\shell\OKFileCopy05",@"Software\Classes\Directory\Background\shell\OKFileCopy05",@"Software\Classes\*\shell\OKFileTools07",@"Software\Classes\Directory\shell\OKFileTools07",@"Software\Classes\Directory\Background\shell\OKFileTools07"};
- static bool ShellReady7(){using(var k=Registry.CurrentUser.OpenSubKey(verbs[6]+@"\command"))return k!=null&&Contains((string)k.GetValue("",""),Application.ExecutablePath);}
+ static string[] verbs={@"Software\Classes\*\shell\OKFileView05",@"Software\Classes\*\shell\OKFileRename05",@"Software\Classes\Directory\shell\OKFileSearch05",@"Software\Classes\*\shell\OKFileCopy05",@"Software\Classes\Directory\shell\OKFileCopy05",@"Software\Classes\Directory\Background\shell\OKFileCopy05",@"Software\Classes\*\shell\OKFileTools07",@"Software\Classes\Directory\shell\OKFileTools07",@"Software\Classes\Directory\Background\shell\OKFileTools07",@"Software\Classes\*\shell\OKFileReaper093"};
+ static bool ShellReady7(){using(var r=Registry.CurrentUser.OpenSubKey(verbs[9]+@"\command"))using(var k=Registry.CurrentUser.OpenSubKey(verbs[6]+@"\command"))return r!=null&&Contains((string)r.GetValue("",""),Application.ExecutablePath)&&k!=null&&Contains((string)k.GetValue("",""),Application.ExecutablePath);}
  static bool Installed(){using(var k=Registry.CurrentUser.OpenSubKey(verbs[0]+@"\command"))return k!=null&&Contains((string)k.GetValue("",""),Application.ExecutablePath);}
  static void Shell(bool install){
  for(int i=0;i<verbs.Length;i++){
- string command=Q(Application.ExecutablePath)+" "+new[]{"--select","--rename","--find","--copy","--copy","--copy","--tools","--tools","--tools"}[i]+(i==5||i==8?" \"%V\"":" \"%1\"");
+ string command=Q(Application.ExecutablePath)+" "+new[]{"--select","--rename","--find","--copy","--copy","--copy","--tools","--tools","--tools","--reaper"}[i]+(i==5||i==8?" \"%V\"":" \"%1\"");
  if(install){using(var k=Registry.CurrentUser.CreateSubKey(verbs[i])){
- k.SetValue("",new[]{"OKFile · 查看文件","OKFile · 批量改名预览","OKFile · 搜索此目录","OKFile · 复制完整路径","OKFile · 复制完整路径","OKFile · 复制当前文件夹路径","OKFile · 文件助手","OKFile · 文件助手","OKFile · 文件助手"}[i]);k.SetValue("Icon",Q(Application.ExecutablePath)+",0");k.SetValue("MultiSelectModel","Document");using(var sub=k.CreateSubKey("command"))sub.SetValue("",command);}}
+ k.SetValue("",new[]{"OKFile · 查看文件","OKFile · 批量改名预览","OKFile · 搜索此目录","OKFile · 复制完整路径","OKFile · 复制完整路径","OKFile · 复制当前文件夹路径","OKFile · 文件助手","OKFile · 文件助手","OKFile · 文件助手","OKFile · 导入 REAPER"}[i]);if(i==9)k.SetValue("AppliesTo",String.Join(" OR ",media93.Select(x=>"System.FileExtension:=\"."+x+"\"")));k.SetValue("Icon",Q(Application.ExecutablePath)+",0");k.SetValue("MultiSelectModel","Document");using(var sub=k.CreateSubKey("command"))sub.SetValue("",command);}}
  else{using(var k=Registry.CurrentUser.OpenSubKey(verbs[i]+@"\command"))if(k==null||!String.Equals((string)k.GetValue("",""),command,StringComparison.OrdinalIgnoreCase))continue;
  Registry.CurrentUser.DeleteSubKey(verbs[i]+@"\command",false);Registry.CurrentUser.DeleteSubKey(verbs[i],false);}
  }}
+ bool asking93;
+ void Confirm93(IWin32Window owner,string[] files){
+ if(files.Length==0||files.Any(p=>!Importable(p)||!File.Exists(p)))throw new IOException("请确认所选音视频或 MIDI 文件存在且格式受支持。");
+ int pid=Running715();if(pid<0)throw new IOException("多个 REAPER 实例，请保留一个目标实例。");
+ string msg=(pid>0?"导入当前工程最上方":"新建 REAPER 临时工程并导入")+" "+files.Length+" 个素材？每个素材单独一轨。\r\n"+String.Join("\r\n",files.Take(8).Select(Path.GetFileName))+(files.Length>8?"\r\n…":"");
+ if(MessageBox.Show(owner,msg,"确认导入",MessageBoxButtons.YesNo,MessageBoxIcon.Question,MessageBoxDefaultButton.Button2)==DialogResult.Yes)Send92(files,pid==0,pid);
+ }
  void Commands(){
+ if(asking93)return;
  if(!Directory.Exists(inbox))return;
  var files=Directory.GetFiles(inbox,"*.cmdfile");if(files.Length==0||files.Any(p=>(DateTime.UtcNow-File.GetLastWriteTimeUtc(p)).TotalMilliseconds<500))return;
- var batch=new List<Item>();var copied=new List<string>();
- foreach(var p in files){try{var a=File.ReadAllLines(p);File.Delete(p);if(a.Length!=2)continue;if(a[0]=="--copy"){if(Path.IsPathRooted(a[1]))copied.Add(a[1]);continue;}Reveal();
+ var batch=new List<Item>();var copied=new List<string>();var media=new List<string>();
+ foreach(var p in files){try{var a=File.ReadAllLines(p);File.Delete(p);if(a.Length!=2)continue;if(a[0]=="--reaper"){if(Path.IsPathRooted(a[1]))media.Add(Path.GetFullPath(a[1]));continue;}if(a[0]=="--copy"){if(Path.IsPathRooted(a[1]))copied.Add(a[1]);continue;}Reveal();
  string path=a[1];if(a[0]=="--rename"&&File.Exists(path))batch.Add(new Item(new FileInfo(path)));
  else if(a[0]=="--select"&&File.Exists(path)){if(!expanded){expanded=true;ResizeD();}list.SelectedIndices.Clear();int at=rows.FindIndex(x=>String.Equals(path,x.path,StringComparison.OrdinalIgnoreCase));if(at>=0){list.Items[at].Selected=true;list.EnsureVisible(at);}else Details(new Item(new FileInfo(path)));status.Text="已打开文件详情。未索引文件可从对应目录添加到索引。";}
  else if(a[0]=="--tools"){Work7(path,Directory.Exists(path)?0:path.EndsWith(".rpp",StringComparison.OrdinalIgnoreCase)?6:10);}else if(a[0]=="--find"&&Directory.Exists(path)){view.SelectedIndex=0;ClearHits();search.Text="path:"+Q(path.TrimEnd('\\')+"\\");ShowRows();status.Text="仅搜索已索引内容。未收录时请添加目录并手动扫描。";}}
  catch(Exception e){status.Text=e.Message;}}
+ if(media.Count>0){asking93=true;try{Confirm93(Visible?this:null,media.Distinct(StringComparer.OrdinalIgnoreCase).ToArray());}catch(Exception err){MessageBox.Show(err.Message,"导入 REAPER");}finally{asking93=false;}}
  if(copied.Count>0)CopyPaths(copied);if(batch.Count>0){external=batch.GroupBy(x=>x.path,StringComparer.OrdinalIgnoreCase).Select(g=>g.First()).ToList();try{Rename(false);}finally{external=null;}}}
  List<Item> external;
  void CopyPaths(IEnumerable<string> paths){try{var a=paths.Distinct(StringComparer.OrdinalIgnoreCase).ToArray();if(a.Length==0)return;Clipboard.SetText(String.Join(Environment.NewLine,a));status.Text="已复制 "+a.Length+" 条完整路径";}catch{status.Text="剪贴板忙，请重试";}}
@@ -100,6 +109,7 @@ partial class OKFile{
  menu.Items.Add("收藏所在目录",null,(s,e)=>{try{if(list.SelectedIndices.Count==1){Pin6(Path.GetDirectoryName(rows[list.SelectedIndices[0]].path),"MistyRose");Panel90(8);}else MessageBox.Show("请选择一个文件");}catch(Exception ex){MessageBox.Show(ex.Message);}});list.ContextMenuStrip=menu;
  list.KeyDown+=(s,e)=>{if(e.Control&&e.KeyCode==Keys.C){e.SuppressKeyPress=true;CopyPaths(list.SelectedIndices.Cast<int>().Select(n=>rows[n].path));}};
  }
+ Size ActionSize93(Button b){return new Size(TextRenderer.MeasureText(b.Text,b.Font).Width+Px(22),Math.Max(Px(30),b.Font.Height+Px(10)));}
  void Setup(){
  {var d=new Form{Icon=System.Drawing.Icon.ExtractAssociatedIcon(Application.ExecutablePath),Text="OKFile "+AppVersion+"    /    设置与更新",Font=Font,BackColor=BackColor,StartPosition=FormStartPosition.CenterParent,ClientSize=new Size(Px(560),Px(410)),AutoScroll=true};
  Func<string,bool,int,CheckBox> cb=(label,val,y)=>{var box=new CheckBox{Text=label,Checked=val};Put(d,box,Px(22),Px(y),Px(505),Px(33));return box;};
@@ -109,11 +119,31 @@ partial class OKFile{
  var shell=cb("启用资源管理器右键菜单（当前 Windows 用户）",Installed(),138);
  var look63=cb("资源管理器空格预览    ·    选中单个本地文件后按空格",opts6.Contains(lookKey63),178);var desc=new Label{Text="Windows 11 可在「显示更多选项」查看菜单。移动软件后请重新启用。\r\n通过 GitHub 在线更新。保留原索引及上一版程序。"};
  Put(d,desc,Px(25),Px(215),Px(510),Px(46));
- Action<string,int,int,Action> btn=(text,x,y,action)=>{var u=new Button{Text=text,BackColor=Color.White};Put(d,u,Px(x),Px(y),Px(152),Px(42));u.Click+=(s,e)=>{try{action();}catch(Exception err){MessageBox.Show(err.Message);}};};
- btn("回退上一版",23,263,()=>Upgrade(d,true));btn("检查在线更新",375,263,()=>Online(d));
-  var location=new TextBox{Text=Application.ExecutablePath,ReadOnly=true,BackColor=Color.White};Put(d,location,Px(23),Px(344),Px(338),Px(32));
- var tip=new ToolTip();tip.SetToolTip(location,"当前运行路径，双击定位程序");location.DoubleClick+=(s,e)=>Process.Start("explorer.exe","/select,"+Q(Application.ExecutablePath));
- btn("保存设置",375,339,()=>{if(shell.Checked!=Installed()||shell.Checked&&!ShellReady7())Shell(shell.Checked);SetLook63(look63.Checked);hideClose=a.Checked;hot=b.Checked;live=c.Checked;Directory.CreateDirectory(home);File.WriteAllLines(pref,new[]{hideClose.ToString(),hot.ToString(),live.ToString()});MonitorRoots();Hot();d.Close();});if(building080)Mount080(d,"设置");else using(d)d.ShowDialog(this);}}
+ var actions=new List<Button>();Action<string,Action> btn=(text,action)=>{var u=new Button{Text=text,BackColor=Color.White};actions.Add(u);d.Controls.Add(u);u.Click+=(s,e)=>{try{action();}catch(Exception err){MessageBox.Show(err.Message);}};};
+ btn("回退上一版",()=>Upgrade(d,true));btn("检查在线更新",()=>Online(d));
+  var location=new TextBox{Text=Application.ExecutablePath,ReadOnly=true,TabStop=false,BackColor=Color.White};Put(d,location,Px(23),Px(344),Px(338),Px(32));
+ var tip=new ToolTip();d.Disposed+=(s,e)=>tip.Dispose();tip.SetToolTip(location,Application.ExecutablePath+"  ·  双击定位程序");location.DoubleClick+=(s,e)=>Process.Start("explorer.exe","/select,"+Q(Application.ExecutablePath));
+ btn("保存设置",()=>{if(shell.Checked!=Installed()||shell.Checked&&!ShellReady7())Shell(shell.Checked);SetLook63(look63.Checked);hideClose=a.Checked;hot=b.Checked;live=c.Checked;Directory.CreateDirectory(home);File.WriteAllLines(pref,new[]{hideClose.ToString(),hot.ToString(),live.ToString()});MonitorRoots();Hot();d.Close();});
+ bool fitting=false;
+ Action fit=()=>{
+ if(fitting)return;fitting=true;d.SuspendLayout();d.AutoScrollPosition=Point.Empty;
+ try{
+ int margin=Px(22),gap=Px(8),w=Math.Max(Px(160),d.ClientSize.Width-2*margin),y=Px(12);
+ foreach(var box in new[]{a,b,c,shell,look63}){
+ int h=Math.Max(Px(32),TextRenderer.MeasureText(box.Text,box.Font,new Size(w-Px(28),0),TextFormatFlags.WordBreak).Height+Px(10));
+ box.SetBounds(margin,y,w,h);y+=h+Px(3);}
+ y+=gap;desc.SetBounds(margin,y,w,TextRenderer.MeasureText(desc.Text,desc.Font,new Size(w-Px(6),0),TextFormatFlags.WordBreak).Height+Px(6));
+ y=desc.Bottom+gap;location.SetBounds(margin,y,w,location.PreferredHeight);y=location.Bottom+Px(14);
+ int x=0,height=ActionSize93(actions[0]).Height;
+ foreach(var button in actions){
+ int width=Math.Min(w,ActionSize93(button).Width);
+ if(x>0&&x+width>w){x=0;y+=height+gap;}
+ if(button==actions.Last())x=w-width;
+ button.SetBounds(margin+x,y,width,height);x+=width+gap;}
+ d.AutoScrollMinSize=new Size(0,y+height+margin);
+ }finally{d.ResumeLayout();fitting=false;}};
+ d.ClientSizeChanged+=(s,e)=>fit();d.FontChanged+=(s,e)=>fit();fit();
+ if(building080)Mount080(d,"设置");else using(d)d.ShowDialog(this);}}
  string hotStatus="";void Hot(){
  if(registered)UnregisterHotKey(Handle,501);registered=hot&&RegisterHotKey(Handle,501,0x4003,searchKey7);
  int err=Marshal.GetLastWin32Error();hotStatus=!hot?"未开启":registered?"已注册":err==1409?"已占用":"注册失败 "+err;if(hot&&!registered)status.Text="Ctrl+Alt+"+(Keys)searchKey7+" "+hotStatus+"，请从托盘打开快速搜索。";}

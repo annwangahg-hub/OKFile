@@ -15,7 +15,7 @@ void Write6(string k,IEnumerable<string> lines){Directory.CreateDirectory(home);
 void Push6(string k,string line){try{Write6(k,new[]{line}.Concat(Read6(k)).Distinct(CI));}catch(Exception e){status.Text="记录写入失败 "+e.Message;}}
 void Track(string action,string from,string to){try{var f=new FileInfo(to==""?from:to);Push6("history6",String.Join("\t",DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss"),action,from,to,f.Exists?f.Length+"-"+f.LastWriteTimeUtc.Ticks:""));}catch(Exception e){status.Text=e.Message;}}
 Form Window6(string title,int w,int h){return new Form{Icon=Icon,Text="OKFile   /   "+title,AutoScaleMode=AutoScaleMode.None,Font=Font,BackColor=Color.FromArgb(250,244,246),ClientSize=new Size(Px(w),Px(h)),StartPosition=FormStartPosition.CenterScreen};}
-Button B6(Control bar,string name,Action click){var b=new Button{AutoSize=true,Height=Px(34),AutoSizeMode=AutoSizeMode.GrowAndShrink,Padding=new Padding(Px(5)),Text=name,BackColor=Color.White,FlatStyle=FlatStyle.Flat};b.FlatAppearance.BorderSize=0;b.Click+=(s,e)=>{try{click();}catch(Exception ex){MessageBox.Show(ex.Message);}};bar.Controls.Add(b);return b;}
+Button B6(Control bar,string name,Action click){var b=new Button{AutoSize=true,MinimumSize=new Size(0,Px(29)),AutoSizeMode=AutoSizeMode.GrowAndShrink,Padding=new Padding(Px(5),Px(1),Px(5),Px(1)),Text=name,BackColor=Color.White,FlatStyle=FlatStyle.Flat};b.FlatAppearance.BorderSize=0;b.Click+=(s,e)=>{try{click();}catch(Exception ex){MessageBox.Show(ex.Message);}};bar.Controls.Add(b);return b;}
 Candidate CompareFiles(Candidate a,List<Candidate> group){
  using(var d=Window6("选择保留的副本",800,310)){
  var pick=new ComboBox{Dock=DockStyle.Top,DropDownStyle=ComboBoxStyle.DropDownList};var pane=new TableLayoutPanel{Dock=DockStyle.Fill,ColumnCount=2,RowCount=1};

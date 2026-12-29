@@ -11,7 +11,8 @@ using System.Text.RegularExpressions;
 using System.Security.Cryptography;
 partial class OKFile {
  const string NoAsk="不询问导入REAPER", NoZipAsk="关闭下载中心回收提示";
- static bool Importable(string p){return Regex.IsMatch(p,@"(?i)\.(wav|wave|bwf|aif|aiff|flac|ogg|mp3|m4a|opus|mp4|mov|avi|mkv|webm|mid|midi)$");}
+ static readonly string[] media93="wav wave bwf aif aiff flac ogg mp3 m4a opus mp4 mov avi mkv webm mid midi".Split(' ');
+ static bool Importable(string p){return !String.IsNullOrEmpty(p)&&media93.Contains(Path.GetExtension(p).TrimStart('.'),StringComparer.OrdinalIgnoreCase);}
  static string Source713(string p,string origin){
  if(Regex.IsMatch(p,@"(?i)\\(wxwork|wecom|filerecv|企业微信)\\"))return "企业微信";
  if(Regex.IsMatch(p,@"(?i)\\(wechat files|wechat|xwechat_files|filestorage|微信|msg\\file)\\"))return "微信";
@@ -233,15 +234,15 @@ done(ok and 'ok' or 'failed')
  }
  }catch(Exception){}finally{pending713.Remove(path);}
  }
- void Fast713(string folder,int id,List<FileSystemWatcher> watchers){
+ void Fast713(string folder,int id,List<FileSystemWatcher> watchers,Action changed,Action failed){
  try{
- var w=new FileSystemWatcher(folder){IncludeSubdirectories=true,NotifyFilter=NotifyFilters.FileName};
+ var w=new FileSystemWatcher(folder){IncludeSubdirectories=true,NotifyFilter=NotifyFilters.FileName|NotifyFilters.DirectoryName};
  watchers.Add(w);Action<string> send=p=>{if(halt||id!=generation)return;
  var rel=p.Substring(folder.TrimEnd('\\').Length+1);
  if(rel.Contains("\\")&&!Regex.IsMatch(rel,@"(?i)^(?:\d+\\Cache\\File\\)?20\d\d[-_]\d\d\\[^\\]+$"))return;
  try{BeginInvoke(new Action(()=>Early713(folder,p,id)));}catch(InvalidOperationException){}};
- w.Created+=(s,e)=>send(e.FullPath);w.Renamed+=(s,e)=>send(e.FullPath);w.EnableRaisingEvents=true;
- }catch(Exception){Record("实时提醒不可用，继续轮询 "+folder);}
+ w.Error+=(s,e)=>failed();w.Deleted+=(s,e)=>changed();w.Created+=(s,e)=>{changed();send(e.FullPath);};w.Renamed+=(s,e)=>{changed();send(e.FullPath);};w.EnableRaisingEvents=true;
+ }catch(Exception){failed();Record("实时提醒不可用，继续轮询 "+folder);}
  }
  static int CenterTest713(){
  var day=new DateTime(2026,12,28);

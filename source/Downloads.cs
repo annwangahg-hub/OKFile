@@ -49,10 +49,10 @@ partial class OKFile{
  var pop=new CheckBox{Text="下载完成通知",Checked=notifyZip};put(f,pop,326,10,160,33);
  var dup=new CheckBox{Text="按内容检查重复下载",Checked=compare};put(f,dup,502,10,224,33);
  var dirs=new ListBox{HorizontalScrollbar=true};dirs.Items.AddRange(sources.ToArray());put(a,dirs,14,16,688,145);
- Action<string,int,Action> btn=(txt,x,fn)=>{var bt=new Button{Text=txt,BackColor=Color.White,FlatStyle=FlatStyle.Flat};bt.FlatAppearance.BorderSize=0;bt.Click+=(s,e)=>fn();put(a,bt,x,170,154,36);};
+ int left93=Px(14);Action<string,Action> btn=(txt,fn)=>{var bt=new Button{Text=txt,BackColor=Color.White,FlatStyle=FlatStyle.Flat};bt.FlatAppearance.BorderSize=0;bt.Click+=(s,e)=>fn();a.Controls.Add(bt);bt.Size=ActionSize93(bt);bt.Location=new Point(left93,Px(170));left93=bt.Right+Px(8);};
  var origins713=Read6("downloadOrigins713");
  Action<string> add=label=>{using(var picker=new FolderBrowserDialog{Description=label,ShowNewFolderButton=false}){if(picker.ShowDialog(f)==DialogResult.OK){if(!dirs.Items.Cast<string>().Contains(picker.SelectedPath,CI))dirs.Items.Add(picker.SelectedPath);origins713.RemoveAll(x=>CI.Equals(x.Split((char)9)[0],picker.SelectedPath));if(label.Contains("微信"))origins713.Insert(0,picker.SelectedPath+"\t"+(label.Contains("企业")?"企业微信":"微信"));}}};
- btn("+ 下载目录",14,()=>add("选择任意下载目录"));btn("+ 微信",186,()=>add("请选择微信的接收文件夹，例如 msg\\file 或 FileStorage\\File"));btn("+ 企业微信",358,()=>add("请选择企业微信的接收文件夹，例如 FileRecv"));btn("移出监听",530,()=>{if(dirs.SelectedIndex>=0)dirs.Items.RemoveAt(dirs.SelectedIndex);});
+ btn("+ 下载目录",()=>add("选择任意下载目录"));btn("+ 微信",()=>add("请选择微信的接收文件夹，例如 msg\\file 或 FileStorage\\File"));btn("+ 企业微信",()=>add("请选择企业微信的接收文件夹，例如 FileRecv"));btn("移出监听",()=>{if(dirs.SelectedIndex>=0)dirs.Items.RemoveAt(dirs.SelectedIndex);});
  put(a,new Label{Text="只处理开启后新出现的文件。监听目录顶层和直接下级的 YYYY-MM 月份目录。\r\n微信和企业微信请选择实际接收目录，不读取聊天记录。保存后以当时文件为基线。\r\n原文件留在原位。自动解压会在同级新建文件夹，请仅选择可信目录。\r\n"+(File.Exists(Seven)?"已检测到 7-Zip   ·   支持 ZIP / 7Z / RAR":"未检测到 7-Zip   ·   暂仅支持 ZIP")},14,212,687,115);
  put(b,new Label{Text="每行一条，按从上到下首条匹配。扩展名（分号分隔或 *） | 文件名包含 | 分类名 | 动作\r\n动作可用 标记、解压、跳过。分类只显示在处理记录中。解压还需开启总开关。"},12,15,695,59);
  var edit=new TextBox{Multiline=true,ScrollBars=ScrollBars.Both,WordWrap=false,Text=rules};put(b,edit,12,78,690,213);
@@ -61,7 +61,7 @@ partial class OKFile{
  put(c,new Label{Text="单击媒体预览，双击其他记录定位。版本识别仅供参考。下载中心保留最近 500 条下载记录。"},12,316,686,36);
  activity.MouseClick+=(s,e)=>{int at=activity.IndexFromPoint(e.Location);if(at>=0&&e.Button==MouseButtons.Left)DownloadClick080(activity.Items[at].ToString().Split('|').Last().Trim());};
  activity.DoubleClick+=(s,e)=>{string line=activity.SelectedItem as string;if(line==null)return;string path=line.Split('|').Last().Trim();if(!ClickFile080(path)&&File.Exists(path))Process.Start("explorer.exe","/select,\""+path+"\"");};
- var save=new Button{Text="保存设置",BackColor=Color.FromArgb(229,215,218)};put(f,save,600,469,145,41);
+ var save=new Button{Text="保存设置",BackColor=Color.FromArgb(229,215,218)};f.Controls.Add(save);save.Size=ActionSize93(save);save.Location=new Point(Px(745)-save.Width,Px(476));
  put(f,new Label{Text="离线新增在下次启动时提醒 · 不自动移动或删除"},21,480,550,34);
  save.Click+=(s,e)=>{try{
  if(unpacking)throw new Exception("请等待当前文件处理完成");
@@ -140,15 +140,15 @@ partial class OKFile{
  async void WatchAll(){zipReady=false;Record("正在后台读取监听目录…");
  int id=++generation;var dirs=sources.ToArray();var trackers=new Dictionary<string,Tracker>();var latest=new Dictionary<string,Dictionary<string,string>>();var retries=new Dictionary<string,int>();
  downloadsButton.Text="下载管理";
- var watchers=new List<FileSystemWatcher>();early713.Clear();try{
- foreach(string folder in dirs)try{latest[folder]=await Task.Run(()=>Snapshot(folder));if(halt||id!=generation)return;trackers[folder]=new Tracker(latest[folder]);Fast713(folder,id,watchers);try{await Initial713(folder,latest[folder],id);}catch(Exception err){Record("离线记录失败 "+err.Message);}if(halt||id!=generation)return;}catch(Exception ex){Record("目录不可用 "+folder+" "+ex.Message);}
+ var changed93=new System.Collections.Concurrent.ConcurrentDictionary<string,byte>();var fallback93=new System.Collections.Concurrent.ConcurrentDictionary<string,byte>();var watchers=new List<FileSystemWatcher>();early713.Clear();try{
+ foreach(string folder in dirs)try{latest[folder]=await Task.Run(()=>Snapshot(folder));if(halt||id!=generation)return;trackers[folder]=new Tracker(latest[folder]);Fast713(folder,id,watchers,()=>changed93[folder]=1,()=>fallback93[folder]=1);try{await Initial713(folder,latest[folder],id);}catch(Exception err){Record("离线记录失败 "+err.Message);}if(halt||id!=generation)return;}catch(Exception ex){Record("目录不可用 "+folder+" "+ex.Message);}
  zipReady=true;Record("已监听 "+trackers.Count+" 个目录");
  int cycle62=0;while(!halt&&generation==id){
  await Task.Delay(2500);if(halt||id!=generation)return;
- if(paused6)continue;if(cycle62++%24==0)Poll62(dirs,id);var jobs=new List<string>();
+ if(paused6)continue;bool reconcile93=cycle62++%24==0;if(reconcile93)Poll62(dirs,id);var jobs=new List<string>();
  foreach(var folder in dirs){
- try{var snap=await Task.Run(()=>Snapshot(folder));if(halt||id!=generation)return;
- latest[folder]=snap;if(!trackers.ContainsKey(folder)){trackers[folder]=new Tracker(snap);Fast713(folder,id,watchers);await Initial713(folder,snap,id);if(halt||generation!=id)return;}
+ byte signal93;if(!changed93.TryRemove(folder,out signal93)&&!reconcile93&&!fallback93.ContainsKey(folder)&&trackers.ContainsKey(folder)&&!trackers[folder].Pending93)continue;try{var snap=await Task.Run(()=>Snapshot(folder));if(halt||id!=generation)return;
+ latest[folder]=snap;if(!trackers.ContainsKey(folder)){trackers[folder]=new Tracker(snap);Fast713(folder,id,watchers,()=>changed93[folder]=1,()=>fallback93[folder]=1);await Initial713(folder,snap,id);if(halt||generation!=id)return;}
  string path=trackers[folder].Next(snap);if(path!=null)jobs.Add(path);if(trackers[folder].Dirty){var saved=trackers[folder].Known();string file713=Base713(folder);try{await Task.Run(()=>Save713(file713,saved));trackers[folder].Dirty=false;}catch(Exception err){Record("监听记录失败 "+err.Message);}}}
  catch(Exception){if(trackers.Remove(folder))Record("目录暂不可用 "+folder);latest.Remove(folder);}}
  if(jobs.Count==0)continue;
@@ -175,17 +175,17 @@ partial class OKFile{
  }} }finally{foreach(var w in watchers)w.Dispose();}}
 
  class Pending{public string last;public int ticks;}
- class Tracker{
+ class Tracker{public bool Pending93{get{return wait.Count!=0||Dirty||more93;}}
  HashSet<string> known;Dictionary<string,Pending> wait=new Dictionary<string,Pending>(StringComparer.OrdinalIgnoreCase);
  public Tracker(Dictionary<string,string> initial){known=new HashSet<string>(initial.Keys,StringComparer.OrdinalIgnoreCase);}
- public string Next(Dictionary<string,string> files){
+ bool more93;public string Next(Dictionary<string,string> files){more93=false;
  if(known.RemoveWhere(path=>!files.ContainsKey(path))>0)Dirty=true;
  foreach(var gone in wait.Keys.Where(path=>!files.ContainsKey(path)).ToArray())wait.Remove(gone);
  foreach(var pair in files){
  if(known.Contains(pair.Key))continue;
  Pending p;
  if(!wait.TryGetValue(pair.Key,out p)||p.last!=pair.Value){wait[pair.Key]=new Pending{last=pair.Value};continue;}
- if(++p.ticks>=2){Dirty=true;known.Add(pair.Key);wait.Remove(pair.Key);return pair.Key;}
+ if(++p.ticks>=2){Dirty=true;known.Add(pair.Key);wait.Remove(pair.Key);more93=true;return pair.Key;}
  }return null;}
  public bool Dirty;public string[] Known(){return known.ToArray();}public void Retry(string path){Dirty=true;known.Remove(path);}
  }
