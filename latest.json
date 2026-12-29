@@ -1,20 +1,20 @@
 {
-  "tag_name": "v0.9.3",
+  "tag_name": "v0.9.4",
   "assets": [
     {
-      "digest": "sha256:76b5aa8aad650c3d6377d669938d2a8b076f4c9bda04ad2de51daec45e0f544e",
-      "name": "OKFile-0.9.3-win64.zip",
-      "browser_download_url": "https://github.com/annwangahg-hub/OKFile/releases/download/v0.9.3/OKFile-0.9.3-win64.zip"
+      "digest": "sha256:c73680c3b3c27fc4dd8133a2a628f7ff61c703cfd265982c907e178f56c62751",
+      "name": "OKFile-0.9.4-win64.zip",
+      "browser_download_url": "https://github.com/annwangahg-hub/OKFile/releases/download/v0.9.4/OKFile-0.9.4-win64.zip"
     },
     {
-      "digest": "sha256:8d3e7ae90aa27ce570d316db736f492b81b14d5fa78d3e7b156cb55bdf9d579e",
+      "digest": "sha256:13aa0f65d8d9e71dc172808ae47a63b5f20c8b4c3eba0181853df305a5fbed8d",
       "name": "OKFile.exe",
-      "browser_download_url": "https://github.com/annwangahg-hub/OKFile/releases/download/v0.9.3/OKFile.exe"
+      "browser_download_url": "https://github.com/annwangahg-hub/OKFile/releases/download/v0.9.4/OKFile.exe"
     },
     {
       "digest": "sha256:352ae5dec0b155c547ef3174946aaaf2a030403a66243285a048fad62d2621a8",
       "name": "vault.dll",
-      "browser_download_url": "https://github.com/annwangahg-hub/OKFile/releases/download/v0.9.3/vault.dll"
+      "browser_download_url": "https://github.com/annwangahg-hub/OKFile/releases/download/v0.9.4/vault.dll"
     }
   ]
 }
