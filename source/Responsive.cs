@@ -89,14 +89,23 @@ partial class OKFile {
  summary.Text="文件库   /   "+rows.Count+" 项   ·   "+fmt(amounts.Sum())+"     |     全库 "+all.Count+" 项   ·   跳过 "+skipped+"     "+(all.Count>0?stamp.ToString("yyyy-MM-dd HH:mm"):"");
  if(v==13)status.Text=result61!=""?result61:"点击核对内容进行全库查重。仅比较非空文件，结果仅本次有效。";
  }
- async void StartResponsive(){
- var wheel=new Wheels(this);Application.AddMessageFilter(wheel);FormClosed+=(s,e)=>{Application.RemoveMessageFilter(wheel);StopQuery();};
+ bool moving82,pendingStart82;
+ void FinishStart82(){
+ if(IsDisposed||Disposing)return;
+ if(moving82){pendingStart82=true;actions.Enabled=false;return;}
+ pendingStart82=false;actions.Enabled=true;
+ Desktop();StartZip();Start6();Start7();Init080();
+ }
+ void BindMove82(){
+ ResizeBegin+=(s,e)=>moving82=true;
+ ResizeEnd+=(s,e)=>{moving82=false;if(pendingStart82)FinishStart82();ResizeD();};
+ } async void StartResponsive(){BindMove82();var wheel=new Wheels(this);Application.AddMessageFilter(wheel);FormClosed+=(s,e)=>{Application.RemoveMessageFilter(wheel);StopQuery();};
  status.Text="正在后台加载本地清单…";busy=true;actions.Enabled=false;view.Enabled=search.Enabled=false;
  try{await Task.Run(()=>ReadCatalog());if(IsDisposed)return;
  folders.Items.AddRange(roots.ToArray());ShowRows();status.Text="本地清单已载入。";}
  catch(Exception err){if(!IsDisposed)status.Text="加载失败  "+err.Message;}
  finally{if(!IsDisposed){busy=false;actions.Enabled=true;view.Enabled=search.Enabled=true;list.Enabled=!renderPending;}}
- if(!IsDisposed){Desktop();StartZip();Start6();Start7();Init080();}
+ FinishStart82();
  }
 
  static int UITest(){

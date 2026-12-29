@@ -16,7 +16,7 @@ void DemoPink(){
  }
  PreviewPlan(null,list,false);
 }
-bool PreviewPlan(Form parent,List<Candidate> chosen,bool doc){
+bool PreviewPlan(Form parent,List<Candidate> chosen,bool doc,bool autoZip=false){
  var targets=new HashSet<string>(chosen.Select(x=>x.p),CI);
  int manual=chosen.Count(x=>x.keep);
  var off=new HashSet<Candidate>();var rows=chosen.OrderByDescending(x=>x.keep).ToList();
@@ -82,7 +82,24 @@ bool PreviewPlan(Form parent,List<Candidate> chosen,bool doc){
  Action layout=()=>{int w=d.ClientSize.Width;all714.Location=new Point(w-Px(220),Px(16));none714.Location=new Point(w-Px(143),Px(16));go.SetBounds(w-Px(187),Px(16),Px(164),Px(40));cancel.SetBounds(w-Px(293),Px(16),Px(94),Px(40));head.Invalidate();list.Invalidate();foot.Invalidate();};
  d.Resize+=(s,e)=>layout();layout();
  if(pinkDemo)d.Shown+=(s,e)=>d.BeginInvoke(new Action(()=>{using(var b=new Bitmap(d.Width,d.Height)){d.DrawToBitmap(b,new Rectangle(Point.Empty,b.Size));b.Save(Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"OKFile-Pink.png"));}d.Close();}));
- if(d.ShowDialog(parent)!=DialogResult.OK)return false;chosen.RemoveAll(x=>off.Contains(x));return chosen.Count>0;
+ if(autoZip){
+ using(var clock=new System.Windows.Forms.Timer{Interval=250}){
+ var elapsed=new System.Diagnostics.Stopwatch();
+ Action update=()=>{
+ int left=15-(int)elapsed.Elapsed.TotalSeconds;
+ if(left<=0){
+ clock.Stop();
+ if(d.DialogResult==DialogResult.None)d.DialogResult=DialogResult.Cancel;
+ return;
+ }
+ string zipTitle="OKFile  /  已解压 ZIP · "+left+" 秒后自动关闭并保留原包";
+ if(d.Text!=zipTitle)d.Text=zipTitle;
+ };
+ d.Shown+=(s,e)=>{elapsed.Start();update();clock.Start();};
+ clock.Tick+=(s,e)=>update();
+ if(d.ShowDialog(parent)!=DialogResult.OK)return false;
+ }
+}else if(d.ShowDialog(parent)!=DialogResult.OK)return false;chosen.RemoveAll(x=>off.Contains(x));return chosen.Count>0;
  }
 }
 }

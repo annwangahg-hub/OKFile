@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.IO;
 using System.Linq;
 using System.Collections.Generic;
@@ -9,8 +9,8 @@ using System.Diagnostics;
 using System.Threading.Tasks;
 using Microsoft.Win32;
 using System.Collections.Concurrent;
-[assembly:System.Reflection.AssemblyVersion("0.8.1.0")]
-[assembly:System.Reflection.AssemblyFileVersion("0.8.1.0")]
+[assembly:System.Reflection.AssemblyVersion("0.9.0.0")]
+[assembly:System.Reflection.AssemblyFileVersion("0.9.0.0")]
 [assembly:System.Reflection.AssemblyProduct("OKFile")]
 partial class OKFile{
  [DllImport("user32.dll",SetLastError=true)]static extern bool RegisterHotKey(IntPtr h,int id,uint mod,uint key);
@@ -96,7 +96,8 @@ partial class OKFile{
  List<Item> external;
  void CopyPaths(IEnumerable<string> paths){try{var a=paths.Distinct(StringComparer.OrdinalIgnoreCase).ToArray();if(a.Length==0)return;Clipboard.SetText(String.Join(Environment.NewLine,a));status.Text="已复制 "+a.Length+" 条完整路径";}catch{status.Text="剪贴板忙，请重试";}}
  void ContextActions(){KeyDown+=(s,e)=>{if(hot&&e.Control&&e.Alt&&e.KeyCode==(Keys)searchKey7&&!registered){Quick();e.SuppressKeyPress=true;}};
- var menu=new ContextMenuStrip();menu.Items.Add("加入暂存篮",null,(s,e)=>{foreach(int i in list.SelectedIndices)basket.Add(rows[i].path);Hub(4);});menu.Items.Add("复制完整路径",null,(s,e)=>CopyPaths(list.SelectedIndices.Cast<int>().Select(n=>rows[n].path)));menu.Items.Add("定位原文件",null,(s,e)=>Locate());menu.Items.Add("批量改名预览",null,(s,e)=>Rename(false));list.ContextMenuStrip=menu;
+ var menu=new ContextMenuStrip();menu.Items.Add("加入暂存篮",null,(s,e)=>{foreach(int i in list.SelectedIndices)basket.Add(rows[i].path);Hub(4);});menu.Items.Add("复制完整路径",null,(s,e)=>CopyPaths(list.SelectedIndices.Cast<int>().Select(n=>rows[n].path)));menu.Items.Add("定位原文件",null,(s,e)=>Locate());menu.Items.Add("批量改名预览",null,(s,e)=>Rename(false));menu.Items.Add("加入临时区（原位置不变）",null,(s,e)=>{try{TempAdd90(list.SelectedIndices.Cast<int>().Select(n=>rows[n].path));Panel90(1);}catch(Exception ex){MessageBox.Show(ex.Message);}});
+ menu.Items.Add("收藏所在目录",null,(s,e)=>{try{if(list.SelectedIndices.Count==1){Pin6(Path.GetDirectoryName(rows[list.SelectedIndices[0]].path),"MistyRose");Panel90(8);}else MessageBox.Show("请选择一个文件");}catch(Exception ex){MessageBox.Show(ex.Message);}});list.ContextMenuStrip=menu;
  list.KeyDown+=(s,e)=>{if(e.Control&&e.KeyCode==Keys.C){e.SuppressKeyPress=true;CopyPaths(list.SelectedIndices.Cast<int>().Select(n=>rows[n].path));}};
  }
  void Setup(){
@@ -137,7 +138,7 @@ partial class OKFile{
  var w=new FileSystemWatcher(p){IncludeSubdirectories=true,InternalBufferSize=32768,NotifyFilter=NotifyFilters.FileName|NotifyFilters.DirectoryName|NotifyFilters.LastWrite|NotifyFilters.Size};
  var q=queue;Action<string> add=path=>{if(path.StartsWith(home+"\\",StringComparison.OrdinalIgnoreCase)||path.IndexOf("\\.OKZip-",StringComparison.OrdinalIgnoreCase)>=0)return;if(q.Count<50000)q.Enqueue(path);else overflow=true;};
  FileSystemEventHandler change=(s,e)=>add(e.FullPath);
- w.Created+=change;w.Deleted+=change;w.Changed+=change;w.Created+=(s,e)=>Event7("新增",e.FullPath);w.Deleted+=(s,e)=>Event7("删除",e.FullPath);w.Renamed+=(s,e)=>{Event7("移动或改名",e.OldFullPath,e.FullPath);add(e.OldFullPath);add(e.FullPath);};w.Error+=(s,e)=>overflow=true;watchers.Add(w);w.EnableRaisingEvents=true;
+ w.Created+=change;w.Deleted+=change;w.Changed+=change;w.Changed+=(s,e)=>Event7("修改",e.FullPath);w.Created+=(s,e)=>Event7("新增",e.FullPath);w.Deleted+=(s,e)=>Event7("删除",e.FullPath);w.Renamed+=(s,e)=>{Event7("移动或改名",e.OldFullPath,e.FullPath);add(e.OldFullPath);add(e.FullPath);};w.Error+=(s,e)=>overflow=true;watchers.Add(w);w.EnableRaisingEvents=true;
  }catch{overflow=true;}
  if(watchers.Count>0)status.Text="已监听 "+watchers.Count+" 个索引目录    ·    Ctrl + Alt + F 快速搜索";}
  static bool SafeNode(FileSystemInfo f){return (f.Attributes&(FileAttributes.ReparsePoint|FileAttributes.System|FileAttributes.Offline))==0&&!f.FullName.Equals(home,StringComparison.OrdinalIgnoreCase);}

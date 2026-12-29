@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.IO;
 using System.Linq;
 using System.Drawing;
@@ -42,11 +42,11 @@ partial class OKFile {
  transfer6=true;try{foreach(string p in files){var dest=Path.Combine(dir,Path.GetFileName(p));await Task.Run(()=>File.Move(p,dest));Track("移动",p,dest);Push6("temp7",dest+"\t"+DateTime.UtcNow.Ticks);basket.Remove(p);Translate(p,dest);}Save(false);}catch(Exception err){MessageBox.Show(err.Message);}finally{transfer6=false;}});
  menu.Show(Cursor.Position);}
  void TempAlert7(){
- if(!Directory.Exists(TempDir7))return;try{var dates=Read6("temp7");int n=0;
+ if(!Directory.Exists(TempDir7))return;try{var dates=Read6("temp7");int n=0;int maxDays90=Days90();
  foreach(var p in Directory.EnumerateFiles(TempDir7)){var line=dates.FirstOrDefault(x=>x.StartsWith(p+"\t",StringComparison.OrdinalIgnoreCase));long ticks;
  if(line==null||!long.TryParse(line.Split('\t')[1],out ticks)){Push6("temp7",p+"\t"+DateTime.UtcNow.Ticks);continue;}
- if(ticks<DateTime.UtcNow.AddDays(-7).Ticks)n++;}
- if(n>0)Toast("桌面临时区有 "+n+" 项已超过七天，建议检查。","临时文件提醒");}catch(IOException){}catch(UnauthorizedAccessException){}}
+ if(ticks<DateTime.UtcNow.AddDays(-maxDays90).Ticks)n++;}
+ if(n>0)Toast("桌面临时区有 "+n+" 项已到提醒时间，建议检查。","临时文件提醒");}catch(IOException){}catch(UnauthorizedAccessException){}}
  ConcurrentQueue<string> events7=new ConcurrentQueue<string>();volatile bool track7;
  void Event7(string type,string path,string dest=""){
  if(!track7||Under(path,home)||events7.Count>=1500)return;
@@ -103,11 +103,11 @@ partial class OKFile {
  void Keys7(){
  var keys=Read6("keys7");if(keys.Count==3&&keys.All(x=>{uint n;return uint.TryParse(x,out n);})&&uint.Parse(keys[0])>=65&&uint.Parse(keys[0])<=90&&uint.Parse(keys[2])>=65&&uint.Parse(keys[2])<=90&&new[]{"32","114","119","120"}.Contains(keys[1])){searchKey7=uint.Parse(keys[0]);previewKey7=uint.Parse(keys[1]);bagKey7=uint.Parse(keys[2]);}
  UnregisterHotKey(Handle,504);bagReady7=opts6.Contains("启用暂存篮快捷键")&&RegisterHotKey(Handle,504,0x4003,bagKey7);Hot();Release6();}
- void Start7(){
+ void Start7(){tray.ContextMenuStrip.Items.Insert(0,new ToolStripMenuItem("复制收藏路径",null,(s,e)=>Pins90()));
  Keys7();track7=opts6.Contains("文件变动记录");Gesture7();
  tray.ContextMenuStrip.Items.Insert(0,new ToolStripMenuItem("文件助手",null,(s,e)=>{Reveal();Work7();}));
  tray.ContextMenuStrip.Items.Insert(1,new ToolStripMenuItem("统一设置与诊断",null,(s,e)=>Prefs7()));
- int n=0;var tick7=new Timer{Interval=2000};tick7.Tick+=(s,e)=>{Drain7();if(n++%43200==0)TempAlert7();};tick7.Start();
+ int n=0;var tick7=new Timer{Interval=2000};tick7.Tick+=(s,e)=>{Drain7();if(n++%43200==0){TempAlert7();Remind90();}};tick7.Start();
  FormClosed+=(s,e)=>{tick7.Dispose();Drain7();};}
  void Prefs7(){
  using(var f=Window6("统一设置与诊断",660,530)){

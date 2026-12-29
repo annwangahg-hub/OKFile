@@ -24,6 +24,7 @@ partial class OKFile{
  var groups=new HashSet<string>(completed.Where(x=>x.group!="").Select(x=>x.group),CI);
  var dirs=new HashSet<string>(completed.Where(x=>x.empty).Select(x=>x.p),CI);
  var rows=report.files;
+ foreach(var folder82 in completed.Where(q=>q.manualFolder82))foreach(var child82 in rows.Where(q=>Under(q.p,folder82.p))){removed.Add(child82.p);if(child82.sha!="")hashes.Add(child82.sha);}
  rows.RemoveAll(x=>removed.Contains(x.p));picked.RemoveWhere(x=>removed.Contains(x.p));
  report.folders62.RemoveAll(x=>removed.Contains(x.path));
  var touched=new HashSet<Candidate>();
@@ -74,7 +75,7 @@ partial class OKFile{
  return Regex.IsMatch(rel,@"(?i)^(\.audiolib-update\.lock|OKSoundVault-Replace\.lua|Start-OKSoundVault\.cmd|THIRD_PARTY\.md|resources/(audio_terms\.txt|(icons/(AudioLibExplorer\.iconset/)?)?(AudioLibExplorer|icon_)[\w@-]*\.(png|icns))|licenses/(dependencies\.json|inventory\.json|(.*/)?(LICENSE|NOTICE|COPYING|COPYRIGHT)[\w.-]*|(.*/)?(MIT|Apache|GPL|LGPL|BSD|CC-|SoundTouch|Steinberg|MPL|ISC|Unicode|Zlib|Unlicense)[\w.-]*\.txt))$");
  return false;
  }
- static string Inspect74(string path,List<string> safe,out long bytes,System.Threading.CancellationToken ct){
+ static string Inspect74(string path,List<string> safe,out long bytes,System.Threading.CancellationToken ct,bool manual=false){
  bytes=0;var rows=new List<string>();bool binary=false;
  var todo=new Stack<DirectoryInfo>();todo.Push(new DirectoryInfo(path));
  while(todo.Count>0){
@@ -85,15 +86,15 @@ partial class OKFile{
  var file=entry as FileInfo;
  if(file==null)todo.Push((DirectoryInfo)entry);
  else{
- if(!Regex.IsMatch(entry.Name,@"(?i)\.(exe|dll|msi|pdb|manifest|ico|cs|rs|ps1)$|^(readme|license|使用说明)(\.md|\.txt)?$")&&!Packaged712(path,entry.FullName))return null;
+ if(!manual&&!Regex.IsMatch(entry.Name,@"(?i)\.(exe|dll|msi|pdb|manifest|ico|cs|rs|ps1)$|^(readme|license|使用说明)(\.md|\.txt)?$")&&!Packaged712(path,entry.FullName))return null;
  if(Regex.IsMatch(entry.Name,@"(?i)\.(exe|msi)$")||(CI.Equals(entry.FullName,Path.Combine(path,"manifest.json"))&&Packaged712(path,entry.FullName)))binary=true;
  bytes+=file.Length;}
  rows.Add(entry.FullName+"|"+entry.LastWriteTimeUtc.Ticks+"|"+(file==null?-1:file.Length));
  }}
- rows.Sort(StringComparer.Ordinal);return binary?String.Join("\n",rows):null;
+ rows.Sort(StringComparer.Ordinal);return (manual||binary)?String.Join("\n",rows):null;
  }
  class Candidate{ public Candidate(){}
- public bool audio710,old76,zip76,dup76;public string snapshot74;public int retain74;public string p,group="",kind="",why="",refPath="",sha="";public long size;public DateTime time;public Version ver;public bool doc,empty,keep,browse;
+ public bool manualFolder82,audio710,old76,zip76,dup76;public string snapshot74;public int retain74;public string p,group="",kind="",why="",refPath="",sha="";public long size;public DateTime time;public Version ver;public bool doc,empty,keep,browse;
  public Candidate(FileSystemInfo f){p=f.FullName;time=f.LastWriteTimeUtc;empty=f is DirectoryInfo;size=empty?0:((FileInfo)f).Length;}
  public bool Same(){try{if(empty)return Directory.Exists(p)&&!Directory.EnumerateFileSystemEntries(p).Any()&&Directory.GetLastWriteTimeUtc(p)==time;
  var f=new FileInfo(p);return f.Exists&&f.Length==size&&f.LastWriteTimeUtc==time&&SafeNode(f);}catch{return false;}}
@@ -163,11 +164,47 @@ partial class OKFile{
  if(File.Exists(file))File.Replace(tmp,file,null);else File.Move(tmp,file);return true;
  }catch(IOException){return false;}catch(UnauthorizedAccessException){return false;}finally{try{File.Delete(tmp);}catch{}}}
  }
- static bool Verified(string zip,List<string> safe,System.Threading.CancellationToken token=default(System.Threading.CancellationToken),Cache78 cache=null){
+ // One prompt only. Record identity and NTFS change time while full verification holds read handles.
+ sealed class ZipProof82 {
+ [StructLayout(LayoutKind.Sequential)] struct Basic { public long created,access,write,change;public uint attrs; }
+ [StructLayout(LayoutKind.Sequential)] struct Identity { public uint attrs,c1,c2,a1,a2,w1,w2,volume,hi,lo,links,idHi,idLo; }
+ [DllImport("kernel32.dll")] static extern bool GetFileInformationByHandleEx(Microsoft.Win32.SafeHandles.SafeFileHandle h,int id,out Basic b,uint length);
+ [DllImport("kernel32.dll")] static extern bool GetFileInformationByHandle(Microsoft.Win32.SafeHandles.SafeFileHandle h,out Identity i);
+ readonly Dictionary<string,string> stamps=new Dictionary<string,string>(CI);
+ bool usable=true;public bool complete,fast;
+ static string Stamp(FileStream stream){
+ Basic b;Identity i;var h=stream.SafeFileHandle;
+ if(!GetFileInformationByHandleEx(h,0,out b,(uint)Marshal.SizeOf(typeof(Basic)))||b.change<=0||
+ !GetFileInformationByHandle(h,out i)||(i.idHi==0&&i.idLo==0))return null;
+ return String.Join("|",i.volume,i.idHi,i.idLo,b.created,b.write,b.change,b.attrs,i.hi,i.lo);
+ }
+ public void Record(FileStream stream){
+ if(!usable)return;
+ try{
+ if(stamps.Count==0){
+ var drive=new DriveInfo(Path.GetPathRoot(stream.Name));
+ if(drive.DriveType!=DriveType.Fixed||drive.DriveFormat!="NTFS"){usable=false;return;}
+ }
+ var stamp=Stamp(stream);if(stamp==null)usable=false;else stamps.Add(stream.Name,stamp);
+ }catch(Exception){usable=false;}
+ }
+ public bool Matches(string zip,List<string> safe){
+ if(!usable||!complete||stamps.Count<2||!stamps.ContainsKey(Path.GetFullPath(zip)))return false;
+ try{
+ foreach(var pair in stamps){
+ var f=new FileInfo(pair.Key);
+ if(!f.Exists||!SafeNode(f)||Blocked(f.FullName,safe)||Reparse(f.DirectoryName))return false;
+ using(var read=f.OpenRead())if(Stamp(read)!=pair.Value)return false;
+ }
+ return true;
+ }catch(Exception){return false;}
+ }
+ }
+ static bool Verified(string zip,List<string> safe,System.Threading.CancellationToken token=default(System.Threading.CancellationToken),Cache78 cache=null,ZipProof82 proof=null){
  try{
  var directory=Path.Combine(Path.GetDirectoryName(zip),Path.GetFileNameWithoutExtension(zip));
  if(!Directory.Exists(directory)||Blocked(directory,safe)||Reparse(directory))return false;
- using(var arc=new ZipArchive(File.OpenRead(zip),ZipArchiveMode.Read)){
+ using(var input82=File.OpenRead(zip))using(var arc=new ZipArchive(input82,ZipArchiveMode.Read)){if(proof!=null)proof.Record(input82);
  var entries=arc.Entries.Where(e=>e.Name!=""&&!e.FullName.EndsWith("\\")).ToList();if(entries.Count==0||entries.Count>10000)return false;
  string prefix=Path.GetFileName(directory)+"\\";
  bool strip=entries.All(e=>e.FullName.Replace('/','\\').StartsWith(prefix,StringComparison.OrdinalIgnoreCase));
@@ -177,7 +214,7 @@ partial class OKFile{
  string dest=SafePath(directory,name);var f=new FileInfo(dest);
  if(!known.Add(dest)||!f.Exists||f.Length!=entry.Length||entry.Length>4294967296L-total||!SafeNode(f)||Reparse(f.DirectoryName)||Blocked(dest,safe))return false;
  total+=entry.Length;token.ThrowIfCancellationRequested();string pair=cache==null?"":zipStamp+"|"+Cache78.Stamp(dest);if(cache!=null&&cache.ZipHit(pair))continue;
- using(var left=entry.Open())using(var right=f.OpenRead()){
+ using(var left=entry.Open())using(var right=f.OpenRead()){if(proof!=null)proof.Record(right);
  var x=new byte[65536];var y=new byte[65536];long rem=entry.Length;
  while(rem>0){token.ThrowIfCancellationRequested();int n=left.Read(x,0,(int)Math.Min(rem,x.Length));if(n==0||right.Read(y,0,n)!=n)return false;
  for(int j=0;j<n;j++)if(x[j]!=y[j])return false;rem-=n;}if(left.ReadByte()!=-1)return false;}if(cache!=null){if(pair!=Cache78.Stamp(zip)+"|"+Cache78.Stamp(dest))return false;cache.ZipDone(pair);}
@@ -263,16 +300,21 @@ partial class OKFile{
  finally{if(ptr!=IntPtr.Zero)Marshal.Release(ptr);Marshal.FinalReleaseComObject(op);}}
  [DllImport("shell32.dll",EntryPoint="SHCreateItemFromParsingName",ExactSpelling=true,CharSet=CharSet.Unicode,PreserveSig=false)]
  static extern void CreateShell(string p,IntPtr context,ref Guid id,out IntPtr result);
- static void ValidateItem(Candidate x,List<string> safe){
+ static void ValidateItem(Candidate x,List<string> safe,ZipProof82 proof=null,bool confirm=false){
  string parent=Path.GetDirectoryName(x.p);
   if(x.snapshot74!=null){
  long bytes;
+ if(x.manualFolder82){if(Reparse(parent)||Inspect74(x.p,safe,out bytes,System.Threading.CancellationToken.None,true)!=x.snapshot74)throw new IOException("文件夹内容或保护状态变化，请重新预览");return;}
  if(Reparse(parent)||!Directory.Exists(x.refPath)||!Folders62(new DirectoryInfo(parent).EnumerateDirectories(),x.retain74,safe).Any(z=>z.old&&CI.Equals(z.path,x.p))||Inspect74(x.p,safe,out bytes,System.Threading.CancellationToken.None)!=x.snapshot74)throw new IOException("旧版文件夹内容或保护状态变化，请重新扫描");
  return;}
  if(!x.Same()||Blocked(x.p,safe)||Reparse(parent)||Directory.EnumerateFileSystemEntries(parent).Any(p=>Project(p)&&(!Loose(p)||!Package(x.p)&&!CI.Equals(parent,DefaultDownloads())))||(File.GetAttributes(x.p)&(FileAttributes.ReadOnly|FileAttributes.Hidden|FileAttributes.ReparsePoint|FileAttributes.System))!=0)throw new IOException("文件已变更或已受保护，请重新扫描");
  
  if(x.kind=="重复文件"&&(Digest(x.p)!=x.sha||Digest(x.refPath)!=x.sha))throw new IOException("副本已变更");
- if((x.zip76||x.kind=="已解压 ZIP")&&!Verified(x.p,safe))throw new IOException("解压目录已变化");
+ if(x.zip76||x.kind=="已解压 ZIP"){
+ if(confirm&&proof!=null&&proof.Matches(x.p,safe)){proof.fast=true;return;}
+ if(!Verified(x.p,safe,proof:confirm?null:proof))throw new IOException("解压目录已变化");
+ if(!confirm&&proof!=null)proof.complete=true;
+ }
  if((x.kind=="软件版本"||x.doc)&&!File.Exists(x.refPath))throw new IOException("保留项已不存在");}
  static string ArchiveDoc(Candidate x){
  string dir=Path.Combine(Path.GetDirectoryName(x.p),"OKFile_文档归档");
@@ -286,7 +328,8 @@ partial class OKFile{
  foreach(var d in new DirectoryInfo(folder).EnumerateDirectories()){
  ct.ThrowIfCancellationRequested();if((d.Attributes&(FileAttributes.Hidden|FileAttributes.System|FileAttributes.ReparsePoint))!=0)continue;
  string why;bool version=known.TryGetValue(d.FullName,out why);if(!version)why=Blocked(d.FullName,safe)?"受保护 · 仅浏览":"双击进入文件夹";
- dirs.Add(new Candidate(d){browse=true,keep=true,kind=version?"已解压目录":"文件夹",why=why});}
+ bool manual=!version&&!Blocked(d.FullName,safe)&&!Project(d.FullName)&&(d.Attributes&(FileAttributes.ReadOnly|FileAttributes.Offline))==0;
+ dirs.Add(new Candidate(d){browse=!manual,manualFolder82=manual,keep=true,kind=version?"已解压目录":"文件夹",why=manual?"双击进入 · 可手动勾选":version?why:"受保护 · 仅浏览"});}
  if(report!=null){var empty=report.files.Where(x=>x.empty).ToDictionary(x=>x.p,CI);for(int i=0;i<dirs.Count;i++){Candidate a;if(empty.TryGetValue(dirs[i].p,out a))dirs[i]=a;}}
  var seen76=new HashSet<string>(CI);
  if(report!=null)foreach(var x in report.files)seen76.Add(x.p);
@@ -331,7 +374,9 @@ partial class OKFile{
  add(list2,18,242,990,251);list2.Columns.Add("类别",Px(133));list2.Columns.Add("名称",Px(237));list2.Columns.Add("大小",Px(92));list2.Columns.Add("判断依据",Px(186));list2.Columns.Add("完整路径",Px(375));list2.Columns.Add("对应保留项 / 目录",Px(375));
  var total=new Label();add(total,18,507,726,50);
  var prev=btn("上一页",755,505,78);var next=btn("下一页",925,505,78);var pg=new Label{TextAlign=ContentAlignment.MiddleCenter};add(pg,836,504,85,38);
- var verifyBox=new Label{Text="自动查重 · 旧版本 · ZIP 核对",TextAlign=ContentAlignment.MiddleLeft};add(verifyBox,772,64,242,33);
+ var searchLabel82=new Label{Text="搜索",TextAlign=ContentAlignment.MiddleLeft};add(searchLabel82,768,62,45,33);
+ var search82=new TextBox{Name="cleanupSearch",AccessibleName="搜索名称或路径"};add(search82,814,66,154,29);
+ var clear82=btn("×",972,62,36);clear82.AccessibleName="清除搜索";string query82="";
  var details=btn("跳过明细",526,573,117);
  var picked=new HashSet<Candidate>();var catalog=new List<Candidate>();int page=0;const int pageSize=150;bool drawing=false;Report last=null;info.Click+=(s,e)=>{if(last!=null&&last.folders62.Count>0)ShowFolders62(f,last.folders62);};
  int filter74=0;
@@ -342,7 +387,7 @@ partial class OKFile{
  tabs74[k].Height=Px(43);
  if(k>0)picks74[k]=btn("勾选"+names74[k],18+k*199,201,193);}
  var deselect=btn("清空",18,201,193);var locate=btn("定位",282,573,94);var allBtn=btn("全选",18,573,124);var flip=btn("反选",150,573,124);
- Func<Candidate,int,bool> show79=(x,k)=>(!only72.Checked||x.empty)&&Match76(x,k)&&(k!=1||refs79.Checked||Category74(x)==1);
+ Func<Candidate,int,bool> show79=(x,k)=>(query82.Length==0||x.p.IndexOf(query82,StringComparison.OrdinalIgnoreCase)>=0)&&(!only72.Checked||x.empty)&&Match76(x,k)&&(k!=1||refs79.Checked||Category74(x)==1);
  Func<int,List<Candidate>> filtered79=k=>catalog.Where(x=>show79(x,k)).OrderBy(x=>k==0?0:Category74(x)==k?0:1).ToList();
  Action stats74=()=>{
  for(int k=0;k<5;k++){
@@ -356,9 +401,9 @@ partial class OKFile{
  Action reset=()=>{allBtn.Text="全选";visible72.Clear();seq72++;last=null;filter74=0;catalog.Clear();stats74();picked.Clear();page=0;pg.Text="";list2.Items.Clear();total.Text="";info.Text="范围或策略已变化，请重新扫描。";};
  Action<bool> lockUi=value=>{working=value;foreach(Control u in f.Controls)u.Enabled=!value||u==info||u==total;cancelScan.Enabled=value&&token!=null;};
  f.FormClosing+=(s,e)=>{if(working){if(token!=null)token.Cancel();e.Cancel=true;}};
- Action refresh=()=>{var checkedRows=picked.ToArray();int selected712=visible72.Count(x=>picked.Contains(x));allBtn.Text=selected712==0?"全选":"全选 · "+selected712;
- total.Text="已选回收 "+checkedRows.Count(x=>!x.doc)+" 项   ·   选中容量 "+fmt(checkedRows.Where(x=>!x.doc).Sum(x=>x.size))+"      |      文档归档 "+checkedRows.Count(x=>x.doc)+" 项\r\n移至回收站后仍占磁盘空间。文档归档到原目录下的 OKFile_文档归档。";};
- list2.ItemCheck+=(s,e)=>{var item710=(Candidate)list2.Items[e.Index].Tag;if(item710.kind=="重复文件"&&item710.keep){e.NewValue=CheckState.Unchecked;if(!drawing)info.Text="每组保留一份。右键对比可更换原件。";return;}if(((Candidate)list2.Items[e.Index].Tag).browse){e.NewValue=CheckState.Unchecked;if(!drawing)info.Text="此项仅供浏览，可点「定位」在资源管理器中查看。";return;}if(working&&!drawing&&token!=null)e.NewValue=e.CurrentValue;};
+ Action refresh=()=>{var checkedRows=query82.Length==0?picked.ToArray():visible72.Where(x=>picked.Contains(x)).ToArray();int selected712=visible72.Count(x=>picked.Contains(x));allBtn.Text=selected712==0?"全选":"全选 · "+selected712;
+ total.Text=(query82.Length==0?"":"搜索内 · 隐藏已选 "+(picked.Count-checkedRows.Length)+" 项  |  ")+"已选回收 "+checkedRows.Count(x=>!x.doc)+" 项   ·   选中容量 "+(checkedRows.Any(x=>x.manualFolder82&&x.snapshot74==null)?"预览时计算":fmt(checkedRows.Where(x=>!x.doc).Sum(x=>x.size)))+"      |      文档归档 "+checkedRows.Count(x=>x.doc)+" 项\r\n移至回收站后仍占磁盘空间。文档归档到原目录下的 OKFile_文档归档。";};
+ list2.ItemCheck+=(s,e)=>{var item710=(Candidate)list2.Items[e.Index].Tag;if(item710.kind=="重复文件"&&item710.keep){e.NewValue=CheckState.Unchecked;if(!drawing)info.Text="每组保留一份。右键对比可更换原件。";return;}if(((Candidate)list2.Items[e.Index].Tag).browse){e.NewValue=CheckState.Unchecked;if(!drawing)info.Text="此项受保护或仅可浏览，无法勾选。";return;}if(working&&!drawing&&token!=null)e.NewValue=e.CurrentValue;};
  list2.ItemChecked+=(s,e)=>{if(!drawing&&e.Item.Tag!=null){var row=(Candidate)e.Item.Tag;e.Item.BackColor=e.Item.Checked?Color.FromArgb(250,229,237):list2.BackColor;if(e.Item.Checked)picked.Add(row);else picked.Remove(row);if(!working)refresh();}};
  Action render=()=>{
  drawing=true;list2.BeginUpdate();try{list2.Items.Clear();
@@ -367,17 +412,23 @@ partial class OKFile{
  if(row.browse&&row.old76){li.ForeColor=Color.DarkGoldenrod;}else if(row.browse&&row.empty){li.BackColor=Color.FromArgb(253,244,247);li.ForeColor=Color.FromArgb(151,54,94);}else if(row.keep)li.ForeColor=Color.FromArgb(54,86,110);list2.Items.Add(li);li.Checked=picked.Contains(row);if(li.Checked)li.BackColor=Color.FromArgb(250,229,237);}
  pg.Text=visible72.Count==0?"":(page+1)+" / "+((visible72.Count+pageSize-1)/pageSize);
  }finally{list2.EndUpdate();drawing=false;}refresh();};
+ var wait82=new System.Windows.Forms.Timer{Interval=160};
+ Action find82=()=>{wait82.Stop();string term=search82.Text.Trim();if(query82==term)return;query82=term;page=0;render();};
+ wait82.Tick+=(s,e)=>find82();f.Disposed+=(s,e)=>wait82.Dispose();
+ search82.TextChanged+=(s,e)=>{wait82.Stop();wait82.Start();};
+ clear82.Click+=(s,e)=>{search82.Clear();find82();search82.Focus();};
+ search82.KeyDown+=(s,e)=>{if(e.KeyCode==Keys.Escape||e.KeyCode==Keys.Enter){e.SuppressKeyPress=true;if(e.KeyCode==Keys.Escape)search82.Clear();find82();}};
  prev.Click+=(s,e)=>{if(page>0){page--;render();}};next.Click+=(s,e)=>{if((page+1)*pageSize<visible72.Count){page++;render();}};
  details.Click+=(s,e)=>{if(last==null||last.skips==0){MessageBox.Show(f,"当前暂无跳过记录");return;}
  using(var log=new Form{Icon=System.Drawing.Icon.ExtractAssociatedIcon(Application.ExecutablePath),Text="跳过原因   /   最多列出 2000 条",Font=Font,StartPosition=FormStartPosition.CenterParent,ClientSize=new Size(Px(840),Px(450))}){log.Controls.Add(new TextBox{Multiline=true,Dock=DockStyle.Fill,ReadOnly=true,ScrollBars=ScrollBars.Both,WordWrap=false,Text=String.Join("\r\n",last.reasons)});log.ShowDialog(f);}};
  Action<string> visit72=async dir=>{
- if(working)return;path.Text=dir;reset();only72.Checked=false;int id=seq72;info.Text="正在读取文件夹…";
- try{var folders72=await Task.Run(()=>Browse72(dir,null,new List<string>(),System.Threading.CancellationToken.None));if(id!=seq72||f.IsDisposed)return;
+ if(working)return;search82.Clear();wait82.Stop();query82="";path.Text=dir;reset();only72.Checked=false;int id=seq72;info.Text="正在读取文件夹…";
+ try{var folders72=await Task.Run(()=>Browse72(dir,null,Exclusions(),System.Threading.CancellationToken.None));if(id!=seq72||f.IsDisposed)return;
  catalog=folders72;render();info.Text="当前目录有 "+catalog.Count(x=>x.empty)+" 个文件夹、"+catalog.Count(x=>!x.empty)+" 个文件   ·   双击进入，点「扫描分析」检查文件。";}
  catch(Exception ex){if(!f.IsDisposed&&seq72==id)info.Text=ex.Message;}};
  refs79.CheckedChanged+=(s,e)=>{if(!working){page=0;render();}};only72.CheckedChanged+=(s,e)=>{if(!working){filter74=0;page=0;render();}};
  up72.Click+=(s,e)=>{var parent=Directory.GetParent(path.Text);if(parent!=null)visit72(parent.FullName);};
- list2.MouseDoubleClick+=(s,e)=>{var li=list2.GetItemAt(e.X,e.Y);if(li!=null&&((Candidate)li.Tag).empty)visit72(((Candidate)li.Tag).p);};
+ list2.MouseDoubleClick+=(s,e)=>{var li=list2.GetItemAt(e.X,e.Y);if(li!=null&&list2.HitTest(e.Location).Location!=ListViewHitTestLocations.StateImage&&((Candidate)li.Tag).empty)visit72(((Candidate)li.Tag).p);};
  if(testFolder==null)f.Shown+=(s,e)=>scan.PerformClick();
  
  pick.Click+=(s,e)=>{using(var p=new FolderBrowserDialog{SelectedPath=path.Text,ShowNewFolderButton=false})if(p.ShowDialog(f)==DialogResult.OK){visit72(p.SelectedPath);}};
@@ -422,7 +473,7 @@ partial class OKFile{
  bulk=mode=>{
  if(working)return;
  if(last==null){pending78=mode;scan.PerformClick();return;}
- var eligible=visible72.Where(y=>Category74(y)>0).ToList();
+ find82();var eligible=visible72.Where(y=>Category74(y)>0).ToList();
  if(filter74==3){
  var keptZip=visible72.Where(y=>y.zip76&&y.kind=="软件版本"&&y.keep&&!y.browse&&!y.doc&&!y.dup76).ToList();
  if(keptZip.Count>0&&MessageBox.Show(f,"有 "+keptZip.Count+" 个已核对解压内容的 ZIP 在保留版本范围内。也勾选这些压缩包吗？解压目录将保留。","已解压包",MessageBoxButtons.YesNo,MessageBoxIcon.Question,MessageBoxDefaultButton.Button2)==DialogResult.Yes)eligible.AddRange(keptZip);
@@ -436,7 +487,7 @@ partial class OKFile{
  };
  allBtn.Click+=(s,e)=>bulk(1);flip.Click+=(s,e)=>bulk(2);
  Action<List<Candidate>> finish77=completed=>{
- if(completed.Count==0||last==null)return;
+ if(completed.Count==0)return;if(last==null){foreach(var done in completed){catalog.Remove(done);picked.Remove(done);}page=0;render();return;}
  int offset=list2.TopItem==null?0:list2.TopItem.Index;
  var anchor=list2.TopItem==null?null:(Candidate)list2.TopItem.Tag;
  var selected=new HashSet<Candidate>(list2.SelectedItems.Cast<ListViewItem>().Select(i=>(Candidate)i.Tag));
@@ -450,9 +501,19 @@ partial class OKFile{
  if(list2.Items.Count>0)list2.TopItem=list2.Items[Math.Min(offset,list2.Items.Count-1)];
  };
  Func<bool,Candidate[],Task> execute=async (archive,highlighted)=>{
- var chosen=(highlighted??picked.ToArray()).Where(x=>!x.browse&&x.doc==archive).OrderBy(x=>x.keep).ThenBy(x=>x.p==x.refPath).ToList();
+ find82();var chosen=(highlighted??picked.ToArray()).Where(x=>!x.browse&&x.doc==archive&&(highlighted!=null||query82.Length==0||visible72.Contains(x))).OrderBy(x=>x.keep).ThenBy(x=>x.p==x.refPath).ToList();
  if(chosen.Count==0){info.Text=archive?"请勾选要归档的文档":"请先勾选可回收项";return;}
- if(!PreviewPlan(f,chosen,archive))return;var targets710=new HashSet<string>(chosen.Select(x=>x.p),CI);if(chosen.Any(x=>x.kind=="重复文件"&&targets710.Contains(x.refPath))){MessageBox.Show(f,"请保留每组的原件，可用右键对比更换。");return;}if(chosen.Any(x=>x.snapshot74!=null)&&MessageBox.Show(f,"包含 "+chosen.Count(x=>x.snapshot74!=null)+" 个旧版文件夹，将连同内部文件一起移至回收站。继续吗？","整夹回收确认",MessageBoxButtons.YesNo,MessageBoxIcon.Warning,MessageBoxDefaultButton.Button2)!=DialogResult.Yes)return;
+ var folders82=chosen.Where(x=>x.manualFolder82).ToArray();
+ if(folders82.Length>0){
+ if(folders82.Length!=chosen.Count){info.Text="请将手动选择的普通文件夹与其他清理项分开预览，避免重复回收。";return;}
+ lockUi(true);info.Text="正在检查文件夹内容、容量和保护目录…";
+ try{await Task.Run(()=>{var safe82=Exclusions();foreach(var dir82 in folders82){
+ long bytes;var snap=Inspect74(dir82.p,safe82,out bytes,System.Threading.CancellationToken.None,true);
+ if(snap==null||Reparse(dir82.p))throw new IOException("存在受保护内容、链接或超过一万项，已停止整夹回收。");
+ dir82.snapshot74=snap;dir82.size=bytes;dir82.why="整夹回收 · 包含所有子目录和文件";
+ }});}catch(Exception ex){info.Text=ex.Message;return;}finally{lockUi(false);refresh();}
+ if(f.IsDisposed||halt)return;}
+ if(!PreviewPlan(f,chosen,archive))return;var targets710=new HashSet<string>(chosen.Select(x=>x.p),CI);if(chosen.Any(x=>x.kind=="重复文件"&&targets710.Contains(x.refPath))){MessageBox.Show(f,"请保留每组的原件，可用右键对比更换。");return;}if(chosen.Any(x=>x.snapshot74!=null)&&MessageBox.Show(f,"包含 "+chosen.Count(x=>x.snapshot74!=null)+" 个文件夹，将连同内部文件一起移至回收站。继续吗？","整夹回收确认",MessageBoxButtons.YesNo,MessageBoxIcon.Warning,MessageBoxDefaultButton.Button2)!=DialogResult.Yes)return;
  if(chosen.Any(x=>x.kind=="重复文件"&&x.refPath==x.p)){MessageBox.Show("请至少保留一个副本。右键对比可更换保留项。");return;}
  var completed77=new List<Candidate>();lockUi(true);string failure="";try{
  var safe=await Task.Run(()=>Exclusions());
@@ -474,7 +535,7 @@ partial class OKFile{
  var keep=CompareFiles(a,others);if(keep==null)return;
  foreach(var x in others){x.keep=x==keep;x.refPath=keep.p;x.why=x.keep?"手动保留":"SHA-256 一致";picked.Remove(x);if(!x.keep&&x==a)picked.Add(x);}render();});
  menu.Items.Add("移至回收站（先预览选中行）",null,async(s,e)=>await selection());menu.Items.Add("定位原文件",null,(s,e)=>locate.PerformClick());list2.ContextMenuStrip=menu;
- f.KeyPreview=true;f.KeyDown+=(s,e)=>{if(e.KeyData==(Keys.Control|Keys.A)&&!num.ContainsFocus&&!path.Focused){e.SuppressKeyPress=true;bulk(1);}};
+ f.KeyPreview=true;f.KeyDown+=(s,e)=>{if(e.KeyData==(Keys.Control|Keys.F)){e.SuppressKeyPress=true;search82.Focus();search82.SelectAll();return;}if(e.KeyData==(Keys.Control|Keys.A)&&!search82.Focused&&!num.ContainsFocus&&!path.Focused){e.SuppressKeyPress=true;bulk(1);}};
  list2.KeyDown+=async(s,e)=>{if(e.KeyCode==Keys.Delete){e.SuppressKeyPress=true;await selection();}};
  cancelScan.Enabled=false;
  if(testFolder!=null){f.Opacity=0;path.Text=testFolder;f.Shown+=async(s,e)=>{
@@ -529,8 +590,8 @@ partial class OKFile{
  var c=pair.Key;var b=pair.Value;
  if(c==list2){b.Width+=dx;b.Height+=dy;}
  else if(b.Y>=Px(500)){b.Y+=dy;if(c==total)b.Width+=dx;else if(b.X>=Px(670))b.X+=dx;}
- else if(c==path||c==info)b.Width+=dx;
- else if(b.Y<Px(55)&&b.X>Px(510)||c==refs79||c==only72||c==up72||c==verifyBox)b.X+=dx;
+ else if(c==path||c==info||c==search82)b.Width+=dx;
+ else if(b.Y<Px(55)&&b.X>Px(510)||c==refs79||c==only72||c==up72||c==clear82)b.X+=dx;
  else continue;
  c.Bounds=b;
  }

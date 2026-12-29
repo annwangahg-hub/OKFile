@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Drawing;
@@ -72,6 +72,40 @@ r.Undo_EndBlock2(project,'OKFile - import to top track',-1)
 done(ok and 'ok' or 'failed')
 ";
  }
+ [System.Runtime.InteropServices.DllImport("user32.dll")]static extern bool SetForegroundWindow(IntPtr h);
+ [System.Runtime.InteropServices.DllImport("user32.dll")]static extern bool IsIconic(IntPtr h);
+ [System.Runtime.InteropServices.DllImport("user32.dll")]static extern bool ShowWindowAsync(IntPtr h,int how);
+ static IntPtr ImportWindow90(int pid,string exe){
+ try{using(var proc=Process.GetProcessById(pid)){
+ int owner;var h=proc.MainWindowHandle;
+ if(h!=IntPtr.Zero&&GetWindowThreadProcessId(h,out owner)!=0&&owner==pid&&CI.Equals(proc.MainModule.FileName,exe))return h;
+ }}catch(ArgumentException){}catch(InvalidOperationException){}catch(System.ComponentModel.Win32Exception){}
+ return IntPtr.Zero;
+ }
+ Form ImportResult90(string answer,string file,bool temp,int pid,string exe){
+ if(answer!="ok")throw new IOException("导入未完成，请检查文件格式和当前工程。");
+ if(halt||IsDisposed||Disposing)return null;
+ var tip=new PassiveTip{FormBorderStyle=FormBorderStyle.None,ShowInTaskbar=false,StartPosition=FormStartPosition.Manual,TopMost=true,BackColor=Color.FromArgb(231,216,219),ClientSize=new Size(Px(410),Px(112))};
+ var h=ImportWindow90(pid,exe);
+ var area=(h==IntPtr.Zero?Screen.FromControl(this):Screen.FromHandle(h)).WorkingArea;
+ tip.Location=new Point(area.Right-tip.Width-18,area.Bottom-tip.Height-18);
+ var label=new Label{Text="REAPER 导入成功 · "+(temp?"临时工程":"当前工程")+"最上方新轨\r\n点击查看 REAPER\r\n"+Path.GetFileName(file),Dock=DockStyle.Fill,Padding=new Padding(12),Font=Font,AutoEllipsis=true,UseMnemonic=false,Cursor=Cursors.Hand};
+ tip.Controls.Add(label);
+ var timer=new System.Windows.Forms.Timer{Interval=150};int ticks=0;
+ Func<bool> focus=()=>{
+ var target=ImportWindow90(pid,exe);
+ if(target==IntPtr.Zero)return false;
+ if(IsIconic(target))ShowWindowAsync(target,9);
+ return GetForegroundWindow()==target&&!IsIconic(target)||SetForegroundWindow(target)&&!IsIconic(target);
+ };
+ tip.FormClosed+=(s,e)=>timer.Dispose();
+ label.Click+=(s,e)=>{ticks=0;if(focus())tip.Close();};
+ timer.Tick+=(s,e)=>{
+ if(halt||IsDisposed||++ticks>=28){tip.Close();return;}
+ if(ticks<4&&focus())ticks=4;
+ };
+ tip.Show();if(focus())ticks=4;timer.Start();return tip;
+ }
  readonly HashSet<string> sending715=new HashSet<string>(CI);
  void Send713(string p){Send080(p,false);}
  async void Send080(string p,bool temp){
@@ -80,7 +114,7 @@ done(ok and 'ok' or 'failed')
  try{
  var command=Reaper713(p);int pid=Running715();
  if(!temp&&pid<0)throw new IOException("检测到多个 REAPER 实例，请保留一个目标实例或手动拖入。");
- if(!temp&&pid==0){using(var proc=Process.Start(command)){}return;}
+ if(!temp&&pid==0){if(MessageBox.Show("是否新建 REAPER 临时工程并导入？","REAPER 尚未运行",MessageBoxButtons.YesNo,MessageBoxIcon.Question,MessageBoxDefaultButton.Button2)!=DialogResult.Yes)return;temp=true;}
  if(!temp)using(var target=Process.GetProcessById(pid)){
  if(target.MainWindowHandle==IntPtr.Zero||!CI.Equals(target.MainModule.FileName,command.FileName))throw new IOException("请等待默认安装的 REAPER 完成启动，或从下载中心手动拖入。");
  }
@@ -100,15 +134,15 @@ done(ok and 'ok' or 'failed')
  command.Arguments="-nonewinst "+Q(script);
  }
  File.WriteAllText(script,lua,new UTF8Encoding(false));
- using(var proc=Process.Start(command)){}
+ using(var proc=Process.Start(command)){if(temp){if(proc==null)throw new IOException("未能启动 REAPER");pid=proc.Id;}}
  for(int i=0;i<(temp?600:150);i++){
  await Task.Delay(100);
  if(File.Exists(result)){
  string answer;try{answer=File.ReadAllText(result);}catch(IOException){continue;}
  if(answer=="")continue;
  if(answer=="recording")throw new IOException("REAPER 正在录音，未导入。请在录音结束后从下载中心重试。");
- if(answer!="ok")throw new IOException("导入未完成，请检查文件格式和当前工程。");
- if(!halt)Toast(Path.GetFileName(p),"已导入最上方新轨");return;
+ 
+ ImportResult90(answer,p,temp,pid,command.FileName);return;
  }}
  throw new IOException("未收到 REAPER 确认，请先查看工程，避免重复导入。");
  }catch(Exception ex){if(!halt)MessageBox.Show(ex.Message,"REAPER 导入");}
@@ -117,6 +151,11 @@ done(ok and 'ok' or 'failed')
  int history713;
  void Log713(string path,string action,string detail,DateTime at){
  Push6("downloads6",String.Join("\t",at.ToString("yyyy-MM-dd HH:mm:ss"),action,path,detail.Replace('\t',' ').Replace('\n',' ').Replace('\r',' ')));history713++;
+ }
+ static bool DownloadPath82(string path){
+ if(string.IsNullOrWhiteSpace(path)||path.IndexOfAny(Path.GetInvalidPathChars())>=0)return false;
+ try{return !string.IsNullOrEmpty(Path.GetFileName(path))&&Path.GetDirectoryName(path)!=null;}
+ catch(ArgumentException){return false;}catch(NotSupportedException){return false;}catch(PathTooLongException){return false;}
  }
  void Center713(TabControl tabs){
  var tab=new TabPage("下载中心"){BackColor=BackColor};tabs.TabPages.Add(tab);tabs.SelectedTab=tab;
@@ -135,7 +174,7 @@ done(ok and 'ok' or 'failed')
  Action reload=()=>{
  string prior=pick();var seen=new HashSet<string>(CI);list.BeginUpdate();try{list.Items.Clear();
  foreach(var line in Read6("downloads6")){
- var a=line.Split('\t');DateTime stamp;if(a.Length<3||!DateTime.TryParse(a[0],out stamp)||!seen.Add(a[2]))continue;
+ var a=line.Split('\t');DateTime stamp;if(a.Length<3||!DownloadPath82(a[2])||!DateTime.TryParse(a[0],out stamp)||!seen.Add(a[2]))continue;
  string name=Source713(a[2],a.Length>3?a[3]:"");foreach(var entry in origins){var pair=entry.Split((char)9);if(pair.Length==2&&Under(a[2],pair[0])){name=pair[1];break;}}
  if(!Date713(stamp,time.SelectedIndex,DateTime.Now)||src.SelectedIndex>0&&src.Text!=name||offline.Checked&&a[1]!="离线新增")continue;
  var row=new ListViewItem(new[]{stamp.ToString("MM-dd HH:mm:ss"),name,Path.GetFileName(a[2]),a[1],a[2]}){Tag=a[2],ToolTipText=a[2]};
@@ -153,7 +192,7 @@ done(ok and 'ok' or 'failed')
  B6(bar,"导入 REAPER",()=>use(Send713)).BackColor=Color.FromArgb(233,210,219);
  B6(bar,"解压",()=>use(p=>{if(Regex.IsMatch(p,@"(?i)\.(zip|rar|7z)$"))Unpack6(p);else MessageBox.Show(tab,"请选择压缩包");}));
  B6(bar,"核对并回收 ZIP",()=>use(ZipReview6));
- var timer=new Timer{Interval=600};timer.Tick+=(s,e)=>{if(version!=history713&&tabs.SelectedTab==tab)reload();};tab.Disposed+=(s,e)=>timer.Dispose();reload();timer.Start();
+ var timer=new Timer{Interval=600};timer.Tick+=(s,e)=>{if(!moving82&&!tab.IsDisposed&&tab.Visible&&version!=history713&&tabs.SelectedTab==tab)reload();};tab.Disposed+=(s,e)=>timer.Dispose();reload();timer.Start();
  }
  readonly List<Form> tips713=new List<Form>();
  void Ask713(string p){

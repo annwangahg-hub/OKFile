@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.IO;
@@ -84,7 +84,7 @@ partial class OKFile{
  static string[] MatchRule(string p,string text){
  string ext=Path.GetExtension(p).TrimStart('.');
  return ParseRules(text).FirstOrDefault(r=>(r[0]=="*"||r[0].Split(';').Any(z=>z.Trim().TrimStart('.').Equals(ext,StringComparison.OrdinalIgnoreCase)))&&Contains(Path.GetFileName(p),r[1]))??new[]{"","","其他","解压"};}
- static IEnumerable<DirectoryInfo> WatchFolders73(DirectoryInfo root){
+ static IEnumerable<DirectoryInfo> WatchFolders73(DirectoryInfo root,bool allMonths=false){
  yield return root;
  foreach(var d in root.EnumerateDirectories()){
  if((d.Attributes&FileAttributes.ReparsePoint)!=0)continue;
@@ -95,7 +95,7 @@ partial class OKFile{
  var cache=new DirectoryInfo(Path.Combine(d.FullName,"Cache"));
  var files=new DirectoryInfo(Path.Combine(cache.FullName,"File"));
  if(!cache.Exists||(cache.Attributes&FileAttributes.ReparsePoint)!=0||!files.Exists||(files.Attributes&FileAttributes.ReparsePoint)!=0)continue;
- months=files.GetDirectories("20??-??").Where(m=>Regex.IsMatch(m.Name,@"^20\d\d-(0[1-9]|1[0-2])$")&&(m.Attributes&FileAttributes.ReparsePoint)==0).OrderByDescending(m=>m.Name).Take(2).ToArray();
+ months=files.GetDirectories("20??-??").Where(m=>Regex.IsMatch(m.Name,@"^20\d\d-(0[1-9]|1[0-2])$")&&(m.Attributes&FileAttributes.ReparsePoint)==0).OrderByDescending(m=>m.Name).Take(allMonths?int.MaxValue:2).ToArray();
  }catch(IOException){continue;}catch(UnauthorizedAccessException){continue;}
  foreach(var month in months)yield return month;
  }

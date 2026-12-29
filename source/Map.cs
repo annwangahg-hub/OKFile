@@ -159,7 +159,7 @@ partial class OKFile:Form {
  Put(inspect,listen,15,532,245,38);
  Put(this,status,192,ClientSize.Height-36,ClientSize.Width-208,32);status.Anchor=AnchorStyles.Left|AnchorStyles.Right|AnchorStyles.Bottom;
  Resize+=(s,e)=>ResizeD();ResizeD();KeyPreview=true;
- KeyDown+=(s,e)=>{if(e.Control&&!e.Alt&&e.KeyCode==Keys.F){if(stage080!=null)Route080("文件搜索");search.Focus();search.SelectAll();e.SuppressKeyPress=true;}if(e.KeyCode==Keys.F4){expanded=!expanded;ResizeD();Details(Selected());}};
+ KeyDown+=(s,e)=>{if(e.Control&&!e.Alt&&e.KeyCode==Keys.F){if(active080=="电脑清理"&&stage080!=null){var box82=stage080.Controls.Find("cleanupSearch",true).OfType<TextBox>().FirstOrDefault(b=>b.Visible);if(box82!=null){box82.Focus();box82.SelectAll();e.SuppressKeyPress=true;return;}}if(stage080!=null)Route080("文件搜索");search.Focus();search.SelectAll();e.SuppressKeyPress=true;}if(e.KeyCode==Keys.F4){expanded=!expanded;ResizeD();Details(Selected());}};
  FormClosing+=(s,e)=>{revision++;StopSound();};Details(null);
  }
  bool sizing;
@@ -567,7 +567,7 @@ partial class OKFile:Form {
  }finally{busy=false;foreach(Control b in actions.Controls)b.Enabled=b!=stop;search.Enabled=view.Enabled=list.Enabled=true;}
  }
  [STAThread] static int Main(string[] args){if(args.Length==2&&args[0]=="--download-look")return Look6(args[1],true);if(args.Length==2&&args[0]=="--look")return Look6(args[1]);if(args.Length==1&&args[0]=="--pink-demo"){Application.EnableVisualStyles();new OKFile().DemoPink();return 0;}
- try{if(args.Length==1&&args[0]=="--ui-test")return UITest();if(args.Length==5&&args[0]=="--apply")return ApplyLocal(args);if(args.Length==1&&args[0]=="--integration-test")return IntegrationTest();if(!(args.Length==1&&args[0]=="--test")&&!First(args))return 0;Application.SetUnhandledExceptionMode(UnhandledExceptionMode.ThrowException);Application.EnableVisualStyles();if(args.Length==1&&args[0]=="--test"){foreach(float zoom in new float[]{1.25f,1.5f}){simulate=zoom;using(var d=new OKFile()){if(d.view.ItemHeight!=d.Px(34)||d.center.Right>d.inspect.Left+2||d.search.Right>d.center.Width)return 12;}}simulate=0;}var app=new OKFile();
+ try{if(args.Length==1&&args[0]=="--ui-test")return UITest();if(args.Length==5&&args[0]=="--apply")return ApplyLocal(args);if(args.Length==1&&args[0]=="--integration-test")return IntegrationTest();if(!(args.Length==1&&args[0]=="--test")&&!First(args))return 0;if(args.Length==1&&args[0]=="--test")Application.SetUnhandledExceptionMode(UnhandledExceptionMode.ThrowException);else Guard82();Application.EnableVisualStyles();if(args.Length==1&&args[0]=="--test"){foreach(float zoom in new float[]{1.25f,1.5f}){simulate=zoom;using(var d=new OKFile()){if(d.view.ItemHeight!=d.Px(34)||d.center.Right>d.inspect.Left+2||d.search.Right>d.center.Width)return 12;}}simulate=0;}var app=new OKFile();
  if(args.Length==1&&args[0]=="--test"){
  home=Path.Combine(AppDomain.CurrentDomain.BaseDirectory,Guid.NewGuid().ToString());db=Path.Combine(home,"catalog.bin");
  app.Add(Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"sample"));app.Scan();app.Check();app.view.SelectedIndex=13;
@@ -584,8 +584,8 @@ partial class OKFile:Form {
  foreach(var p in new[]{png,wav,txt}){var work=b.LoadPreview(new Item(new FileInfo(p)));while(!work.IsCompleted){System.Threading.Thread.Sleep(80);Application.DoEvents();}work.GetAwaiter().GetResult();
  if(p==txt?b.snippet.Text!="OKFile":b.picture.Image==null)return 8;}
  b.search.Clear();b.view.SelectedIndex=0;b.all.Add(new Item(new FileInfo(txt)));b.ShowRows();b.StartPosition=FormStartPosition.Manual;b.Location=new Point(-5000,-5000);b.Show();b.list.Items[0].Selected=true;Application.DoEvents();b.list.Items[0].Selected=false;b.list.Items[3].Selected=true;for(int j=0;j<20&&b.snippet.Text!="OKFile";j++){System.Threading.Thread.Sleep(80);Application.DoEvents();}if(b.pathBox.Text!=txt||b.snippet.Text!="OKFile")return 9;b.Close();int result=TestTools(txt);if(result!=0)return result;int cleanTest=CleanTest();return cleanTest==0?ZipTest():cleanTest;}
- app.realSession=true;app.light7=app.Read6("prefs6").Contains("极简常驻");
- if((args.Length==2&&args[0]=="--copy")||(args.Length==1&&args[0]=="--quiet")||app.light7&&args.Length==0){app.WindowState=FormWindowState.Minimized;app.Shown+=(s,e)=>app.Hide();}Application.Run(app);return 0;}catch(Exception ex){if(args.Length>0)Console.WriteLine(ex);else MessageBox.Show(ex.Message);return 7;}}
+ shell82=app;app.realSession=true;app.light7=app.Read6("prefs6").Contains("极简常驻");
+ if((args.Length==2&&args[0]=="--copy")||(args.Length==1&&args[0]=="--quiet")||app.light7&&args.Length==0){app.WindowState=FormWindowState.Minimized;app.Shown+=(s,e)=>app.Hide();}Application.Run(app);return 0;}catch(Exception ex){if(!(args.Length==1&&args[0]=="--test"))Log82("main",ex);if(args.Length>0)Console.WriteLine(ex);else MessageBox.Show(ex.Message);return 7;}}
 }
 
 
