@@ -102,9 +102,9 @@ partial class OKFile {
  uint searchKey7=70,previewKey7=32,bagKey7=66;bool bagReady7,light7;
  void Keys7(){
  var keys=Read6("keys7");if(keys.Count==3&&keys.All(x=>{uint n;return uint.TryParse(x,out n);})&&uint.Parse(keys[0])>=65&&uint.Parse(keys[0])<=90&&uint.Parse(keys[2])>=65&&uint.Parse(keys[2])<=90&&new[]{"32","114","119","120"}.Contains(keys[1])){searchKey7=uint.Parse(keys[0]);previewKey7=uint.Parse(keys[1]);bagKey7=uint.Parse(keys[2]);}
- UnregisterHotKey(Handle,504);bagReady7=opts6.Contains("启用暂存篮快捷键")&&RegisterHotKey(Handle,504,0x4003,bagKey7);Hot();Release6();}
+ Load110();}
  void Start7(){tray.ContextMenuStrip.Items.Insert(0,new ToolStripMenuItem("复制收藏路径",null,(s,e)=>Pins90()));
- Keys7();track7=opts6.Contains("文件变动记录");Gesture7();
+ tray.ContextMenuStrip.Items.Insert(0,new ToolStripMenuItem("快捷键状态",null,(o,e)=>Status111()));FormClosed+=(o,e)=>{if(monitor111!=null)monitor111.Close();};tray.ContextMenuStrip.Items.Insert(0,new ToolStripMenuItem("快捷键管理",null,(o,e)=>Manager110()));Keys7();track7=opts6.Contains("文件变动记录");Gesture7();
  tray.ContextMenuStrip.Items.Insert(0,new ToolStripMenuItem("文件助手",null,(s,e)=>{Reveal();Work7();}));
  tray.ContextMenuStrip.Items.Insert(1,new ToolStripMenuItem("统一设置与诊断",null,(s,e)=>Prefs7()));
  int n=0;var tick7=new Timer{Interval=2000};tick7.Tick+=(s,e)=>{Drain7();if(n++%43200==0){TempAlert7();Remind90();}};tick7.Start();
@@ -115,18 +115,15 @@ partial class OKFile {
  var panel=new FlowLayoutPanel{Dock=DockStyle.Fill,AutoScroll=true,Padding=new Padding(15)};
  f.Controls.Add(panel);f.Controls.Add(bar);
  var set=new Dictionary<string,CheckBox>();
- foreach(var name in new[]{"登录时静默启动","极简常驻","双击空白返回","中键收藏菜单","最近目录记录","文件变动记录",lookKey63,"启动检查更新","记录复制的文件路径","每周下载体检","解压后询问回收","Alt+空格搜索","启用暂存篮快捷键","停用波形缓存"}){
+ foreach(var name in new[]{"登录时静默启动","极简常驻","双击空白返回","中键收藏菜单","最近目录记录","文件变动记录","启动检查更新","记录复制的文件路径","每周下载体检","解压后询问回收","停用波形缓存"}){
  var b=new CheckBox{Width=Px(285),Height=Px(32),Text=name,Checked=name=="登录时静默启动"?Startup7():opts6.Contains(name)};if(name=="登录时静默启动"&&!canStart7){b.Enabled=false;b.Text+="（系统限制）";}panel.Controls.Add(b);set.Add(name,b);}
- Func<string,uint,Keys[],ComboBox> keys=(label,code,items)=>{panel.Controls.Add(new Label{Width=Px(275),Height=Px(28),Text=label});var box=new ComboBox{Width=Px(250),DropDownStyle=ComboBoxStyle.DropDownList};box.Items.AddRange(items.Cast<object>().ToArray());box.SelectedItem=(Keys)code;panel.Controls.Add(box);return box;};
- var letters=Enumerable.Range(65,26).Select(i=>(Keys)i).ToArray();
- var sKey=keys("全局搜索   Ctrl + Alt +",searchKey7,letters);var pKey=keys("资源管理器预览",previewKey7,new[]{Keys.Space,Keys.F3,Keys.F8,Keys.F9});var bKey=keys("暂存篮   Ctrl + Alt +",bagKey7,letters);
+ B6(panel,"快捷键管理…",()=>{f.Close();BeginInvoke(new Action(Manager110));});
  panel.Controls.Add(new Label{Text="极简常驻将从下次启动生效，暂停后台索引监听，保留预览、搜索和下载。",Width=Px(595),Height=Px(49)});
  B6(bar,"保存设置",()=>{
- if(sKey.SelectedItem.Equals(bKey.SelectedItem)&&set["启用暂存篮快捷键"].Checked)throw new IOException("搜索与暂存篮快捷键不能相同");
  if(Startup7()!=set["登录时静默启动"].Checked)Startup7(set["登录时静默启动"].Checked);
  if(set["解压后询问回收"].Checked)opts6.Remove(NoZipAsk);else opts6.Add(NoZipAsk);
  foreach(var kv in set.Where(x=>x.Key!="登录时静默启动")){if(kv.Value.Checked)opts6.Add(kv.Key);else opts6.Remove(kv.Key);}
- Write6("keys7",new[]{sKey,pKey,bKey}.Select(x=>((int)(Keys)x.SelectedItem).ToString()));SetLook63(set[lookKey63].Checked);Hot6();Keys7();track7=opts6.Contains("文件变动记录");f.Close();});
+ Write6("prefs6",opts6);Hot6();track7=opts6.Contains("文件变动记录");f.Close();});
  B6(bar,"健康检查",()=>MessageBox.Show("程序  "+AppVersion+"\n搜索  "+hotStatus+"\n暂存篮  "+(bagReady7?"已注册":"未开启或冲突")+"\n预览  "+(!opts6.Contains(lookKey63)?"未启用":warn63?"按键冲突":"等待文件列表焦点")+"\n下载  "+(zipReady?"已监听":"未监听")+"\n索引  "+roots.Count+" 个目录\n最近预览错误  "+(Read6("lookErrors7").FirstOrDefault()??"未记录"),"运行状态"));
  B6(bar,"系统与更新",Setup);B6(bar,"下载规则",DownloadOptions);B6(bar,"清理策略",Cleanup);B6(bar,"文件助手",()=>{f.Close();Work7();});f.ShowDialog(this);}}
 }

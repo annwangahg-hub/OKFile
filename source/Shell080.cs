@@ -60,7 +60,7 @@ partial class OKFile{
  if(name=="电脑清理"){
  link("磁盘空间",()=>NavigateHub080(1));link("大文件",()=>NavigateHub080(2));link("长期未修改",()=>NavigateHub080(3));link("相似图片",()=>OpenWork080(5));}
  if(name=="工具中心")link("文件助手",()=>OpenWork080(0));
- if(name=="设置")link("统一设置",Prefs7);
+ if(name=="设置"){link("快捷键管理",Manager110);link("快捷键状态",Status111);link("统一设置",Prefs7);}
  link("返回搜索",()=>Route080("文件搜索"));
  }
  void RenameMenu080(Control anchor){

@@ -133,7 +133,7 @@ void Hub(int initial=0){
  if(k==8){add("下载设置",DownloadOptions);add("查看来源与详情",()=>{if(selected()!=null)MessageBox.Show(selected().note);});add("核对并回收 ZIP",()=>{if(selected()!=null)ZipReview6(selected().path);});}
  if(k==9)add("深度查重",Cleanup);
  if(k==10){add("取消解压",()=>cancelExtract6=true);add("暂停 / 继续",()=>paused6=!paused6);add("停止索引",()=>{cancel=true;paused6=false;});add("停止下载监听",()=>{generation++;zipReady=false;});add("继续监听",()=>{if(enabledZip&&!zipReady&&!unpacking)WatchAll();});add("检查更新",()=>Online(d));add("更新日志",()=>Process.Start("https://github.com/annwangahg-hub/OKFile/releases"));}
- if(k==10||k==6||k==9||k==8){foreach(var label in (k==10?"启动检查更新|Alt+空格搜索|资源管理器空格预览":k==6?"记录复制的文件路径":k==9?"每周下载体检":"解压后询问回收").Split('|')){
+ if(k==10||k==6||k==9||k==8){foreach(var label in (k==10?"启动检查更新":k==6?"记录复制的文件路径":k==9?"每周下载体检":"解压后询问回收").Split('|')){
  var cb=new CheckBox{AutoSize=true,Text=label,Checked=opts6.Contains(label)};bar.Controls.Add(cb);cb.CheckedChanged+=(s,e)=>{if(label==lookKey63){SetLook63(cb.Checked);return;}if(label=="解压后询问回收"){if(cb.Checked)opts6.Remove(NoZipAsk);else opts6.Add(NoZipAsk);}if(cb.Checked)opts6.Add(label);else opts6.Remove(label);Write6("prefs6",opts6);Hot6();};}}
  refresh6();};
  var timer=new Timer{Interval=450};timer.Tick+=(s,e)=>{if(page.Visible&&page.SelectedIndex==10){data=new List<Entry6>{new Entry6("托管内存",GC.GetTotalMemory(false)/1048576+" MB"),new Entry6("文件索引",busy?status.Text:"空闲"),new Entry6("下载监听",zipReady?"运行中":"未监听"),new Entry6("解压与核对",unpacking?job6:"空闲"),new Entry6("暂存篮",transfer6?active6:"空闲")};lv.VirtualListSize=data.Count;lv.Invalidate();info.Text=(paused6?"已暂停扫描和新下载队列":"运行中")+"   "+(busy?status.Text:"索引空闲")+"   "+(unpacking?"下载处理中 "+job6:zipReady?"监听中":"未监听")+"   "+active6;}};timer.Start();
@@ -154,7 +154,7 @@ uint seq6;bool reading95;
  if(valid.Count>0)Write6("clip6",valid.Concat(Read6("clip6")).Distinct(CI).Take(100));
  }catch(Exception){}finally{reading95=false;}
  }
-void Hot6(){UnregisterHotKey(Handle,502);if(opts6.Contains("Alt+空格搜索")&&!RegisterHotKey(Handle,502,0x4001,32))status.Text="Alt+空格已被占用，请用 Ctrl+Alt+F";seq6=GetClipboardSequenceNumber();}
+void Hot6(){Sync110();seq6=GetClipboardSequenceNumber();}
 List<Entry6> Audit6(string[] dirs){
  var a=new List<Entry6>();foreach(string dir in (dirs.Length==0?new[]{DefaultDownloads()}:dirs).Distinct(CI))try{foreach(var f in new DirectoryInfo(dir).EnumerateFiles())if(SafeNode(f))a.Add(new Entry6(f.FullName,"",f.Length,f.LastWriteTime));}catch(IOException){}catch(UnauthorizedAccessException){}
  foreach(var g in a.GroupBy(x=>x.bytes)){bool dup=g.Key>0&&g.Count()>1;foreach(var x in g)x.note=(dup?"同大小 · 待核实 ":"")+(x.date<DateTime.Today.AddDays(-30)?"超过 30 天":"近期");}return a.OrderByDescending(x=>x.bytes).ToList();}

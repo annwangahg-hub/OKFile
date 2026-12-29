@@ -37,7 +37,7 @@ Console.WriteLine("rows="+lv.Items.Count+" load="+watch.ElapsedMilliseconds+"ms"
 int clicks=0,dialogs=0;
 var user=Process.GetCurrentProcess();
 using(var close=new Timer{Interval=30}){
-close.Tick+=(o,e)=>{var h=FindWindow("#32770",null);int pid;GetWindowThreadProcessId(h,out pid);if(pid==user.Id){dialogs++;PostMessage(h,0x10,IntPtr.Zero,IntPtr.Zero);}};
+close.Tick+=(o,e)=>{var h=GetActiveWindow();var cls=new System.Text.StringBuilder(64);GetClassName(h,cls,64);if(cls.ToString()!="#32770")return;int pid;GetWindowThreadProcessId(h,out pid);if(pid==user.Id){dialogs++;PostMessage(h,0x10,IntPtr.Zero,IntPtr.Zero);}};
 close.Start();
 for(int k=0;k<12;k++){
  a.Location=new Point(35+k,50+k);
@@ -66,7 +66,8 @@ for(int k=0;k<12;k++){
  if(gap>=1800||beats<50||clicks<100)return 6;
  }
  a.Close();return 0;}catch(Exception e){Console.WriteLine(e);return 9;}}
- [System.Runtime.InteropServices.DllImport("user32.dll")]static extern IntPtr FindWindow(string cls,string title);
+ [System.Runtime.InteropServices.DllImport("user32.dll")]static extern IntPtr GetActiveWindow(); [System.Runtime.InteropServices.DllImport("user32.dll")]static extern int GetClassName(IntPtr h,System.Text.StringBuilder b,int n);
  [System.Runtime.InteropServices.DllImport("user32.dll")]static extern int GetWindowThreadProcessId(IntPtr h,out int pid);
  [System.Runtime.InteropServices.DllImport("user32.dll")]static extern bool PostMessage(IntPtr h,int m,IntPtr w,IntPtr l);
 }
+

@@ -36,44 +36,26 @@ partial class OKFile {
  try{if(tab.GetWindow(out hwnd)!=0||Class63(hwnd)!="ShellTabWindowClass")return false;
  for(int i=0;i<8&&view!=IntPtr.Zero;i++,view=GetParent(view))if(hwnd==view)return true;}
  finally{Marshal.ReleaseComObject(tab);}}catch{}return false;}
- static string Find63(IntPtr h,IntPtr view){
+ static string[] Find63(IntPtr h,IntPtr view){
  dynamic shell=Activator.CreateInstance(Type.GetTypeFromProgID("Shell.Application"));
- try{string only=null;int tabs=0;foreach(dynamic w in shell.Windows()){
+ try{string[] only=null;int tabs=0;foreach(dynamic w in shell.Windows()){
  try{if(unchecked((int)(long)w.HWND)!=unchecked((int)h.ToInt64()))continue;
  tabs++;bool active=Tab63((object)w,view);
- dynamic files=w.Document.SelectedItems();if(files.Count!=1){if(active)return null;continue;}
- string p=files.Item(0).Path;if(active)return p;only=p;}catch(COMException){}}
+ dynamic files=w.Document.SelectedItems();if(files.Count<1||files.Count>500){if(active)return null;continue;}
+ int count=files.Count;var p=new string[count];for(int j=0;j<count;j++)p[j]=files.Item(j).Path;if(active)return p;only=p;}catch(COMException){}}
  return tabs==1?only:null;}finally{Marshal.FinalReleaseComObject(shell);}}
- bool space6,fetch6,warn63;IntPtr target6;ToolStripMenuItem switch63;
+ bool fetch6,warn63;IntPtr target6;ToolStripMenuItem switch63;
  void SetLook63(bool on){
- if(on)opts6.Add(lookKey63);else{opts6.Remove(lookKey63);Release6();}
+ if(on)opts6.Add(lookKey63);else opts6.Remove(lookKey63);Sync110();
  switch63.Checked=on;warn63=false;
  try{Write6("prefs6",opts6);}catch(Exception ex){MessageBox.Show(ex.Message);}
  if(page6!=null&&!page6.IsDisposed)foreach(var box in page6.Parent.Controls.OfType<CheckBox>())if(box.Text==lookKey63&&box.Checked!=on)box.Checked=on;}
  void Listen6(){
- switch63=new ToolStripMenuItem(lookKey63){Checked=opts6.Contains(lookKey63)};
+ switch63=new ToolStripMenuItem("资源管理器快速预览"){Checked=opts6.Contains(lookKey63)};
  switch63.Click+=(s,e)=>SetLook63(!switch63.Checked);tray.ContextMenuStrip.Items.Insert(0,switch63);
- var pulse=new Timer{Interval=45};
- pulse.Tick+=(s,e)=>{
- if(!opts6.Contains(lookKey63)||halt){Release6();pulse.Interval=1000;return;}
- IntPtr h=Explorer6(),v=View63(h);
- if(v==IntPtr.Zero||target6!=v)Release6();
- pulse.Interval=v==IntPtr.Zero?160:45;if(v==IntPtr.Zero||space6)return;
- space6=RegisterHotKey(Handle,503,0x4000,previewKey7);target6=v;
- if(!space6)pulse.Interval=1000;if(!space6&&!warn63){warn63=true;Toast("预览键注册失败，请检查快捷键冲突。","文件预览");}};
- pulse.Start();FormClosed+=(s,e)=>{pulse.Dispose();Release6();};}
- void Release6(){if(space6){UnregisterHotKey(Handle,503);space6=false;}target6=IntPtr.Zero;}
- async void Selected6(){
- IntPtr h=Explorer6(),v=View63(h);if(fetch6||v==IntPtr.Zero||v!=target6||!opts6.Contains(lookKey63))return;
- fetch6=true;try{
- var task=new TaskCompletionSource<string>();var t=new System.Threading.Thread(()=>{try{task.TrySetResult(Find63(h,v));}catch(Exception e){task.TrySetException(e);}});
- t.IsBackground=true;t.SetApartmentState(System.Threading.ApartmentState.STA);t.Start();
- if(await Task.WhenAny(task.Task,Task.Delay(3500))!=task.Task)throw new IOException("资源管理器响应超时，请重试。");
- var path=await task.Task;
- if(IsDisposed||!opts6.Contains(lookKey63)||View63(h)!=v)return;
- if(String.IsNullOrEmpty(path)||!System.Text.RegularExpressions.Regex.IsMatch(path,@"^[A-Za-z]:\\")){Toast("请选中一个本地文件。多标签页识别失败时，请单独打开该文件夹。","文件预览");return;}
- Peek(path);
- }catch(Exception e){if(!IsDisposed)Toast(e.Message,"预览失败");}finally{fetch6=false;}}
+ var pulse=new Timer{Interval=100};
+ pulse.Tick+=(s,e)=>{Refresh110();pulse.Interval=target6==IntPtr.Zero?100:45;};
+ pulse.Start();FormClosed+=(s,e)=>{pulse.Dispose();Clear110();};}
  Process prev7;int preview080;
  static bool ClickFile080(string path){return !String.IsNullOrWhiteSpace(path)&&System.Text.RegularExpressions.Regex.IsMatch(path,@"(?i)\.(wav|mp4|m4v|mov|wmv|avi|mkv|webm|mp3|m4a|aac|flac|wma|ogg|png|bmp|jpg|jpeg|gif|tif|tiff|ico|webp)$");}
  void DownloadClick080(string p){if(ClickFile080(p))StartPeek080(p,true);}
