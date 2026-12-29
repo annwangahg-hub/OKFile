@@ -8,7 +8,7 @@ using System.Threading.Tasks;
 using System.Windows.Forms;
 
 // voidtools Everything 1.4 IPC QUERYW/LISTW. Wire offsets and HWNDs are DWORDs even on x64.
-sealed class Everything94:NativeWindow {
+sealed class Everything94:NativeWindow { public int Offset;
  [StructLayout(LayoutKind.Sequential)] struct Packet { public IntPtr tag; public int size; public IntPtr data; }
  [DllImport("user32.dll",CharSet=CharSet.Unicode)] static extern IntPtr FindWindow(string cls,string title);
  [DllImport("user32.dll")] static extern uint GetWindowThreadProcessId(IntPtr h,out int pid);
@@ -52,7 +52,7 @@ sealed class Everything94:NativeWindow {
  }
  bool Send(IntPtr server,IntPtr hwnd,string word){
  byte[] text=Encoding.Unicode.GetBytes(word+"\0");var buf=new byte[20+text.Length];
- Buffer.BlockCopy(new int[]{unchecked((int)hwnd.ToInt64()),id,0,0,1001},0,buf,0,20);
+ Buffer.BlockCopy(new int[]{unchecked((int)hwnd.ToInt64()),id,0,Offset,1001},0,buf,0,20);
  Buffer.BlockCopy(text,0,buf,20,text.Length);
  var pin=GCHandle.Alloc(buf,GCHandleType.Pinned);
  try{var p=new Packet{tag=new IntPtr(2),size=buf.Length,data=pin.AddrOfPinnedObject()};IntPtr result;

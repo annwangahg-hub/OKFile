@@ -9,14 +9,14 @@ New-Item -ItemType Directory sample\sub -Force|Out-Null
 foreach($p in 'sample\test.wav','sample\sub\test (1).wav','sample\other.wav'){
 [IO.File]::WriteAllText((Join-Path $work.FullName $p),$(if($p -like '*other*'){"xyz`r`n"}else{"abc`r`n"}))}
 function Invoke-CheckedTest($exe,$arg){
-$opts=@{FilePath=(Join-Path $work.FullName $exe);PassThru=$true;WindowStyle='Hidden';WorkingDirectory=$work.FullName;RedirectStandardOutput="$work\$exe$arg.log"}
+$opts=@{FilePath=(Join-Path $work.FullName $exe);PassThru=$true;WindowStyle='Hidden';WorkingDirectory=$work.FullName;RedirectStandardError="$work\$exe$arg.err";RedirectStandardOutput="$work\$exe$arg.log"}
 if($arg){$opts.ArgumentList=$arg}
 $p=Start-Process @opts
 if(!$p.WaitForExit(240000)){ $p.Kill();throw "$exe $arg timeout" }
-if($p.ExitCode -ne 0){Get-Content $opts.RedirectStandardOutput;throw "$exe $arg exit $($p.ExitCode)"}
+if($p.ExitCode -ne 0){Get-Content $opts.RedirectStandardOutput,$opts.RedirectStandardError;throw "$exe $arg exit $($p.ExitCode)"}
 Write-Host "PASS $exe $arg"
 }
-foreach($test in 'MenuCheck','Buttons','Recovery','MoveDownload','FolderSearch','ZipTimeout','ZipProof','Star90','Rapid90','Flow90','Startup90','ReaperFeedback90','Unified92Test','Folder91','Versions92','Review92','Tray92','Layout93','Check94'){
+foreach($test in 'MenuCheck','Buttons','Recovery','MoveDownload','FolderSearch','ZipTimeout','ZipProof','Star90','Rapid90','Flow90','Startup90','ReaperFeedback90','Unified92Test','Folder91','Versions92','Review92','Tray92','Layout93','Check94','Responsiveness95','Release100','Stress100'){
 & "$env:windir\Microsoft.NET\Framework64\v4.0.30319\csc.exe" /nologo /r:System.IO.Compression.dll /platform:x64 "/out:$work\$test.exe" "$PSScriptRoot\$test.cs"
 if($LASTEXITCODE){throw "compile $test"}
 Invoke-CheckedTest "$test.exe" ''
@@ -31,6 +31,9 @@ if(!$Review){throw 'Release blocked pending full button review'}
 $done=@(Import-Csv $Review|Where-Object {$_.Build -eq $hash -and $_.Result -eq 'PASS' -and $_.Evidence.Trim()}|ForEach-Object {$_.Control})
 foreach($k in $keys){if($k -notin $done){throw "Missing: $k"}}
 }finally{Pop-Location}
+
+
+
 
 
 

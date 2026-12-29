@@ -136,13 +136,24 @@ void Hub(int initial=0){
  if(k==10||k==6||k==9||k==8){foreach(var label in (k==10?"启动检查更新|Alt+空格搜索|资源管理器空格预览":k==6?"记录复制的文件路径":k==9?"每周下载体检":"解压后询问回收").Split('|')){
  var cb=new CheckBox{AutoSize=true,Text=label,Checked=opts6.Contains(label)};bar.Controls.Add(cb);cb.CheckedChanged+=(s,e)=>{if(label==lookKey63){SetLook63(cb.Checked);return;}if(label=="解压后询问回收"){if(cb.Checked)opts6.Remove(NoZipAsk);else opts6.Add(NoZipAsk);}if(cb.Checked)opts6.Add(label);else opts6.Remove(label);Write6("prefs6",opts6);Hot6();};}}
  refresh6();};
- var timer=new Timer{Interval=450};timer.Tick+=(s,e)=>{if(page.SelectedIndex==10){data=new List<Entry6>{new Entry6("文件索引",busy?status.Text:"空闲"),new Entry6("下载监听",zipReady?"运行中":"未监听"),new Entry6("解压与核对",unpacking?job6:"空闲"),new Entry6("暂存篮",transfer6?active6:"空闲")};lv.VirtualListSize=data.Count;lv.Invalidate();info.Text=(paused6?"已暂停扫描和新下载队列":"运行中")+"   "+(busy?status.Text:"索引空闲")+"   "+(unpacking?"下载处理中 "+job6:zipReady?"监听中":"未监听")+"   "+active6;}};timer.Start();
+ var timer=new Timer{Interval=450};timer.Tick+=(s,e)=>{if(page.Visible&&page.SelectedIndex==10){data=new List<Entry6>{new Entry6("托管内存",GC.GetTotalMemory(false)/1048576+" MB"),new Entry6("文件索引",busy?status.Text:"空闲"),new Entry6("下载监听",zipReady?"运行中":"未监听"),new Entry6("解压与核对",unpacking?job6:"空闲"),new Entry6("暂存篮",transfer6?active6:"空闲")};lv.VirtualListSize=data.Count;lv.Invalidate();info.Text=(paused6?"已暂停扫描和新下载队列":"运行中")+"   "+(busy?status.Text:"索引空闲")+"   "+(unpacking?"下载处理中 "+job6:zipReady?"监听中":"未监听")+"   "+active6;}};timer.Start();
  d.FormClosed+=(s,e)=>{timer.Dispose();epoch++;refresh6=null;};page.SelectedIndexChanged+=(s,e)=>config();filter.SelectedIndexChanged+=(s,e)=>{if(filter.SelectedIndex>=0)refresh6();};page.SelectedIndex=initial;if(building080)Mount080(d,"工具中心");else d.Show(this);}
 void Pin6(string path,string color){var a=Read6("pins6").Where(x=>!CI.Equals(x.Split('\t')[0],path)).ToList();if(color!="")a.Insert(0,path+"\t"+color);Write6("pins6",a);}
 
 HashSet<string> opts6=new HashSet<string>();string job6="";
 [DllImport("user32.dll")]static extern uint GetClipboardSequenceNumber();
-uint seq6;
+uint seq6;bool reading95;
+ async void ReadPaths95(uint revision){
+ reading95=true;try{
+ List<string> valid=null;
+ using(var worker=new Bin94()){await worker.Run(()=>{
+ var paths=Clipboard.ContainsFileDropList()?Clipboard.GetFileDropList().Cast<string>():Clipboard.ContainsText()?Clipboard.GetText().Split('\n'):new string[0];
+ valid=paths.Take(100).Select(p=>p.Trim().Trim('"')).Where(p=>Regex.IsMatch(p,@"^[a-zA-Z]:\\[^<>|""\r\n\t]*$")).ToList();
+ });}
+ if(IsDisposed||halt||!opts6.Contains("记录复制的文件路径")||revision!=GetClipboardSequenceNumber())return;
+ if(valid.Count>0)Write6("clip6",valid.Concat(Read6("clip6")).Distinct(CI).Take(100));
+ }catch(Exception){}finally{reading95=false;}
+ }
 void Hot6(){UnregisterHotKey(Handle,502);if(opts6.Contains("Alt+空格搜索")&&!RegisterHotKey(Handle,502,0x4001,32))status.Text="Alt+空格已被占用，请用 Ctrl+Alt+F";seq6=GetClipboardSequenceNumber();}
 List<Entry6> Audit6(string[] dirs){
  var a=new List<Entry6>();foreach(string dir in (dirs.Length==0?new[]{DefaultDownloads()}:dirs).Distinct(CI))try{foreach(var f in new DirectoryInfo(dir).EnumerateFiles())if(SafeNode(f))a.Add(new Entry6(f.FullName,"",f.Length,f.LastWriteTime));}catch(IOException){}catch(UnauthorizedAccessException){}
@@ -156,10 +167,8 @@ void Start6(){
  tray.ContextMenuStrip.Items.Insert(0,new ToolStripMenuItem("工具中心",null,(s,e)=>{Reveal();Hub();}));
  tray.ContextMenuStrip.Items.Insert(1,new ToolStripMenuItem("迷你悬浮窗",null,(s,e)=>Float6()));
  var t=new Timer{Interval=1000};int count=0;t.Tick+=(s,e)=>{if(count++%3600==0)Weekly6();if(!opts6.Contains("记录复制的文件路径")||seq6==GetClipboardSequenceNumber())return;
- seq6=GetClipboardSequenceNumber();try{
- var paths=Clipboard.ContainsFileDropList()?Clipboard.GetFileDropList().Cast<string>():Clipboard.ContainsText()?Clipboard.GetText().Split('\n'):new string[0];
- var valid=paths.Take(100).Select(p=>p.Trim().Trim('"')).Where(p=>Regex.IsMatch(p,@"^[a-zA-Z]:\\[^<>|""\r\n\t]*$")).ToList();
- if(valid.Count>0)Write6("clip6",valid.Concat(Read6("clip6")).Distinct(CI).Take(100));}catch{}};
+ if(reading95)return;
+ seq6=GetClipboardSequenceNumber();ReadPaths95(seq6);};
  t.Start();FormClosed+=(s,e)=>{t.Dispose();if(float6!=null)float6.Close();};
  if(opts6.Contains("启动检查更新"))Online(this,true);}
 static string Origin6(string p){try{
@@ -170,8 +179,8 @@ static string Origin6(string p){try{
 void ZipReview6(string p){ZipReview6(p,false);} async void ZipReview6(string p,bool automatic){
  if(!p.EndsWith(".zip",StringComparison.OrdinalIgnoreCase)){MessageBox.Show("仅支持 ZIP 完整性核对");return;}
  try{var a=new Candidate(new FileInfo(p)){kind="已解压 ZIP",why="压缩包内文件逐字节一致",refPath=Path.Combine(Path.GetDirectoryName(p),Path.GetFileNameWithoutExtension(p))};
- var proof=automatic?new ZipProof82():null;var safe=Exclusions();await Task.Run(()=>ValidateItem(a,safe,proof));if(halt||IsDisposed)return;
- if(PreviewPlan(this,new List<Candidate>{a},false,automatic)){safe=Exclusions();await Task.Run(()=>ValidateItem(a,safe,proof,true));if(halt||IsDisposed)return;Recycle(a);Track("回收",p,"");}}
+ var proof=automatic?new ZipProof82():null;await Task.Run(()=>ValidateItem(a,Exclusions(),proof));if(halt||IsDisposed)return;
+ if(PreviewPlan(this,new List<Candidate>{a},false,automatic)){await Task.Run(()=>ValidateItem(a,Exclusions(),proof,true));if(halt||IsDisposed)return;Recycle(a);Track("回收",p,"");}}
  catch(Exception e){MessageBox.Show("已保留原包。"+e.Message);}}
 void Notice6(string p,string note,string output){
  try{Write6("downloads6",new[]{DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss")+"\t"+(output==null?"已接收":"已解压")+"\t"+p+"\t"+note+" "+(output??"")}.Concat(Read6("downloads6").Where(line=>Output91(line.Split((char)9))!=null||!CI.Equals(line.Split((char)9).ElementAtOrDefault(2),p))));history713++;}catch(Exception ex){Record(ex.Message);}

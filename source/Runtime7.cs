@@ -24,15 +24,15 @@ partial class OKFile{
  Peaks6 Cache7(string path){
  if(Read6("prefs6").Contains("停用波形缓存"))return Peaks6.Read(path);
  string dir=Path.Combine(home,"Peaks7");var info=new FileInfo(path);string cache;
- using(var sha=System.Security.Cryptography.SHA256.Create())cache=Path.Combine(dir,BitConverter.ToString(sha.ComputeHash(Encoding.UTF8.GetBytes(info.FullName+"\t"+info.Length+"\t"+info.LastWriteTimeUtc.Ticks)))+".peak");
+ using(var sha=System.Security.Cryptography.SHA256.Create())cache=Path.Combine(dir,BitConverter.ToString(sha.ComputeHash(Encoding.UTF8.GetBytes("100\t"+info.FullName+"\t"+info.Length+"\t"+info.LastWriteTimeUtc.Ticks)))+".peak");
  try{using(var r=new BinaryReader(File.OpenRead(cache))){
- var p=new Peaks6{channels=r.ReadInt32(),bins=r.ReadInt32(),rate=r.ReadInt32(),bits=r.ReadInt32(),floating=r.ReadBoolean(),duration=r.ReadDouble()};
+ var p=new Peaks6{channels=r.ReadInt32(),bins=r.ReadInt32(),rate=r.ReadInt32(),bits=r.ReadInt32(),floating=r.ReadBoolean(),duration=r.ReadDouble(),peak=r.ReadDouble(),rms=r.ReadDouble()};
  if(p.channels<1||p.channels>32||p.bins<1||p.bins>16384||!(p.duration>0&&p.duration<1e8))throw new IOException();
  p.min=new float[p.channels,p.bins];p.max=new float[p.channels,p.bins];for(int c=0;c<p.channels;c++)for(int i=0;i<p.bins;i++){p.min[c,i]=r.ReadSingle();p.max[c,i]=r.ReadSingle();}return p;}}
  catch(IOException){}catch(UnauthorizedAccessException){}
  var a=Peaks6.Read(path);
  try{Directory.CreateDirectory(dir);
- using(var w=new BinaryWriter(File.Create(cache))){w.Write(a.channels);w.Write(a.bins);w.Write(a.rate);w.Write(a.bits);w.Write(a.floating);w.Write(a.duration);
+ using(var w=new BinaryWriter(File.Create(cache))){w.Write(a.channels);w.Write(a.bins);w.Write(a.rate);w.Write(a.bits);w.Write(a.floating);w.Write(a.duration);w.Write(a.peak);w.Write(a.rms);
  for(int c=0;c<a.channels;c++)for(int i=0;i<a.bins;i++){w.Write(a.min[c,i]);w.Write(a.max[c,i]);}}
  long total=0;foreach(var f in new DirectoryInfo(dir).EnumerateFiles("*.peak").OrderByDescending(x=>x.LastWriteTimeUtc)){total+=f.Length;if(total>134217728&&f.Name.Length==100)f.Delete();}
  }catch(IOException){}catch(UnauthorizedAccessException){}return a;}

@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.IO;
 using System.Drawing;
 using System.Windows.Forms;
@@ -8,7 +8,7 @@ using System.Globalization;
 using Player6=System.Windows.Media.MediaPlayer;
 partial class OKFile{
  class Peaks6{
- public int channels,rate,bits,bins;public bool floating;public double duration;
+ public int channels,rate,bits,bins;public bool floating;public double duration,peak,rms;
  public float[,] min,max;
  public static Peaks6 Read(string path){
  using(var r=new BinaryReader(new FileStream(path,FileMode.Open,FileAccess.Read,FileShare.Read,131072,FileOptions.SequentialScan))){
@@ -36,9 +36,10 @@ partial class OKFile{
  else if(bytes==2)v=BitConverter.ToInt16(buf,offset)/32768f;
  else if(bytes==3)v=((buf[offset]<<8)|(buf[offset+1]<<16)|(buf[offset+2]<<24))/2147483648f;
  else v=BitConverter.ToInt32(buf,offset)/2147483648f;
+ if(!float.IsNaN(v)&&!float.IsInfinity(v)){a.peak=Math.Max(a.peak,Math.Abs(v));a.rms+=(double)v*v;}
  if(v<a.min[ch,x])a.min[ch,x]=Math.Max(-1,v);if(v>a.max[ch,x])a.max[ch,x]=Math.Min(1,v);
  }}}
- return a;}}
+ a.rms=Math.Sqrt(a.rms/frames/a.channels);return a;}}
  }
  class Wave6:Panel{
  public Peaks6 peaks;public double pos;public int margin6=22;Bitmap cache;
@@ -65,7 +66,19 @@ partial class OKFile{
  }}
  static string Code6(double s){var t=TimeSpan.FromSeconds(Math.Max(0,s));return (t.TotalHours>=1?((int)t.TotalHours)+":":"")+t.Minutes.ToString("00")+":"+t.Seconds.ToString("00")+"."+t.Milliseconds.ToString("000");}
  void WaveWindow6(string path,bool demo=false,bool direct=false){
- using(var d=Window6(Path.GetFileName(path),880,304))
+ int step=0;
+ do{
+ step=0;
+ Wave100(path,demo,direct,n=>step=n);
+ if(step!=0){try{
+ var names=Directory.GetFiles(Path.GetDirectoryName(path),"*.wav").Where(p=>p.EndsWith(".wav",StringComparison.OrdinalIgnoreCase)).OrderBy(p=>p,StringComparer.OrdinalIgnoreCase).ToList();
+ int i=names.FindIndex(p=>CI.Equals(p,path));if(i<0||names.Count<2)return;
+ path=names[(i+step+names.Count)%names.Count];direct=true;
+ }catch(Exception ex){Error7(ex.Message);return;}}
+ }while(step!=0);
+ }
+ void Wave100(string path,bool demo,bool direct,Action<int> next){
+ using(var d=Window6(Path.GetFileName(path),880,344))
  using(var timer=new Timer{Interval=32}){
  d.BackColor=Color.FromArgb(235,230,232);d.ForeColor=Color.FromArgb(40,36,38);d.MinimumSize=new Size(Px(570),Px(230));
  Place7(d);var wave=new Wave6{Dock=DockStyle.Fill,margin6=Px(19)};
@@ -92,16 +105,26 @@ partial class OKFile{
  Action<double> seek=x=>{if(wave.peaks==null)return;wave.pos=Math.Max(0,Math.Min(1,x));code.Text=Code6(wave.pos*wave.peaks.duration)+" / "+Code6(wave.peaks.duration);wave.Invalidate();};
  Action pause=()=>{timer.Stop();playing=false;play.Text="▶";player.Pause();};
  Action run=()=>{if(failed)return;if(wave.pos>=1)seek(0);if(wave.peaks!=null)player.Position=TimeSpan.FromSeconds(wave.pos*wave.peaks.duration);player.Play();play.Text="Ⅱ";playing=true;timer.Start();};
- timer.Tick+=(s,e)=>{if(!drag&&playing&&wave.peaks!=null)seek(player.Position.TotalSeconds/wave.peaks.duration);};
- player.MediaEnded+=(s,e)=>{if(!d.IsDisposed){pause();seek(1);}};
+ double left=0,right=0;
+ var actions=new FlowLayoutPanel{Dock=DockStyle.Top,Height=Px(40),AutoScroll=true};
+ d.Controls.Add(actions);
+ B6(actions,"↑ 上一条",()=>{next(-1);d.Close();});
+ B6(actions,"↓ 下一条",()=>{next(1);d.Close();});
+ B6(actions,"导入 REAPER",()=>{pause();System.Diagnostics.Process.Start(Application.ExecutablePath,"--reaper "+Q(path));});
+ var loop=B6(actions,"Shift 拖选循环 · 点击取消",()=>{left=right=0;});
+ loop.Click+=(s,e)=>loop.Text="Shift 拖选循环 · 点击取消";
+ timer.Tick+=(s,e)=>{if(!drag&&playing&&wave.peaks!=null){double now=player.Position.TotalSeconds/wave.peaks.duration;
+ if(right>left&&now>=right){seek(left);run();}else seek(now);}};
+ player.MediaEnded+=(s,e)=>{if(!d.IsDisposed){pause();if(right>left){seek(left);run();}else seek(1);}};
  player.MediaFailed+=(s,e)=>{Error7("音频播放失败");failed=true;timer.Stop();if(!d.IsDisposed){play.Enabled=false;play.Text="无法播放";d.Text+="  ·  音频设备或格式不可用";}};
  play.Click+=(s,e)=>{if(playing)pause();else run();};
- wave.MouseDown+=(s,e)=>{if(e.Button!=MouseButtons.Left||wave.peaks==null)return;drag=true;wave.Capture=true;if(playing)pause();seek(wave.Ratio(e.X));};
+ wave.MouseDown+=(s,e)=>{if(e.Button!=MouseButtons.Left||wave.peaks==null)return;right=0;left=right=(ModifierKeys&Keys.Shift)!=0?wave.Ratio(e.X):-1;loop.Text="Shift 拖选循环 · 点击取消";drag=true;wave.Capture=true;if(playing)pause();seek(wave.Ratio(e.X));};
  wave.MouseMove+=(s,e)=>{if(drag)seek(wave.Ratio(e.X));};
- wave.MouseUp+=(s,e)=>{if(drag){drag=false;wave.Capture=false;seek(wave.Ratio(e.X));run();}};
- d.KeyPreview=true;d.KeyDown+=(s,e)=>{if(e.KeyCode==Keys.Space||e.KeyCode==Keys.Escape){e.SuppressKeyPress=true;d.Close();}};
+ wave.MouseUp+=(s,e)=>{if(drag){drag=false;wave.Capture=false;double end=wave.Ratio(e.X);
+ if(left>=0&&Math.Abs(left-end)*wave.peaks.duration>.08){right=Math.Max(left,end);left=Math.Min(left,end);end=left;loop.Text=String.Format("{0:F2} – {1:F2} s · 取消循环",left*wave.peaks.duration,right*wave.peaks.duration);}else left=right=0;seek(end);run();}};
+ d.KeyPreview=true;d.KeyDown+=(s,e)=>{if(e.KeyCode==Keys.Up||e.KeyCode==Keys.Down){e.SuppressKeyPress=true;next(e.KeyCode==Keys.Up?-1:1);d.Close();return;}if(e.KeyCode==Keys.Space||e.KeyCode==Keys.Escape){e.SuppressKeyPress=true;d.Close();}};
  d.FormClosed+=(s,e)=>{timer.Stop();player.Close();};
- d.Shown+=async(s,e)=>{try{if(!demo){player.MediaOpened+=(ss,ee)=>{if(!d.IsDisposed){play.Enabled=true;if((direct||auto.Checked)&&!playing)run();}};player.Open(new Uri(Path.GetFullPath(path)));}var a=await Task.Run(()=>Cache7(path));if(d.IsDisposed)return;wave.peaks=a;meta.Text=(a.rate/1000.0).ToString("0.###")+" kHz  ·  "+a.bits+"bit"+(a.floating?" F":"");seek(demo?.38:player.Position.TotalSeconds/a.duration);
+ d.Shown+=async(s,e)=>{try{if(!demo){player.MediaOpened+=(ss,ee)=>{if(!d.IsDisposed){play.Enabled=true;if((direct||auto.Checked)&&!playing)run();}};player.Open(new Uri(Path.GetFullPath(path)));}var a=await Task.Run(()=>Cache7(path));if(d.IsDisposed)return;wave.peaks=a;d.Text+=String.Format(" · {0} ch · Peak {1:F1} dBFS · RMS {2:F1} dBFS",a.channels,20*Math.Log10(a.peak),20*Math.Log10(a.rms));meta.Text=(a.rate/1000.0).ToString("0.###")+" kHz  ·  "+a.bits+"bit"+(a.floating?" F":"");seek(demo?.38:player.Position.TotalSeconds/a.duration);
  if(demo){play.Text="Ⅱ";play.Enabled=true;using(var b=new Bitmap(d.Width,d.Height)){d.DrawToBitmap(b,new Rectangle(Point.Empty,b.Size));b.Save("OKFile-Wave.png");}d.Close();return;}
  
  }catch(Exception err){if(!d.IsDisposed){Error7(err.Message);code.Text="无法读取此 WAV";d.Text=err.Message;if(demo)d.Close();}}};

@@ -149,9 +149,10 @@ local created={}")
  var list=new ListView{Dock=DockStyle.Fill,View=View.Details,FullRowSelect=true,HideSelection=false,MultiSelect=true,ShowItemToolTips=true};
  tab.Controls.AddRange(new Control[]{list,count,bar,filters,top});
  foreach(var col in new[]{"时间","来源","文件名","类型","状态","版本 / 配对","路径"})list.Columns.Add(col,Px(new[]{124,80,275,78,110,168,380}[list.Columns.Count]));
+ Columns100(list,"downloads");
  Func<string[],ComboBox> combo=items=>{var b=new ComboBox{DropDownStyle=ComboBoxStyle.DropDownList,Width=Px(105)};b.Items.AddRange(items);b.SelectedIndex=0;filters.Controls.Add(b);return b;};
  var kind=combo(new[]{"全部类型","音频","视频","压缩包","文件夹","文档","图片","其他"});
- var time=combo(new[]{"全部时间","今天","昨天","最近 7 天","最近 30 天"});
+ var time=combo(new[]{"全部时间","今天","昨天","最近 7 天","最近 30 天","最近 3 天"});
  var search=new TextBox{Width=Px(210)};
  var grouped=new CheckBox{Text="按素材分组",AutoSize=true};
  var offline=new CheckBox{Text="仅离线新增",AutoSize=true};
@@ -171,11 +172,13 @@ local created={}")
  var prior=new HashSet<string>(list.SelectedItems.Cast<ListViewItem>().Select(i=>(string)i.Tag),CI);
  int scroll=list.TopItem==null?0:list.TopItem.Index;
  string term=search.Text.Trim();
+ var now95=DateTime.Now;var filterKind95=kind.SelectedIndex;var label95=kind.Text;var date95=time.SelectedIndex;bool offline95=offline.Checked,raw95=raw.Checked;
+ string source95=mode>=1&&mode<=3?pages[mode].Text:"";
  var match=rows.Where(x=>
- (mode==0||mode<=3&&x.src==pages[mode].Text||mode==4&&x.extracted||mode==5&&x.key!=null&&!done.Contains(x.key)||mode==6&&fav.Contains(x.path))&&
- (kind.SelectedIndex==0||kind.Text==x.kind)&&Date713(x.when,time.SelectedIndex,DateTime.Now)&&
- (!offline.Checked||x.status=="离线新增")&&(term==""||x.path.IndexOf(term,StringComparison.OrdinalIgnoreCase)>=0)&&
- (!x.hiddenZip||raw.Checked||kind.Text=="压缩包"||mode==6||term!="")).ToList();
+ (mode==0||mode<=3&&x.src==source95||mode==4&&x.extracted||mode==5&&x.key!=null&&!done.Contains(x.key)||mode==6&&fav.Contains(x.path))&&
+ (filterKind95==0||label95==x.kind)&&Date713(x.when,date95,now95)&&
+ (!offline95||x.status=="离线新增")&&(term==""||x.path.IndexOf(term,StringComparison.OrdinalIgnoreCase)>=0)&&
+ (!x.hiddenZip||raw95||label95=="压缩包"||mode==6||term!="")).ToList();
  if(grouped.Checked)match=match.OrderBy(x=>x.group,CI).ThenByDescending(x=>x.number).ThenByDescending(x=>x.when).ToList();
  else if(kind.SelectedIndex==0&&term==""&&mode!=6&&mode!=5){
  var children=match.Where(x=>x.parent!=null).ToLookup(x=>x.parent,CI);
@@ -210,7 +213,7 @@ local created={}")
  bool quick=!force&&v==version&&signature!=null&&tick%36!=0;
  var data=await Task.Run(()=>quick&&index.Unchanged(roots,log,open,origins)?null:index.Scan(roots,log,origins,open,force));
  if(data==null)return;
- if(tab.IsDisposed||halt)return;
+ if(tab.IsDisposed||halt||!tab.Visible){signature=null;version=-1;return;}
  var sig=String.Join("\n",data.Select(x=>x.path+x.key+x.status+x.when.Ticks+x.note));
  if(force||version!=v||signature!=sig){
  rows=data;map=rows.ToDictionary(x=>x.path,CI);done=read("done90");signature=sig;version=v;render();}
@@ -226,13 +229,16 @@ local created={}")
  B6(top,"下一页",()=>{if((page+1)*limit<total){page++;render();}});
  time.SelectedIndexChanged+=(s,e)=>reset();kind.SelectedIndexChanged+=(s,e)=>reset();
  foreach(var cb in new[]{grouped,offline,raw})cb.CheckedChanged+=(s,e)=>reset();
- search.TextChanged+=(s,e)=>reset();
+ var debounce95=new Timer{Interval=150};debounce95.Tick+=(s,e)=>{debounce95.Stop();reset();};
+ search.TextChanged+=(s,e)=>{debounce95.Stop();debounce95.Start();};
+ tab.Disposed+=(s,e)=>debounce95.Dispose();
  Action preview=()=>{var x=one();if(x.folder){if(!Directory.Exists(x.path))throw new IOException("目录不可用："+x.path);Process.Start("explorer.exe",Q(x.path));}else Peek(x.path);};
  var play=B6(bar,"预览",preview);
  list.SelectedIndexChanged+=(s,e)=>play.Text=list.SelectedItems.Count==1&&list.SelectedItems[0].Name=="folder91"?"打开":"预览";
  ClickList080(list,i=>i>=0&&i<list.Items.Count&&list.Items[i].Name!="folder91"?list.Items[i].Tag as string:null);
  list.DoubleClick+=(s,e)=>{try{var x=one();if(x.folder)preview();else if(!ClickFile080(x.path))Locate6(x.path);}catch(Exception ex){count.Text=ex.Message;}};
  list.KeyDown+=(s,e)=>{if(e.KeyCode==Keys.Space){e.SuppressKeyPress=true;play.PerformClick();}};
+ SequenceMenu100(list,()=>selected().Select(x=>x.path).ToArray());
  list.ItemDrag+=(s,e)=>{var files=selected().Select(x=>x.path).ToArray();if(files.Length>0)list.DoDragDrop(new DataObject(DataFormats.FileDrop,files),DragDropEffects.Copy);};
  B6(bar,"展开 / 收起",()=>{var x=one();if(!x.folder)throw new IOException("请选择文件夹");
  if(folded.Remove(x.path)){expanded.Add(x.path);render();load(false);}
@@ -274,7 +280,7 @@ local created={}")
  if(existing!=null){Process.Start("explorer.exe",Q(existing.path));return;}Unpack6(x.path);});
  B6(bar,"核对并回收 ZIP",()=>{var x=one();ZipReview6(x.archive??x.path);});
  var timer=new Timer{Interval=800};
- timer.Tick+=(s,e)=>{if(!moving82&&!tab.IsDisposed&&tab.Visible&&tabs.SelectedTab==tab&&(version!=history713||++tick%6==0))load(false);};
+ timer.Tick+=(s,e)=>{if(Visible&&!moving82&&!tab.IsDisposed&&tab.Visible&&tabs.SelectedTab==tab&&(version!=history713||++tick%6==0))load(false);};
  tab.Disposed+=(s,e)=>timer.Dispose();load(false);timer.Start();
  }
 }

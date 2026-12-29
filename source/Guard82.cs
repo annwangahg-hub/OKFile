@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.IO;
 using System.Windows.Forms;
 partial class OKFile {
@@ -24,6 +24,21 @@ partial class OKFile {
  showing82=true;lastNotice82=DateTime.UtcNow;
  try{MessageBox.Show("当前操作出现异常。请核对处理结果后再继续。"+Environment.NewLine+error.GetType().Name+"  ·  诊断日志位于 %LOCALAPPDATA%\\OKFile\\v02\\errors082.log","OKFile · 操作异常",MessageBoxButtons.OK,MessageBoxIcon.Warning);}
  finally{showing82=false;}
+ }
+ void Observe95(){
+ var clock=System.Diagnostics.Stopwatch.StartNew();
+ var beat=new Timer{Interval=500};long previous=0,lastReport=-60000;
+ beat.Tick+=(s,e)=>{
+ long now=clock.ElapsedMilliseconds,gap=now-previous;previous=now;
+ if(gap<1800||gap>120000||now-lastReport<30000||halt)return;
+ lastReport=now;
+ var line=DateTime.Now.ToString("s")+" "+AppVersion+" "+active080+" ui-gap-ms="+gap+" saving="+saving95+" index="+refreshing+" download="+unpacking+" pending="+queue.Count+Environment.NewLine;
+ System.Threading.Tasks.Task.Run(()=>{try{lock(logLock82){
+ Directory.CreateDirectory(home);var path=Path.Combine(home,"ui-delay095.log");
+ if(File.Exists(path)&&new FileInfo(path).Length>131072)File.WriteAllText(path,line);else File.AppendAllText(path,line);
+ }}catch(Exception){}});
+ };
+ FormClosed+=(s,e)=>beat.Dispose();beat.Start();
  }
  static void Guard82(){
  Application.SetUnhandledExceptionMode(UnhandledExceptionMode.CatchException);

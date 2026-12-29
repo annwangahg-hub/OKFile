@@ -19,7 +19,7 @@ partial class OKFile {
  return origin=="浏览器"||origin.Contains("https://")||origin.Contains("http://")||CI.Equals(Path.GetDirectoryName(p),DefaultDownloads())?"浏览器":"其他";
  }
  static bool Date713(DateTime day,int index,DateTime now){
- int age=(now.Date-day.Date).Days;return index==0||index==1&&age==0||index==2&&age==1||index==3&&age>=0&&age<7||index==4&&age>=0&&age<30;
+ int age=(now.Date-day.Date).Days;return index==5&&age>=0&&age<3||index==0||index==1&&age==0||index==2&&age==1||index==3&&age>=0&&age<7||index==4&&age>=0&&age<30;
  }
  static ProcessStartInfo Reaper713(string path){
  string p=Path.GetFullPath(path);
@@ -113,7 +113,16 @@ done(ok and 'ok' or 'failed')
  readonly HashSet<string> sending715=new HashSet<string>(CI);
  void Send713(string p){Send080(p,false);}
  void Send080(string p,bool temp){Send92(new[]{p},temp,-1);}
- async void Send92(string[] paths,bool temp,int expected){
+ void Send92(string[] paths,bool temp,int expected){Send100(paths,temp,expected,-1);}
+ static string Sequential100(string[] paths,string result,int gap){
+ string files=String.Join(",",paths.Select(p=>Literal715(Path.GetFullPath(p))));
+ return Top715(paths[0],result).Replace(" r.InsertMedia(file,512)",@" local offset=cursor
+ for i,file in ipairs({"+files+@"}) do
+ if not r.file_exists(file) then error('missing') end
+ r.SetEditCurPos2(project,offset,false,false)
+ r.InsertMedia(file,512)").Replace("if r.CountTrackMediaItems(track)<1","if r.CountTrackMediaItems(track)~=i").Replace("GetTrackMediaItem(track,0)","GetTrackMediaItem(track,i-1)").Replace("'D_POSITION',cursor","'D_POSITION',offset").Replace(" r.UpdateItemInProject(item)"," r.UpdateItemInProject(item)\n offset=offset+r.GetMediaItemInfo_Value(item,'D_LENGTH')+"+gap+"/1000\n end").Replace(" and r.CountTrackMediaItems(track)==0 then"," then");
+ }
+ async void Send100(string[] paths,bool temp,int expected,int gap){
  string p=paths[0];if(paths.Any(sending715.Contains)){MessageBox.Show("素材正在导入，请勿重复操作。");return;}
  foreach(var other in paths.Skip(1))sending715.Add(other);
  if(!sending715.Add(p))return;
@@ -129,7 +138,7 @@ done(ok and 'ok' or 'failed')
  string root=Path.Combine(home,"ReaperImport");Directory.CreateDirectory(root);
  if(Reparse(root))throw new IOException("导入目录不可用");
  script=Path.Combine(root,Guid.NewGuid().ToString("N")+".lua");result=script+".result";
- string lua=Batch92(paths,result);
+ string lua=gap<0?Batch92(paths,result):Sequential100(paths,result,gap);
  if(temp){
  string dir=Path.Combine(home,"TempProjects",DateTime.Now.ToString("yyyyMMdd-HHmmss")+"-"+Guid.NewGuid().ToString("N").Substring(0,8));
  Directory.CreateDirectory(dir);if(Reparse(dir))throw new IOException("临时工程目录不可用");
@@ -177,14 +186,23 @@ done(ok and 'ok' or 'failed')
  }catch(ArgumentException){return null;}catch(IOException){return null;}catch(NotSupportedException){return null;}
  }
  readonly List<Form> tips713=new List<Form>();
- void Ask713(string p){
+ readonly HashSet<string> batch100=new HashSet<string>(CI);
+ async void Ask713(string p){
+ if(!notifyZip||halt||paused6||opts6.Contains(NoAsk)||!Importable(p)||!batch100.Add(p)||batch100.Count>1)return;
+ int epoch=generation;await Task.Delay(450);
+ var files=batch100.ToArray();batch100.Clear();
+ if(halt||IsDisposed||paused6||generation!=epoch||files.Length==0)return;
+ try{Prompt100(files);}catch(Exception err){Error7(err.Message);}
+ }
+ void Prompt100(string[] files){
+ string p=files[0];
  if(!notifyZip||halt||opts6.Contains(NoAsk)||!Importable(p))return;
  int target715=Running715();bool open715=target715>0;
  var f=new PassiveTip{Text="下载完成 · 是否新建 REAPER 临时工程？",Icon=Icon,Font=Font,TopMost=true,ShowInTaskbar=false,StartPosition=FormStartPosition.Manual,BackColor=BackColor,ClientSize=new Size(Px(open715?535:390),Px(95))};
  var bar=new FlowLayoutPanel{Dock=DockStyle.Bottom,Height=Px(48)};
- f.Controls.Add(bar);f.Controls.Add(new Label{Text=Path.GetFileName(p),UseMnemonic=false,AutoEllipsis=true,Dock=DockStyle.Top,Padding=new Padding(7),Height=Px(41)});
- B6(bar,"是，新建临时工程",()=>{Send080(p,true);f.Close();}).BackColor=Color.FromArgb(233,210,219);
- if(open715)B6(bar,"导入当前工程最上方",()=>{if(target715!=Running715()){MessageBox.Show("REAPER 的运行状态已改变，请从下载中心重新选择导入。");f.Close();return;}Send713(p);f.Close();}).BackColor=Color.FromArgb(233,210,219);
+ f.Controls.Add(bar);f.Controls.Add(new Label{Text=(files.Length>1?"共 "+files.Length+" 个素材 · ":"")+Path.GetFileName(p),UseMnemonic=false,AutoEllipsis=true,Dock=DockStyle.Top,Padding=new Padding(7),Height=Px(41)});
+ B6(bar,"是，新建临时工程",()=>{if(files.Length==1)Send080(p,true);else Send92(files,true,target715);f.Close();}).BackColor=Color.FromArgb(233,210,219);
+ if(open715)B6(bar,"导入当前工程最上方",()=>{if(target715!=Running715()){MessageBox.Show("REAPER 的运行状态已改变，请从下载中心重新选择导入。");f.Close();return;}if(files.Length==1)Send713(p);else Send92(files,false,target715);f.Close();}).BackColor=Color.FromArgb(233,210,219);
  B6(bar,"预览",()=>Peek(p));B6(bar,"否",()=>f.Close());
  var area=Screen.FromControl(this).WorkingArea;
  Action arrange=()=>{int bottom=area.Bottom-12;foreach(var tip in tips713){tip.Location=new Point(area.Right-tip.Width-12,bottom-tip.Height);bottom-=tip.Height+6;}};

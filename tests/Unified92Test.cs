@@ -33,7 +33,7 @@ row(folder).Selected=true;tap("展开 / 收起");if(lv.Items.Count!=2)throw new 
 row(folder).Selected=false;row(wav).Selected=true;tap("收藏 / 取消");tap("收藏");if(lv.Items.Count!=1)throw new Exception("fav");
 tap("标为已处理");tap("待处理");if(lv.Items.Count!=2)throw new Exception("done "+lv.Items.Count);
 tap("全部下载");row(wav).Selected=true;tap("恢复待处理");tap("已解压");if(lv.Items.Count!=3)throw new Exception("extracted");
-var search=walk(tab).OfType<TextBox>().Single();search.Text="v2.wav";tick(80);if(lv.Items.Count!=1)throw new Exception("search");search.Clear();
+var search=walk(tab).OfType<TextBox>().Single();search.Text="v1";search.Text="v2.wav";for(int j=0;j<40&&lv.Items.Count!=1;j++)tick(20);if(lv.Items.Count!=1||!wav.Equals(lv.Items[0].Tag))throw new Exception("search");search.Clear();
 tap("企业微信");row(wav).Selected=true;File.WriteAllText(Path.Combine(wx,"extra.wav"),"new");tick(5500);
 if(lv.Items.Count!=5||!row(wav).Selected)throw new Exception("live update "+lv.Items.Count);
 var dir=Directory.CreateDirectory(Path.Combine(d,"save")).FullName;
@@ -44,3 +44,4 @@ if(File.ReadAllText(Path.Combine(dir,"boss_v2.wav"))!="kept"||File.ReadAllText(P
 var lua=(string)t.GetMethod("Batch92",flags).Invoke(null,new object[]{files,"result"});
 if(!lua.Contains("local files=")||!lua.Contains("for _,pair")||!lua.Contains("local created=")||!lua.Contains("done(ok and"))throw new Exception("batch");
 Console.WriteLine("PASS unified");a.Close();return 0;}catch(Exception e){Console.WriteLine(e);return 9;}}}
+
