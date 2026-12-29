@@ -16,7 +16,7 @@ if(!$p.WaitForExit(240000)){ $p.Kill();throw "$exe $arg timeout" }
 if($p.ExitCode -ne 0){Get-Content $opts.RedirectStandardOutput;throw "$exe $arg exit $($p.ExitCode)"}
 Write-Host "PASS $exe $arg"
 }
-foreach($test in 'MenuCheck','Buttons','Recovery','MoveDownload','FolderSearch','ZipTimeout','ZipProof','Star90','Rapid90','Flow90','Startup90','ReaperFeedback90','Unified92Test','Folder91','Versions92'){
+foreach($test in 'MenuCheck','Buttons','Recovery','MoveDownload','FolderSearch','ZipTimeout','ZipProof','Star90','Rapid90','Flow90','Startup90','ReaperFeedback90','Unified92Test','Folder91','Versions92','Review92','Tray92'){
 & "$env:windir\Microsoft.NET\Framework64\v4.0.30319\csc.exe" /nologo /r:System.IO.Compression.dll /platform:x64 "/out:$work\$test.exe" "$PSScriptRoot\$test.cs"
 if($LASTEXITCODE){throw "compile $test"}
 Invoke-CheckedTest "$test.exe" ''
@@ -31,6 +31,7 @@ if(!$Review){throw 'Release blocked pending full button review'}
 $done=@(Import-Csv $Review|Where-Object {$_.Build -eq $hash -and $_.Result -eq 'PASS' -and $_.Evidence.Trim()}|ForEach-Object {$_.Control})
 foreach($k in $keys){if($k -notin $done){throw "Missing: $k"}}
 }finally{Pop-Location}
+
 
 
 
