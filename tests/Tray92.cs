@@ -31,12 +31,8 @@ class Tray92{
  list.Items[0].Selected=true;
  var context=list.ContextMenuStrip;
  for(int i=0;i<10;i++){context.Show(list,0,0);Application.DoEvents();context.Close();Application.DoEvents();if(context.IsDisposed)throw new Exception("disposed");}
- using(var timer=new Timer{Interval=60}){
- bool dialog=false;
- timer.Tick+=(s,e)=>{foreach(Form w in Application.OpenForms.Cast<Form>().ToArray())if(w.Modal&&w.Text.Contains("批量改名")){dialog=true;w.DialogResult=DialogResult.Cancel;}};
- timer.Start();context.Items.Cast<ToolStripItem>().Single(i=>i.Text=="批量改名预览").PerformClick();timer.Stop();
- if(!dialog||!File.Exists(path)||File.ReadAllText(path)!="sample")throw new Exception("cancel rename");}
- Console.WriteLine("PASS actual context menu, cancel rename");
+ context.Items.Cast<ToolStripItem>().Single(i=>i.Text=="批量改名预览").PerformClick();
+ var sw=System.Diagnostics.Stopwatch.StartNew();while(sw.ElapsedMilliseconds<900){Application.DoEvents();System.Threading.Thread.Sleep(8);}
+ if(!((System.Collections.Generic.Dictionary<string,Form>)field("panes080"))["批量改名"].Visible||File.ReadAllText(path)!="sample")throw new Exception("page");
  tap("退出");Application.DoEvents();return f.IsDisposed?0:2;
  }}}
-

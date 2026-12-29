@@ -24,7 +24,7 @@ partial class OKFile{
  void Rail080(){
  if(stage080==null||stage080.IsDisposed||Disposing||moving82||WindowState==FormWindowState.Minimized)return;
  var side=view.Parent;
- view.SetBounds(Px(10),Px(378),side.Width-Px(19),Math.Max(Px(62),side.ClientSize.Height-Px(392)));
+ view.SetBounds(Px(10),Px(415),side.Width-Px(19),Math.Max(Px(62),side.ClientSize.Height-Px(429)));
  stage080.SetBounds(side.Right,side.Top,Math.Max(100,ClientSize.Width-side.Right),Math.Max(90,ClientSize.Height-side.Top));
  if(stage080.Visible)Fit080();
  }
@@ -50,7 +50,7 @@ partial class OKFile{
  scan=B6(links080,busy?"停止":"扫描 ▾",()=>{if(busy){cancel=true;return;}Menu080(scan,"扫描文件索引",(Action)(()=>Run(false)),"核对重复内容",(Action)(()=>Run(true)));});
  scan.BackColor=Color.FromArgb(250,240,244);
  link(hits==null?"搜正文":"退出正文搜索",Body);
- rename=B6(links080,"批量改名 ▾",()=>RenameMenu080(rename));
+ rename=B6(links080,"批量改名",()=>OpenRename112(null));
  search.Focus();return;}
  if(name=="首页"){link("桌面分区",()=>Panel90(0));link("临时区",()=>Panel90(1));link("文件去向",()=>Panel90(2));link("时间线",()=>Panel90(3));}
  if(name=="收藏夹")link("路径收藏",()=>Panel90(8));
@@ -60,11 +60,10 @@ partial class OKFile{
  if(name=="电脑清理"){
  link("磁盘空间",()=>NavigateHub080(1));link("大文件",()=>NavigateHub080(2));link("长期未修改",()=>NavigateHub080(3));link("相似图片",()=>OpenWork080(5));}
  if(name=="工具中心")link("文件助手",()=>OpenWork080(0));
+ if(name=="快捷键")link("实时状态",Status111);
+ if(name=="批量改名"){link("截图智能命名",()=>OpenWork080(3));link("文档智能命名",()=>OpenWork080(4));link("操作历史",()=>NavigateHub080(7));}
  if(name=="设置"){link("快捷键管理",Manager110);link("快捷键状态",Status111);link("统一设置",Prefs7);}
  link("返回搜索",()=>Route080("文件搜索"));
- }
- void RenameMenu080(Control anchor){
- Menu080(anchor,"批量改名（已选文件）",(Action)(()=>{Route080("文件搜索");Rename(false);}),"撤销上次改名",(Action)(()=>Rename(true)),"截图智能命名",(Action)(()=>OpenWork080(3)),"文档智能命名",(Action)(()=>OpenWork080(4)),"操作历史",(Action)(()=>NavigateHub080(7)));
  }
  void Mount080(Form f,string key){
  f.Name=key;f.MinimumSize=Size.Empty;f.TopLevel=false;f.FormBorderStyle=FormBorderStyle.None;f.StartPosition=FormStartPosition.Manual;f.AutoScaleMode=AutoScaleMode.None;
@@ -72,7 +71,12 @@ partial class OKFile{
  f.Disposed+=(s,e)=>{panes080.Remove(key);if(!IsDisposed&&!Disposing&&active080==key)Route080("文件搜索");};
  f.Show();f.BringToFront();Fit080();
  }
+ bool navigating121;
  void Go080(string name,Action factory){
+ if(navigating121||Disposing||IsDisposed)return;
+ navigating121=true;try{Navigate121(name,factory);}finally{navigating121=false;}
+ }
+ void Navigate121(string name,Action factory){
  if(stage080==null){factory();return;}
  Form existing;if(active080==name&&panes080.TryGetValue(name,out existing)&&!existing.IsDisposed&&existing.Visible)return;Route080(name);
  if(panes080.TryGetValue(name,out existing)&&!existing.IsDisposed){existing.Show();existing.BringToFront();Fit080();return;}
@@ -110,8 +114,8 @@ partial class OKFile{
  links080=new FlowLayoutPanel{WrapContents=false,AutoScroll=false};Put(bar080,links080,Px(305),Px(6),bar080.Width-Px(309),Px(47));links080.Anchor|=AnchorStyles.Right;
  int n=0;
  Action<string,Action> add=(text,act)=>{var b=new Button{Text="     "+text,TextAlign=ContentAlignment.MiddleLeft,FlatStyle=FlatStyle.Flat,BackColor=side.BackColor,Cursor=Cursors.Hand};b.FlatAppearance.BorderSize=0;b.FlatAppearance.MouseOverBackColor=Color.FromArgb(242,228,233);b.Click+=(s,e)=>act();nav080[text]=b;Put(side,b,Px(8),Px(9+37*n++),side.Width-Px(16),Px(35));};
- add("首页",Home080);add("文件搜索",()=>Route080("文件搜索"));add("下载管理",()=>Go080("下载管理",DownloadOptions));add("电脑清理",()=>Go080("电脑清理",Cleanup));add("批量改名",()=>RenameMenu080(nav080["批量改名"]));add("收藏夹",()=>NavigateHub080(5));add("暂存篮",()=>NavigateHub080(4));add("工具中心",()=>NavigateHub080(0));add("设置",()=>Go080("设置",Setup));
- var label=new Label{Text="  文件分类",TextAlign=ContentAlignment.MiddleLeft,ForeColor=Color.DimGray};Put(side,label,Px(12),Px(346),Px(146),Px(28));
+ add("首页",Home080);add("文件搜索",()=>Route080("文件搜索"));add("下载管理",()=>Go080("下载管理",DownloadOptions));add("电脑清理",()=>Go080("电脑清理",Cleanup));add("批量改名",()=>OpenRename112(null));add("收藏夹",()=>NavigateHub080(5));add("暂存篮",()=>NavigateHub080(4));add("工具中心",()=>NavigateHub080(0));add("快捷键",Manager110);add("设置",()=>Go080("设置",Setup));
+ var label=new Label{Text="  文件分类",TextAlign=ContentAlignment.MiddleLeft,ForeColor=Color.DimGray};Put(side,label,Px(12),Px(383),Px(146),Px(28));
  view.SelectedIndexChanged+=(s,e)=>{if(stage080.Visible)Route080("文件搜索");};
  view.Click+=(s,e)=>{if(stage080.Visible)Route080("文件搜索");};
  Rail080();Route080("文件搜索");

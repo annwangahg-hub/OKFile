@@ -1,4 +1,4 @@
-using System;using System.Reflection;using System.IO;using System.Windows.Forms;using System.Linq;using System.Collections.Generic;using System.Diagnostics;using System.Drawing;
+﻿using System;using System.Reflection;using System.IO;using System.Windows.Forms;using System.Linq;using System.Collections.Generic;using System.Diagnostics;using System.Drawing;
 class Smoke{
 static void inventory(Form a,string page){
 var rows=walk(a).OfType<ButtonBase>().Where(b=>b.Visible).Select(b=>page+" | "+b.Text.Trim().Replace("\r"," ").Replace("\n"," ")).Distinct();
@@ -28,7 +28,7 @@ for(int i=0;i<153;i++)Directory.CreateDirectory(Path.Combine(fixture,"empty"+i))
 t.GetMethod("Go080",flags).Invoke(a,new object[]{"电脑清理",new Action(()=>t.GetMethod("CleanupAt",flags).Invoke(a,new object[]{fixture}))});tick(1500);
 inventory(a,"电脑清理");var clean=panes["电脑清理"];Action<string> click=x=>walk(clean).OfType<Button>().First(b=>b.Text.StartsWith(x)).PerformClick();
 click("空文件夹");click("全选");tick(150);nav["下载管理"].PerformClick();nav["电脑清理"].PerformClick();tick(150);
-var lst=walk(clean).OfType<ListView>().First();Console.WriteLine(lst.CheckedItems.Count);if(lst.CheckedItems.Count!=150)return 12;click("下一页");tick(150);Console.WriteLine(lst.CheckedItems.Count);if(lst.CheckedItems.Count!=3)return 13;nav["文件搜索"].PerformClick();foreach(var label in new[]{"管理目录","扫描","批量改名"}){var button=walk(a).OfType<Button>().First(b=>b.Visible&&b.Text.Trim().StartsWith(label)&&b.Text.Contains("▾"));button.PerformClick();tick(70);button.Focus();nav["首页"].PerformClick();tick(70);nav["文件搜索"].PerformClick();tick(70);}a.Close();return 0;
+var lst=walk(clean).OfType<ListView>().First();Console.WriteLine(lst.CheckedItems.Count);if(lst.CheckedItems.Count!=150)return 12;click("下一页");tick(150);Console.WriteLine(lst.CheckedItems.Count);if(lst.CheckedItems.Count!=3)return 13;nav["文件搜索"].PerformClick();foreach(var label in new[]{"管理目录","扫描"}){var button=walk(a).OfType<Button>().First(b=>b.Visible&&b.Text.Trim().StartsWith(label)&&b.Text.Contains("▾"));button.PerformClick();tick(70);button.Focus();nav["首页"].PerformClick();tick(70);nav["文件搜索"].PerformClick();tick(70);}a.Close();return 0;
 }catch(Exception ex){Console.WriteLine(ex.GetBaseException().ToString());return 9;}}}
 
 

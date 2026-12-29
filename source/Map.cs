@@ -105,7 +105,11 @@ partial class OKFile:Form {
  TextBox pathBox=new TextBox();Label snippet=new Label();
  Button favorite,listen,toggle;
  System.Media.SoundPlayer player;
- int revision;
+ System.Threading.CancellationTokenSource preview121;
+ void Cancel121(){
+ var pending=preview121;preview121=null;
+ if(pending!=null){pending.Cancel();pending.Dispose();}
+ }
  bool expanded=true;
  ImageList icons=new ImageList();
  void Put(Control parent,Control c,int x,int y,int w,int h){
@@ -160,7 +164,7 @@ partial class OKFile:Form {
  Put(this,status,192,ClientSize.Height-36,ClientSize.Width-208,32);status.Anchor=AnchorStyles.Left|AnchorStyles.Right|AnchorStyles.Bottom;
  Resize+=(s,e)=>ResizeD();ResizeD();KeyPreview=true;
  KeyDown+=(s,e)=>{if(e.Control&&!e.Alt&&e.KeyCode==Keys.F){if(active080=="电脑清理"&&stage080!=null){var box82=stage080.Controls.Find("cleanupSearch",true).OfType<TextBox>().FirstOrDefault(b=>b.Visible);if(box82!=null){box82.Focus();box82.SelectAll();e.SuppressKeyPress=true;return;}}if(stage080!=null)Route080("文件搜索");search.Focus();search.SelectAll();e.SuppressKeyPress=true;}if(e.KeyCode==Keys.F4){expanded=!expanded;ResizeD();Details(Selected());}};
- FormClosing+=(s,e)=>{revision++;StopSound();};Details(null);
+ FormClosing+=(s,e)=>{Cancel121();StopSound();};Disposed+=(s,e)=>Cancel121();Details(null);
  }
  bool sizing;
  void ResizeD(){if(sizing||WindowState==FormWindowState.Minimized)return;sizing=true;try{
@@ -183,22 +187,42 @@ partial class OKFile:Form {
  for(int j=0;j<len;j++)peak=Math.Max(peak,Math.Abs((double)BitConverter.ToInt16(block,j*align+bits/8-2))/32768);
  int h=1+(int)(peak*135);g.DrawLine(Pens.RoyalBlue,k,144-h,k,144+h);}}return image;}
  r.BaseStream.Position=pos+count+count%2;}}return null;}
- async void Details(Item x){await LoadPreview(x);}
+ async void Details(Item x){try{await LoadPreview(x);}catch(Exception ex){Log82("preview",ex);}}
  async Task LoadPreview(Item x){
- int token=++revision;StopSound();listen.Visible=false;snippet.Visible=false;var old=picture.Image;picture.Image=null;if(old!=null)old.Dispose();
+ if(IsDisposed||Disposing)return;Cancel121();StopSound();listen.Visible=false;snippet.Visible=false;var old=picture.Image;picture.Image=null;if(old!=null)old.Dispose();
  input.Text=x==null?"":Labels(x);favorite.Text=x!=null&&fav.Contains(x.path)?"取消收藏":"收藏";
  title.Text=x==null?"选择文件查看详情":x.name;pathBox.Text=x==null?"":x.path;meta.Text=x==null?"双击列表可定位原文件":x.kind+"   ·   "+fmt(x.size)+"\r\n"+x.date.ToString("yyyy-MM-dd  HH:mm");
  if(x==null||!expanded)return;
  string ext=Path.GetExtension(x.name).ToLowerInvariant();string body="仅显示文件信息";
  Bitmap b=null;
- try{await Task.Delay(130);if(token!=revision)return;
+ var owner=Handle;
+ preview121=new System.Threading.CancellationTokenSource();
+ var cancel=preview121.Token;
+ try{
+ try{await Task.Delay(130,cancel).ConfigureAwait(false);
  await Task.Run(()=>{if((File.GetAttributes(x.path)&(FileAttributes.Offline|FileAttributes.ReparsePoint))!=0)return;
  if(Regex.IsMatch(ext,@"^\.(png|jpg|jpeg|gif|bmp)$")&&x.size<33554432){
  using(var f=File.OpenRead(x.path))using(var im=Image.FromStream(f)){double scale=Math.Min(492.0/im.Width,288.0/im.Height);b=new Bitmap(im,Math.Max(1,(int)(im.Width*scale)),Math.Max(1,(int)(im.Height*scale)));}}
  else if(ext==".wav"){b=Wave(x.path);body="此 WAV 编码不支持波形预览";}
- else if(Regex.IsMatch(ext,@"^\.(txt|csv|md|json|log|rs|py|cs|lua|rpp|xml|js|html)$")){using(var file=File.OpenText(x.path)){var a=new char[4096];body=new string(a,0,file.ReadBlock(a,0,a.Length));}}});
+ else if(Regex.IsMatch(ext,@"^\.(txt|csv|md|json|log|rs|py|cs|lua|rpp|xml|js|html)$")){using(var file=File.OpenText(x.path)){var a=new char[4096];body=new string(a,0,file.ReadBlock(a,0,a.Length));}}},cancel).ConfigureAwait(false);
  }catch{body="文件不可用或暂不支持预览";}
- if(token!=revision||IsDisposed){if(b!=null)b.Dispose();return;}picture.Image=b;listen.Visible=ext==".wav"&&b!=null;snippet.Text=b==null?body:"";snippet.Visible=b==null;if(b==null)snippet.BringToFront();
+ if(cancel.IsCancellationRequested)return;
+ var done=new TaskCompletionSource<bool>();
+ using(cancel.Register(()=>done.TrySetResult(false))){
+ if(cancel.IsCancellationRequested)return;
+ BeginInvoke(new Action(()=>{
+ try{
+ if(cancel.IsCancellationRequested||IsDisposed||Disposing||!IsHandleCreated||Handle!=owner)return;
+ picture.Image=b;b=null;
+ listen.Visible=ext==".wav"&&picture.Image!=null;
+ snippet.Text=picture.Image==null?body:"";snippet.Visible=picture.Image==null;
+ if(picture.Image==null)snippet.BringToFront();
+ }finally{done.TrySetResult(true);}
+ }));
+ await done.Task.ConfigureAwait(false);
+ }
+ }catch(InvalidOperationException ex){if(!cancel.IsCancellationRequested)Log82("preview",ex);}
+ finally{if(b!=null)b.Dispose();}
  }
 
  [System.Runtime.InteropServices.DllImport("dwmapi.dll")]
@@ -376,7 +400,8 @@ partial class OKFile:Form {
  return 0;}
 
  class Change{public Item file;public string dest;public string issue="";}
- List<Change> Plan(List<Item> files,Func<Item,int,string> build){
+ List<Change> Plan(List<Item> files,Func<Item,int,string> build){return MakePlan112(files,build,p=>fav.Contains(p)||tags.ContainsKey(p));}
+ List<Change> MakePlan112(List<Item> files,Func<Item,int,string> build,Func<string,bool> reserved){
  var plan=new List<Change>();int j=0;
  foreach(var x in files){
  var c=new Change{file=x,dest=x.path};plan.Add(c);
@@ -385,7 +410,7 @@ partial class OKFile:Form {
  c.dest=Path.Combine(Path.GetDirectoryName(x.path),name);
  if(c.dest==x.path){c.issue="不变";continue;}
  if(c.dest.Length>=260)throw new IOException("路径过长");
- if(File.Exists(c.dest)||Directory.Exists(c.dest)||fav.Contains(c.dest)||tags.ContainsKey(c.dest))throw new IOException("目标已存在或有旧标记");
+ if(File.Exists(c.dest)||Directory.Exists(c.dest)||reserved(c.dest))throw new IOException("目标已存在或有旧标记");
  var f=new FileInfo(x.path);
  if(!f.Exists||f.Length!=x.size||f.LastWriteTime!=x.date)throw new IOException("文件已变，请重扫");
  if((f.Attributes&(FileAttributes.System|FileAttributes.ReparsePoint|FileAttributes.Offline|FileAttributes.ReadOnly))!=0)throw new IOException("受保护");
@@ -432,6 +457,7 @@ partial class OKFile:Form {
  try{Save(false);Save(true);if(undo)LogPlan(new List<Change>());}catch(Exception e){throw new IOException("改名已完成，但本地记录未完全更新，请重新扫描。"+e.Message);}
  }
  void Rename(bool back){
+ if(!back&&stage080!=null){OpenRename112(external);return;}
  if(busy||renderPending){status.Text="请等当前筛选完成后再改名";return;}
  try{
  var old=back?Previous():new List<Change>();

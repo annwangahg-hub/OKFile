@@ -162,18 +162,29 @@ partial class OKFile {
  var c=k&Keys.KeyCode;if(c!=Keys.ControlKey&&c!=Keys.ShiftKey&&c!=Keys.Menu)record(k);
  return true;}}
  void Manager110(){
+ if(stage080!=null){if(!Visible||WindowState==FormWindowState.Minimized)Reveal();if(!saving95)Go080("快捷键",()=>Editor112(true));return;}
+ Editor112(false);}
+ void Editor112(bool inline){
  if(editing110||saving95)return;
  if(bindings110==null)Load110();
- editing110=true;Clear110();
- try{using(var f=Window6("快捷键管理  ·  OKFile",925,630)){
+ var f=Window6("快捷键管理  ·  OKFile",925,630);
+ Action pause=()=>{editing110=true;Clear110();};
+ Action resume=()=>{if(editing110){editing110=false;Refresh110();}};
+ if(!inline)pause();
+ try{
+ f.VisibleChanged+=(o,e)=>{if(!f.Visible)resume();};f.Disposed+=(o,e)=>resume();
  f.MinimumSize=new Size(Px(610),Px(410));f.MaximizeBox=true;f.FormBorderStyle=FormBorderStyle.Sizable;
- var head=new Label{Dock=DockStyle.Top,Height=Px(46),Padding=new Padding(12,8,0,0),Text="点击录入，Esc 取消  ·  范围可填程序名，如 reaper.exe  ·  文件操作限资源管理器"};
+ var head=new Label{Dock=DockStyle.Fill,Height=Px(46),Padding=new Padding(12,8,0,0),Text="点击录入，Esc 取消  ·  范围可填程序名，如 reaper.exe  ·  文件操作限资源管理器"};
  var footer=new FlowLayoutPanel{Dock=DockStyle.Bottom,Height=Px(48),Padding=new Padding(8,0,0,0),AutoScroll=true};
  var msg=new Label{Dock=DockStyle.Bottom,Height=Px(42),Padding=new Padding(12,2,0,0),ForeColor=Color.FromArgb(135,44,78)};
  var host=new Panel{Dock=DockStyle.Fill,AutoScroll=true};
  var table=new TableLayoutPanel{Dock=DockStyle.Top,AutoSize=true,ColumnCount=4,Padding=new Padding(8)};
  foreach(int w in new[]{23,24,28,25})table.ColumnStyles.Add(new ColumnStyle(SizeType.Percent,w));
- host.Controls.Add(table);f.Controls.AddRange(new Control[]{host,head,msg,footer});
+ var top=new Panel{Dock=DockStyle.Top,Height=Px(43)};
+ var searchKeys=new TextBox{Name="findKeys",Width=Px(185),Dock=DockStyle.Right};
+ top.Padding=new Padding(4,6,10,1);head.Text="点击按键录入，Esc 取消  ·  范围可填 reaper.exe      搜索操作或按键 →";
+ top.Controls.Add(head);top.Controls.Add(searchKeys);
+ host.Controls.Add(table);f.Controls.AddRange(new Control[]{host,top,msg,footer});
  var a=bindings110.Select(b=>b.Copy()).ToArray();
  var buttons=new List<Capture110>();var checks=new List<CheckBox>();var boxes=new List<ComboBox>();
  var reports=new List<Label>();
@@ -191,14 +202,27 @@ partial class OKFile {
  checks.Add(cb);buttons.Add(b);boxes.Add(box);
  cb.CheckedChanged+=(s,e)=>{a[i].on=cb.Checked;check();};
  box.TextChanged+=(s,e)=>{int pos=Array.IndexOf(scopes110,box.Text);a[i].scope=pos<0?4:pos;a[i].app=pos<0?box.Text.Trim():"";check();};
- b.Click+=(s,e)=>{b.Focus();b.listening=true;b.Text="请按快捷键…";b.BackColor=Color.FromArgb(244,220,231);};
+ b.Click+=(s,e)=>{b.Focus();if(inline)pause();b.listening=true;b.Text="请按快捷键…";b.BackColor=Color.FromArgb(244,220,231);};
  b.record=k=>{if(k!=Keys.Escape){if(!Valid110(k,i)){msg.Text="组合不可用，请换一个按键或按 Esc 取消";return;}a[i].key=k;}
- b.listening=false;b.BackColor=Color.White;b.Text=Label110(a[i].key);check();};
+ b.listening=false;if(inline)resume();b.BackColor=Color.White;b.Text=Label110(a[i].key);check();};
  b.LostFocus+=(s,e)=>{if(b.listening)b.record(Keys.Escape);};}
+ searchKeys.TextChanged+=(o,e)=>{
+ string word=searchKeys.Text.Trim().Replace(" ","");int count=0;table.SuspendLayout();
+ try{for(int j=0;j<a.Length;j++){bool hit=Contains(names110[j]+" "+buttons[j].Text.Replace(" ","")+" "+boxes[j].Text,word);
+ if(hit)count++;table.RowStyles[j].Height=hit?Px(41):0;
+ foreach(Control c in new Control[]{buttons[j],boxes[j],checks[j],reports[j]})c.Visible=hit;}}
+ finally{table.ResumeLayout();}msg.Text=count==0?"没有匹配的快捷键":"显示 "+count+" / "+a.Length+" 项，保存和自检包括所有操作";};
+ bool tested=false;
+ var liveTimer=new Timer{Interval=400};Action liveRows=()=>{if(!inline||tested||editing110||!f.Visible)return;
+ for(int j=0;j<a.Length;j++){var x=a[j];var y=bindings110[j];string text=x.key==y.key&&x.on==y.on&&x.scope==y.scope&&x.app==y.app?State111(j):"待保存";if(reports[j].Text!=text)reports[j].Text=text;}};
+ liveTimer.Tick+=(o,e)=>liveRows();f.Disposed+=(o,e)=>liveTimer.Dispose();
+ f.VisibleChanged+=(o,e)=>{if(!inline||f.IsDisposed)return;liveTimer.Enabled=f.Visible;if(f.Visible)liveRows();};
+ Action original=check;check=()=>{tested=false;original();};
+ Func<Binding110[],string> probe=items=>{if(inline)pause();try{return Probe110(items);}finally{if(inline)resume();}};
  check();
- B6(footer,"恢复默认",()=>{a=Default110();for(int i=0;i<a.Length;i++){checks[i].Checked=a[i].on;buttons[i].Text=Label110(a[i].key);boxes[i].SelectedIndex=a[i].scope;}check();msg.Text="已载入默认值，保存后生效";});
+ B6(footer,"恢复默认",()=>{searchKeys.Clear();a=Default110();for(int i=0;i<a.Length;i++){checks[i].Checked=a[i].on;buttons[i].Text=Label110(a[i].key);boxes[i].SelectedIndex=a[i].scope;}check();msg.Text="已载入默认值，保存后生效";});
  B6(footer,"一键自检",()=>{
- int bad=0,good=0;
+ searchKeys.Clear();tested=true;if(inline)pause();try{int bad=0,good=0;
  for(int i=0;i<a.Length;i++){
  var b=a[i];var row=reports[i];row.ForeColor=Color.DimGray;
  if(!b.on){row.Text="已关闭";continue;}
@@ -208,12 +232,14 @@ partial class OKFile {
  else if(!RegisterHotKey(Handle,620,Mods110(b.key),(uint)(b.key&Keys.KeyCode)))row.Text=Error111(System.Runtime.InteropServices.Marshal.GetLastWin32Error());
  else{UnregisterHotKey(Handle,620);row.Text="可注册";row.ForeColor=Color.SeaGreen;good++;continue;}
  row.ForeColor=Color.Firebrick;bad++;}
- msg.Text="自检完成 · 可注册 "+good+" 项，异常 "+bad+" 项。编辑时暂停绑定，关闭面板后在「快捷键状态」查看实时结果。";});
- B6(footer,"检测冲突",()=>{var issue=Probe110(a);msg.Text=issue==""?"已启用的按键当前均可注册":issue;});
+ msg.Text="自检完成 · 可注册 "+good+" 项，异常 "+bad+" 项。请在「实时状态」查看当前绑定。";}finally{if(inline)resume();}});
+ B6(footer,"检测冲突",()=>{var issue=probe(a);msg.Text=issue==""?"已启用的按键当前均可注册":issue;});
+ if(inline)B6(footer,"实时状态",()=>{tested=false;liveRows();Status111();});
  B6(footer,"取消",()=>f.Close());
- B6(footer,"保存并应用",()=>{var issue=Probe110(a);if(issue!=""){msg.Text=issue;return;}Save110(a);f.Close();}).BackColor=Color.FromArgb(235,204,217);
- if(!realSession)f.Opacity=0;
- f.ShowDialog(this);
- }}finally{editing110=false;Refresh110();}}
+ B6(footer,"保存并应用",()=>{var issue=probe(a);if(issue!=""){msg.Text=issue;return;}if(inline)pause();try{Save110(a.Select(x=>x.Copy()).ToArray());}finally{if(inline)resume();}
+ if(!inline)f.Close();else{tested=false;liveRows();msg.Text="已保存并应用";}}).BackColor=Color.FromArgb(235,204,217);
+ if(inline){Mount080(f,"快捷键");return;}
+ if(!realSession)f.Opacity=0;f.ShowDialog(this);
+ }finally{if(!inline||!panes080.ContainsKey("快捷键")){f.Dispose();resume();}}}
 }
 

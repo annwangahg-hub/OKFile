@@ -28,7 +28,16 @@ partial class OKFile {
  void Observe95(){
  var clock=System.Diagnostics.Stopwatch.StartNew();
  var beat=new Timer{Interval=500};long previous=0,lastReport=-60000;
+ long pulse=0,reported=-1;
+ var monitor=new System.Threading.Timer(state=>{
+ long stamp=System.Threading.Interlocked.Read(ref pulse);
+ long gap=clock.ElapsedMilliseconds-stamp;
+ if(gap>=5000&&gap<120000&&System.Threading.Interlocked.Exchange(ref reported,stamp)!=stamp)
+ Log82("ui-stall-ms="+gap,null);
+ },null,2000,2000);
+ Disposed+=(s,e)=>{monitor.Dispose();beat.Dispose();};
  beat.Tick+=(s,e)=>{
+ System.Threading.Interlocked.Exchange(ref pulse,clock.ElapsedMilliseconds);
  long now=clock.ElapsedMilliseconds,gap=now-previous;previous=now;
  if(gap<1800||gap>120000||now-lastReport<30000||halt)return;
  lastReport=now;
@@ -38,7 +47,7 @@ partial class OKFile {
  if(File.Exists(path)&&new FileInfo(path).Length>131072)File.WriteAllText(path,line);else File.AppendAllText(path,line);
  }}catch(Exception){}});
  };
- FormClosed+=(s,e)=>beat.Dispose();beat.Start();
+ FormClosed+=(s,e)=>{monitor.Dispose();beat.Dispose();};beat.Start();
  }
  static void Guard82(){
  Application.SetUnhandledExceptionMode(UnhandledExceptionMode.CatchException);

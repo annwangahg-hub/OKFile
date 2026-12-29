@@ -9,8 +9,8 @@ using System.Diagnostics;
 using System.Threading.Tasks;
 using Microsoft.Win32;
 using System.Collections.Concurrent;
-[assembly:System.Reflection.AssemblyVersion("1.1.1.0")]
-[assembly:System.Reflection.AssemblyFileVersion("1.1.1.0")]
+[assembly:System.Reflection.AssemblyVersion("1.2.1.0")]
+[assembly:System.Reflection.AssemblyFileVersion("1.2.1.0")]
 [assembly:System.Reflection.AssemblyProduct("OKFile")]
 partial class OKFile{
  [DllImport("user32.dll",SetLastError=true)]static extern bool RegisterHotKey(IntPtr h,int id,uint mod,uint key);
@@ -157,7 +157,7 @@ partial class OKFile{
  B6(bar100,"导入 REAPER",()=>Confirm93(f,paths100()));SequenceMenu100(results,paths100);
  B6(bar100,"复制路径",()=>{var p=paths100();if(p.Length>0)Clipboard.SetText(String.Join("\r\n",p));});
  B6(bar100,"暂存",()=>{foreach(var p in paths100().Where(File.Exists))basket.Add(p);foot.Text="暂存篮 "+basket.Count+" 项";});
- B6(bar100,"改名",()=>{if(busy)return;try{external=paths100().Where(File.Exists).Select(p=>new Item(new FileInfo(p))).ToList();if(external.Count>0)Rename(false);}finally{external=null;}});
+ B6(bar100,"改名",()=>{if(busy)return;try{external=paths100().Where(File.Exists).Select(p=>new Item(new FileInfo(p))).ToList();if(external.Count>0){Reveal();Rename(false);f.Close();}}finally{external=null;}});
  Action<int> turn100=step=>{if(active94!=null||scope100!=null||disk.Checked&&Everything94.Server()==IntPtr.Zero||step>0&&!next111.Enabled||step<0&&!prev111.Enabled)return;int next=Math.Max(0,page100+step);reset94();page100=next;pages111(next>0,false);};
  prev111=B6(bar100,"上一页",()=>turn100(-1));next111=B6(bar100,"下一页",()=>turn100(1));pages111(false,false);
  B6(bar100,"收藏搜索",()=>{remember100("favorites100");foot.Text="已收藏搜索词";});
