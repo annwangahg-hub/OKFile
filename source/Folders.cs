@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.IO;
 using System.Linq;
 using System.Drawing;
@@ -7,13 +7,27 @@ using System.Collections.Generic;
 using System.Threading.Tasks;
 using System.Text.RegularExpressions;
 partial class OKFile{
+ static Version FolderVersion131(DirectoryInfo d,Version label){
+ try{
+ var m=Regex.Match(d.Name,@"^([\p{L}][\p{L}\d ._-]*?)[ _.-]+[vV]?\d+\.\d+");
+ if(!m.Success)return label;
+ string file=Path.Combine(d.FullName,m.Groups[1].Value+".exe");
+ if(!File.Exists(file)||(File.GetAttributes(file)&(FileAttributes.ReparsePoint|FileAttributes.Offline))!=0)return label;
+ var info=System.Diagnostics.FileVersionInfo.GetVersionInfo(file);
+ Version v;
+ if(Version.TryParse(info.FileVersion,out v)&&v.Major+v.Minor+Math.Max(0,v.Build)>0){
+ if(v.Revision==0&&v.Build>=0)v=new Version(v.Major,v.Minor,v.Build);
+ return v;}
+ }catch(Exception){}
+ return label;
+ }
  class Folder62{public string path,key,reason;public Version v;public bool old,older79;}
  static List<Folder62> Folders62(IEnumerable<DirectoryInfo> dirs,int count,List<string> safe){
  var rows=new List<Folder62>();
  foreach(var dir in dirs)try{
  if((dir.Attributes&(FileAttributes.ReparsePoint|FileAttributes.Hidden|FileAttributes.System|FileAttributes.Offline))!=0)continue;
  Version v;string key=Software(dir.Name+".zip",out v);if(key==""||v==null||Regex.IsMatch(dir.Name,@"(?i)(?:\.part|\.tmp|\.download)$"))continue;
- rows.Add(new Folder62{path=dir.FullName,key=key,v=v});
+ rows.Add(new Folder62{path=dir.FullName,key=key,v=FolderVersion131(dir,v)});
  }catch(IOException){}catch(UnauthorizedAccessException){}
  var review=new List<Folder62>();
  foreach(var group in rows.GroupBy(x=>x.key,CI)){

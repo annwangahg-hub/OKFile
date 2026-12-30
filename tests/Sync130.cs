@@ -22,7 +22,7 @@ var nav=(Dictionary<string,Button>)t.GetField("nav080",flags).GetValue(a);var pa
 var tab=walk(panes["下载管理"]).OfType<TabControl>().First().SelectedTab;
 var lv=walk(tab).OfType<ListView>().Single();for(int j=0;j<100&&lv.Items.Count!=3;j++)tick(50);
 Func<string[]> order=()=>lv.Items.Cast<ListViewItem>().Select(i=>(string)i.Tag).ToArray();
-if(!order().SequenceEqual(new[]{early,middle,late}))return 3;
+if(!order().SequenceEqual(new[]{late,middle,early}))return 3;
 var latest=walk(tab).OfType<Button>().Single(z=>z.Text=="定位最新");
 latest.PerformClick();tick(100);if(lv.SelectedItems.Count!=1||(string)lv.SelectedItems[0].Tag!=late)return 4;
 var pin=walk(tab).OfType<CheckBox>().Single(z=>z.Text=="最新在前");pin.Checked=true;tick(100);if(order()[0]!=late)return 5;
@@ -39,5 +39,6 @@ var next=Path.Combine(second,"move2.wav");File.Move(target,next);
 for(int j=0;j<120&&!order().Contains(next);j++)tick(60);
 if(!order().Contains(next)||order().Contains(target))return 10;Console.WriteLine("PASS moved across watched roots");
 a.Close();return 0;}catch(Exception ex){Console.WriteLine(ex);return 9;}}}
+
 
 

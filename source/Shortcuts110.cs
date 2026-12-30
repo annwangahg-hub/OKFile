@@ -33,7 +33,7 @@ partial class OKFile {
  readonly Dictionary<int,Keys> active110=new Dictionary<int,Keys>();
  readonly int[] errors111=new int[names110.Length];
  static string Error111(int code){
- return (code==1409?"按键已占用":code==5?"系统拒绝访问":code==87?"按键参数无效":code==0?"未能注册":new System.ComponentModel.Win32Exception(code).Message)+" ("+code+")";}
+ return (code==1409?"按键已占用":code==5?"系统拒绝访问 · 全局注册失败":code==87?"按键参数无效":code==0?"未能注册":new System.ComponentModel.Win32Exception(code).Message)+" ("+code+")";}
  string State111(int i){
  if(bindings110==null||!bindings110[i].on)return "已关闭";
  if(editing110)return "编辑时暂停";
@@ -111,7 +111,7 @@ partial class OKFile {
  var b=bindings110[i];if(!b.on||b.scope==2||!Valid110(b.key,i)||!Match110(b,view)){denied110.Remove(i);Free110(i);continue;}
  if(active110.ContainsKey(i)||denied110.Contains(i))continue;
  if(RegisterHotKey(Handle,501+i,Mods110(b.key),(uint)(b.key&Keys.KeyCode)))active110[i]=b.key;
- else{errors111[i]=System.Runtime.InteropServices.Marshal.GetLastWin32Error();if(denied110.Add(i)&&!warned110.Contains(i)){warned110.Add(i);status.Text=names110[i]+" · "+Label110(b.key)+" · "+Error111(errors111[i]);}}}
+ else{errors111[i]=System.Runtime.InteropServices.Marshal.GetLastWin32Error();if(denied110.Add(i)&&!warned110.Contains(i)){warned110.Add(i);status.Text=names110[i]+" · "+Label110(b.key)+" · "+State111(i);}}}
  registered=active110.ContainsKey(0);bagReady7=active110.ContainsKey(3);warn63=denied110.Contains(2);
  hotStatus=State111(0);}
  readonly HashSet<int> warned110=new HashSet<int>();
@@ -258,7 +258,7 @@ partial class OKFile {
  row.ForeColor=Color.Firebrick;bad++;}
  msg.Text="自检完成 · 可注册 "+good+" 项，异常 "+bad+" 项。请在「实时状态」查看当前绑定。";}finally{if(inline)resume();}});
  B6(footer,"检测冲突",()=>{var issue=probe(a,false);msg.Text=issue==""?"已启用的按键当前均可注册":issue;});
- if(inline)B6(footer,"实时状态",()=>{tested=false;liveRows();Status111();});
+ if(inline)B6(footer,"实时状态",()=>{tested=false;retry110=0;Refresh110();liveRows();Status111();});
  B6(footer,"取消",()=>f.Close());
  B6(footer,"保存并应用",()=>{var issue=probe(a,true);if(issue!=""){msg.Text=issue;return;}if(inline)pause();try{Save110(a.Select(x=>x.Copy()).ToArray());}finally{if(inline)resume();}
  var note128=limited128?"已保存 · 系统拒绝部分全局按键，请查看实时状态":"已保存并应用";status.Text=note128;if(!inline)f.Close();else{tested=false;liveRows();msg.Text=note128;}}).BackColor=Color.FromArgb(235,204,217);

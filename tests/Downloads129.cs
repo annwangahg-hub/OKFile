@@ -22,9 +22,9 @@ nav["下载管理"].PerformClick();tick(400);
 var tab=walk(panes["下载管理"]).OfType<TabControl>().First().SelectedTab;
 var lv=walk(tab).OfType<ListView>().Single();for(int j=0;j<100&&lv.Items.Count!=3;j++)tick(50);
 Func<string[]> order=()=>lv.Items.Cast<ListViewItem>().Select(i=>(string)i.Tag).ToArray();
-if(!order().SequenceEqual(new[]{early,middle,late}))return 3;
+if(!order().SequenceEqual(new[]{late,middle,early}))return 3;
 typeof(ListView).GetMethod("OnColumnClick",flags).Invoke(lv,new object[]{new ColumnClickEventArgs(0)});
-if(!order().SequenceEqual(new[]{late,middle,early}))return 4;
+if(!order().SequenceEqual(new[]{early,middle,late}))return 4;
 Console.WriteLine("PASS dates");
 var menu=lv.ContextMenuStrip;
 Func<string,ToolStripMenuItem> find=k=>menu.Items.OfType<ToolStripMenuItem>().Single(x=>x.Text.StartsWith(k));
@@ -42,5 +42,6 @@ if(!rejected)return 7;
 Console.WriteLine("PASS protected folder");
 find("批量重命名").PerformClick();tick(150);if(!panes["批量改名"].Visible)return 8;
 Console.WriteLine("PASS rename");a.Close();return 0;}catch(Exception e){Console.WriteLine(e);return 9;}}}
+
 
 

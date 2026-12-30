@@ -38,8 +38,8 @@ partial class OKFile{
  var lines=File.ReadAllLines(config);enabledZip=lines[0]=="on";unzip=lines[1]=="on";notifyZip=lines[2]=="on";compare=lines[3]=="on";rules=Encoding.UTF8.GetString(Convert.FromBase64String(lines[4]));sources=lines.Skip(5).ToList();if(enabledZip)WatchAll();}
  catch(Exception ex){Record("请检查下载设置 "+ex.Message);}}
  void DownloadOptions(){
- {var f=new Form{Icon=System.Drawing.Icon.ExtractAssociatedIcon(Application.ExecutablePath),Text="下载管理   /   OKFile",BackColor=BackColor,Font=Font,StartPosition=FormStartPosition.CenterParent,ClientSize=new Size(Px(766),Px(528)),AutoScroll=true};
- var tabs=new TabControl();Put(f,tabs,Px(16),Px(54),Px(732),Px(404));
+ {var f=new Form{Icon=Icon,Text="下载管理   /   OKFile",BackColor=BackColor,Font=Font,StartPosition=FormStartPosition.CenterParent,ClientSize=new Size(Px(766),Px(528)),AutoScroll=true};
+ f.SuspendLayout();var tabs=new TabControl();tabs.SuspendLayout();Put(f,tabs,Px(16),Px(54),Px(732),Px(404));
  var a=new TabPage("监听目录");var b=new TabPage("自定义规则");var c=new TabPage("处理记录");Center713(tabs);tabs.TabPages.AddRange(new[]{a,b,c});
  foreach(TabPage pg in tabs.TabPages){pg.BackColor=BackColor;pg.AutoScroll=true;}
  Action<Control,Control,int,int,int,int> put=(p,k,x,y,w,h)=>Put(p,k,Px(x),Px(y),Px(w),Px(h));
@@ -73,7 +73,7 @@ partial class OKFile{
  generation++;enabledZip=on.Checked;unzip=unzipBox.Checked;notifyZip=pop.Checked;compare=dup.Checked;sources=paths;rules=edit.Text;if(enabledZip)WatchAll();else{downloadsButton.Text="下载管理";Record("已关闭监听");}f.Close();}
  catch(Exception ex){MessageBox.Show(f,ex.Message);}};
  tabs.Anchor|=AnchorStyles.Bottom|AnchorStyles.Right;save.Anchor=AnchorStyles.Bottom|AnchorStyles.Right;foreach(var l in f.Controls.OfType<Label>())l.Anchor=AnchorStyles.Left|AnchorStyles.Bottom;
- f.Disposed+=(s,e)=>activity=null;if(building080)Mount080(f,"下载管理");else using(f)f.ShowDialog(this);}}
+ tabs.ResumeLayout(false);f.ResumeLayout(true);f.Disposed+=(s,e)=>activity=null;if(building080)Mount080(f,"下载管理");else using(f)f.ShowDialog(this);}}
 
 
  static List<string[]> ParseRules(string text){

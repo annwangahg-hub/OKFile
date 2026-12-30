@@ -9,8 +9,8 @@ using System.Diagnostics;
 using System.Threading.Tasks;
 using Microsoft.Win32;
 using System.Collections.Concurrent;
-[assembly:System.Reflection.AssemblyVersion("1.3.0.0")]
-[assembly:System.Reflection.AssemblyFileVersion("1.3.0.0")]
+[assembly:System.Reflection.AssemblyVersion("1.3.2.0")]
+[assembly:System.Reflection.AssemblyFileVersion("1.3.2.0")]
 [assembly:System.Reflection.AssemblyProduct("OKFile")]
 partial class OKFile{
  [DllImport("user32.dll",SetLastError=true)]static extern bool RegisterHotKey(IntPtr h,int id,uint mod,uint key);
@@ -331,6 +331,7 @@ partial class OKFile{
  }
  protected override bool ProcessCmdKey(ref Message msg,Keys key){
  if(key==(Keys.Control|Keys.Q)&&starting){Exit127();return true;}
+ if((key&Keys.Modifiers)!=0&&Local128(key))return true;
  return base.ProcessCmdKey(ref msg,key);
  }
  void IndependentTray127(){
