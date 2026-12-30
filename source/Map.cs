@@ -297,7 +297,8 @@ partial class OKFile:Form {
  bodyButton=Btn("搜正文",Body);Btn("批量改名",()=>Rename(false));Btn("撤销改名",()=>Rename(true));downloadsButton=Btn("下载管理",DownloadOptions);Btn("电脑清理",Cleanup);Btn("工具中心",()=>Hub());Btn("设置更新",Setup);
  var help=new ToolTip();help.SetToolTip(search,"空格组合关键词，- 排除。示例  ext:wav;mp3 size:>2mb -old\n搜正文时请输入一段原文，按 Ctrl+Enter。");list.KeyDown+=(sender,ev)=>{if(ev.KeyCode==Keys.Space){ev.SuppressKeyPress=true;var i=Selected();if(i!=null)Peek(i.path);}if(ev.KeyCode==Keys.F2)Rename(false);};
  search.KeyDown+=(sender,ev)=>{if(ev.KeyCode==Keys.Enter&&ev.Control){ev.SuppressKeyPress=true;Body();}};
- list.DoubleClick+=(s,e)=>Locate();view.SelectedIndexChanged+=(s,e)=>{if(hits!=null)ClearHits();ShowRows();};search.TextChanged+=(s,e)=>{if(hits!=null)ClearHits();RequestRows(null,realSession);};
+ ClickList080(list,i=>i>=0&&i<rows.Count&&Playable124(rows[i].path)?rows[i].path:null);
+ list.DoubleClick+=(s,e)=>{var x=Selected();if(x==null||!Playable124(x.path))Locate();};view.SelectedIndexChanged+=(s,e)=>{if(hits!=null)ClearHits();ShowRows();};search.TextChanged+=(s,e)=>{if(hits!=null)ClearHits();RequestRows(null,realSession);};
  status.SetBounds(200,716,975,38);status.Anchor=AnchorStyles.Bottom|AnchorStyles.Left|AnchorStyles.Right;
  status.Text="输入关键词实时筛选   ·   Ctrl+Enter 搜正文   ·   Ctrl / Shift 多选，F2 预览改名";
  LayoutD(copy,locate,star,tag,top,hint,note);top.Visible=false;Rose();HighDpi();FormClosing+=(s,e)=>{if(starting&&!exiting&&hideClose&&e.CloseReason==CloseReason.UserClosing){e.Cancel=true;Hide();return;}cancel=true;if(unpacking||transfer6){e.Cancel=true;status.Text="正在处理下载，请完成后关闭";}else halt=true;};ShowRows();Shown+=(s,e)=>{if(realSession)StartResponsive();};
@@ -592,7 +593,7 @@ partial class OKFile:Form {
  status.Text=(cancel?"已停止":"正文搜索完成")+"   ·   已处理 "+done+"   ·   命中 "+found.Count+"   ·   无法读取或超限 "+failed+"   ·   修改搜索词退出正文结果";
  }finally{busy=false;foreach(Control b in actions.Controls)b.Enabled=b!=stop;search.Enabled=view.Enabled=list.Enabled=true;}
  }
- [STAThread] static int Main(string[] args){if(args.Length==2&&args[0]=="--download-look")return Look6(args[1],true);if(args.Length==2&&args[0]=="--look")return Look6(args[1]);if(args.Length==1&&args[0]=="--pink-demo"){Application.EnableVisualStyles();new OKFile().DemoPink();return 0;}
+ [STAThread] static int Main(string[] args){if(args.Length==2&&args[0]=="--download-look")return Look6(args[1],true);if(args.Length==2&&args[0]=="--look")return Look6(args[1],true);if(args.Length==1&&args[0]=="--pink-demo"){Application.EnableVisualStyles();new OKFile().DemoPink();return 0;}
  try{if(args.Length==1&&args[0]=="--ui-test")return UITest();if(args.Length==5&&args[0]=="--apply")return ApplyLocal(args);if(args.Length==1&&args[0]=="--integration-test")return IntegrationTest();if(!(args.Length==1&&args[0]=="--test")&&!First(args))return 0;if(args.Length==1&&args[0]=="--test")Application.SetUnhandledExceptionMode(UnhandledExceptionMode.ThrowException);else Guard82();Application.EnableVisualStyles();if(args.Length==1&&args[0]=="--test"){foreach(float zoom in new float[]{1.25f,1.5f}){simulate=zoom;using(var d=new OKFile()){if(d.view.ItemHeight!=d.Px(34)||d.center.Right>d.inspect.Left+2||d.search.Right>d.center.Width)return 12;}}simulate=0;}var app=new OKFile();
  if(args.Length==1&&args[0]=="--test"){
  home=Path.Combine(AppDomain.CurrentDomain.BaseDirectory,Guid.NewGuid().ToString());db=Path.Combine(home,"catalog.bin");

@@ -73,7 +73,7 @@ partial class OKFile{
  if(step!=0){try{
  var names=Directory.GetFiles(Path.GetDirectoryName(path),"*.wav").Where(p=>p.EndsWith(".wav",StringComparison.OrdinalIgnoreCase)).OrderBy(p=>p,StringComparer.OrdinalIgnoreCase).ToList();
  int i=names.FindIndex(p=>CI.Equals(p,path));if(i<0||names.Count<2)return;
- path=names[(i+step+names.Count)%names.Count];direct=true;
+ path=names[(i+step+names.Count)%names.Count];direct=false;
  }catch(Exception ex){Error7(ex.Message);return;}}
  }while(step!=0);
  }
@@ -86,7 +86,7 @@ partial class OKFile{
  var code=new Label{ForeColor=Color.FromArgb(58,52,55),TextAlign=ContentAlignment.MiddleLeft,Text="正在读取波形…",Font=new Font("Consolas",Px(12),GraphicsUnit.Pixel)};
  var meta=new Label{TextAlign=ContentAlignment.MiddleRight,Font=new Font("Segoe UI",Px(12),GraphicsUnit.Pixel)};
  var play=new Button{FlatStyle=FlatStyle.Flat,BackColor=Color.FromArgb(226,199,210),ForeColor=Color.FromArgb(60,39,48),Text="▶",Enabled=false};play.FlatAppearance.BorderSize=0;
- var auto=new CheckBox{Text="Auto Play",ForeColor=Color.FromArgb(58,52,55),Font=meta.Font};
+ var auto=new CheckBox{Text="切换即播",ForeColor=Color.FromArgb(58,52,55),Font=meta.Font};
  var volume=new Panel{Cursor=Cursors.Hand};
  foot.Controls.AddRange(new Control[]{code,meta,play,auto,volume});d.Controls.Add(wave);d.Controls.Add(foot);
  Action layout=()=>{int w=d.ClientSize.Width,mid=w/2;code.SetBounds(Px(19),0,Px(200),Px(38));meta.SetBounds(Px(219),0,Math.Max(1,mid-Px(305)),Px(38));meta.Visible=w>=Px(850);
@@ -124,7 +124,7 @@ partial class OKFile{
  if(left>=0&&Math.Abs(left-end)*wave.peaks.duration>.08){right=Math.Max(left,end);left=Math.Min(left,end);end=left;loop.Text=String.Format("{0:F2} – {1:F2} s · 取消循环",left*wave.peaks.duration,right*wave.peaks.duration);}else left=right=0;seek(end);run();}};
  d.KeyPreview=true;d.KeyDown+=(s,e)=>{if(e.KeyCode==Keys.Up||e.KeyCode==Keys.Down){e.SuppressKeyPress=true;next(e.KeyCode==Keys.Up?-1:1);d.Close();return;}if(e.KeyCode==Keys.Space||e.KeyCode==Keys.Escape){e.SuppressKeyPress=true;d.Close();}};
  d.FormClosed+=(s,e)=>{timer.Stop();player.Close();};
- d.Shown+=async(s,e)=>{try{if(!demo){player.MediaOpened+=(ss,ee)=>{if(!d.IsDisposed){play.Enabled=true;if((direct||auto.Checked)&&!playing)run();}};player.Open(new Uri(Path.GetFullPath(path)));}var a=await Task.Run(()=>Cache7(path));if(d.IsDisposed)return;wave.peaks=a;d.Text+=String.Format(" · {0} ch · Peak {1:F1} dBFS · RMS {2:F1} dBFS",a.channels,20*Math.Log10(a.peak),20*Math.Log10(a.rms));meta.Text=(a.rate/1000.0).ToString("0.###")+" kHz  ·  "+a.bits+"bit"+(a.floating?" F":"");seek(demo?.38:player.Position.TotalSeconds/a.duration);
+ d.Shown+=async(s,e)=>{try{if(!demo){player.MediaOpened+=(ss,ee)=>{if(!d.IsDisposed){play.Enabled=true;if((direct||auto.Checked)&&!playing)run();}};player.Open(new Uri(Path.GetFullPath(path)));if(direct&&!playing)run();}var a=await Task.Run(()=>Cache7(path));if(d.IsDisposed)return;wave.peaks=a;d.Text+=String.Format(" · {0} ch · Peak {1:F1} dBFS · RMS {2:F1} dBFS",a.channels,20*Math.Log10(a.peak),20*Math.Log10(a.rms));meta.Text=(a.rate/1000.0).ToString("0.###")+" kHz  ·  "+a.bits+"bit"+(a.floating?" F":"");seek(demo?.38:player.Position.TotalSeconds/a.duration);
  if(demo){play.Text="Ⅱ";play.Enabled=true;using(var b=new Bitmap(d.Width,d.Height)){d.DrawToBitmap(b,new Rectangle(Point.Empty,b.Size));b.Save("OKFile-Wave.png");}d.Close();return;}
  
  }catch(Exception err){if(!d.IsDisposed){Error7(err.Message);code.Text="无法读取此 WAV";d.Text=err.Message;if(demo)d.Close();}}};

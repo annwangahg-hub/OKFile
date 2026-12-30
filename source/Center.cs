@@ -159,7 +159,7 @@ done(ok and 'ok' or 'failed')
  if(answer=="")continue;
  if(answer=="recording")throw new IOException("REAPER 正在录音，未导入。请在录音结束后从下载中心重试。");
  
- ImportResult90(answer,paths.Length==1?p:paths.Length+" 个素材 · 每个素材一轨",temp,pid,command.FileName);return;
+ ImportResult90(answer,paths.Length==1?p:paths.Length+" 个素材 · "+(gap<0?"每个素材一轨":"单轨顺排 · 间隔 "+gap+" ms"),temp,pid,command.FileName);return;
  }}
  throw new IOException("未收到 REAPER 确认，请先查看工程，避免重复导入。");
  }catch(Exception ex){if(!halt)MessageBox.Show(ex.Message,"REAPER 导入");}
@@ -185,29 +185,51 @@ done(ok and 'ok' or 'failed')
  return Regex.IsMatch(folder.Substring(root.Length),@"^( \([0-9]+\))?$")?folder:null;
  }catch(ArgumentException){return null;}catch(IOException){return null;}catch(NotSupportedException){return null;}
  }
- readonly List<Form> tips713=new List<Form>();
- readonly HashSet<string> batch100=new HashSet<string>(CI);
- async void Ask713(string p){
- if(!notifyZip||halt||paused6||opts6.Contains(NoAsk)||!Importable(p)||!batch100.Add(p)||batch100.Count>1)return;
- int epoch=generation;await Task.Delay(450);
- var files=batch100.ToArray();batch100.Clear();
- if(halt||IsDisposed||paused6||generation!=epoch||files.Length==0)return;
- try{Prompt100(files);}catch(Exception err){Error7(err.Message);}
+
+ readonly List<string> pending122=new List<string>();
+ readonly HashSet<string> unique122=new HashSet<string>(CI);
+ Form prompt122;
+ Action refresh122;
+ int epoch122;
+ void Ask713(string p){
+ if(!notifyZip||halt||IsDisposed||Disposing||paused6||opts6.Contains(NoAsk)||!Importable(p))return;
+ if(prompt122!=null&&epoch122!=generation)prompt122.Close();
+ if(!unique122.Add(p))return;
+ pending122.Add(p);
+ if(prompt122!=null){refresh122();return;}
+ epoch122=generation;
+ try{Prompt122();}catch(Exception err){
+ if(prompt122!=null)prompt122.Dispose();Reset122();Error7(err.Message);}
  }
- void Prompt100(string[] files){
- string p=files[0];
- if(!notifyZip||halt||opts6.Contains(NoAsk)||!Importable(p))return;
- int target715=Running715();bool open715=target715>0;
- var f=new PassiveTip{Text="下载完成 · 是否新建 REAPER 临时工程？",Icon=Icon,Font=Font,TopMost=true,ShowInTaskbar=false,StartPosition=FormStartPosition.Manual,BackColor=BackColor,ClientSize=new Size(Px(open715?535:390),Px(95))};
+ void Reset122(){
+ pending122.Clear();unique122.Clear();prompt122=null;refresh122=null;
+ }
+ static int DownloadGap122(int count){return count>1?0:-1;}
+ void Prompt122(){
+ int target=Running715();bool open=target>0;
+ var f=new PassiveTip{Text="下载完成 · 是否导入 REAPER？",Icon=Icon,Font=Font,TopMost=true,ShowInTaskbar=false,StartPosition=FormStartPosition.Manual,BackColor=BackColor,ClientSize=new Size(Px(open?550:410),Px(135))};
+ prompt122=f;
  var bar=new FlowLayoutPanel{Dock=DockStyle.Bottom,Height=Px(48)};
- f.Controls.Add(bar);f.Controls.Add(new Label{Text=(files.Length>1?"共 "+files.Length+" 个素材 · ":"")+Path.GetFileName(p),UseMnemonic=false,AutoEllipsis=true,Dock=DockStyle.Top,Padding=new Padding(7),Height=Px(41)});
- B6(bar,"是，新建临时工程",()=>{if(files.Length==1)Send080(p,true);else Send92(files,true,target715);f.Close();}).BackColor=Color.FromArgb(233,210,219);
- if(open715)B6(bar,"导入当前工程最上方",()=>{if(target715!=Running715()){MessageBox.Show("REAPER 的运行状态已改变，请从下载中心重新选择导入。");f.Close();return;}if(files.Length==1)Send713(p);else Send92(files,false,target715);f.Close();}).BackColor=Color.FromArgb(233,210,219);
- B6(bar,"预览",()=>Peek(p));B6(bar,"否",()=>f.Close());
+ var label=new Label{Dock=DockStyle.Fill,UseMnemonic=false,AutoEllipsis=true,Padding=new Padding(7)};
+ f.Controls.Add(label);f.Controls.Add(bar);
+ var t=new Timer{Interval=22000};t.Tick+=(s,e)=>f.Close();
+ refresh122=()=>{
+ label.Text=(pending122.Count==1?"最上方新轨 · 从编辑光标开始":"共 "+pending122.Count+" 个素材 · 顶部单轨顺排 · 无间隔")+"\r\n"+String.Join(" → ",pending122.Take(3).Select(x=>Path.GetFileName(x)))+(pending122.Count>3?" …":"");
+ t.Stop();t.Start();};
+ Action<bool> submit=temp=>{
+ if(prompt122!=f)return;
+ var files=pending122.ToArray();
+ bool valid=epoch122==generation&&!paused6&&!halt&&notifyZip&&!opts6.Contains(NoAsk);
+ f.Close();
+ if(!valid)return;
+ Send100(files,temp,target,DownloadGap122(files.Length));};
+ B6(bar,"新建临时工程",()=>submit(true)).BackColor=Color.FromArgb(233,210,219);
+ if(open)B6(bar,"导入当前工程最上方",()=>submit(false)).BackColor=Color.FromArgb(233,210,219);
+ B6(bar,"预览",()=>{if(pending122.Count>0)Peek(pending122[0]);});B6(bar,"否",()=>f.Close());
  var area=Screen.FromControl(this).WorkingArea;
- Action arrange=()=>{int bottom=area.Bottom-12;foreach(var tip in tips713){tip.Location=new Point(area.Right-tip.Width-12,bottom-tip.Height);bottom-=tip.Height+6;}};
- if(tips713.Count>=3)tips713.Last().Close();tips713.Insert(0,f);arrange();
- var t=new Timer{Interval=22000};t.Tick+=(s,e)=>f.Close();f.FormClosed+=(s,e)=>{t.Dispose();tips713.Remove(f);arrange();};f.Show();t.Start();
+ f.Location=new Point(area.Right-f.Width-12,area.Bottom-f.Height-12);
+ f.Disposed+=(s,e)=>{t.Dispose();if(prompt122==f)Reset122();};
+ refresh122();f.Show();
  }
  string Base713(string folder){
  using(var sha=SHA256.Create())return Local("watch-"+BitConverter.ToString(sha.ComputeHash(Encoding.UTF8.GetBytes(folder.ToUpperInvariant()))).Replace("-",""));

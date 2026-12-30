@@ -26,9 +26,9 @@ Action<string> search=q=>{box.Text=q;tick(310);Console.WriteLine(q+" "+lv.Items.
 Func<string,ListViewItem> folder=n=>lv.Items.Cast<ListViewItem>().First(x=>x.SubItems[1].Text==n);
 search("foLEY");var row=folder("Human Foley Armor Movement");var y=row.Bounds.Top+row.Bounds.Height/2;var checkX=Enumerable.Range(0,50).First(k=>lv.HitTest(k,y).Location==ListViewHitTestLocations.StateImage);var xy=new IntPtr((y<<16)|checkX);SendMessage(lv.Handle,513,new IntPtr(1),xy);SendMessage(lv.Handle,514,IntPtr.Zero,xy);tick(50);Console.WriteLine("checkbox click="+row.Checked);if(lv.CheckedItems.Count!=1)return 10;
 search("中文");folder("素材中文").Checked=true;search("foley");if(lv.CheckedItems.Count!=1)return 11;
-bool preview=false;using(var timer=new Timer{Interval=100}){timer.Tick+=(s,e)=>{foreach(Form dialog in Application.OpenForms.Cast<Form>().ToArray())if(dialog.Modal){preview=walk(dialog).OfType<Button>().Any(b=>b.Text.Contains("(1)"));dialog.DialogResult=DialogResult.Cancel;}};timer.Start();click("预览移至回收站");tick(1600);}
-Console.WriteLine("single preview "+preview);if(!preview||!Directory.Exists(Path.Combine(fixture,"Human Foley Armor Movement")))return 12;
-search("REAPER");folder("REAPER").Checked=true;if(lv.CheckedItems.Count!=0)return 13;
+bool swap=false,preview=false;using(var timer=new Timer{Interval=100}){timer.Tick+=(s,e)=>{foreach(Form dialog in Application.OpenForms.Cast<Form>().ToArray())if(dialog.Modal){if(dialog.Text.Contains("选择保留副本")){var pick=walk(dialog).OfType<ComboBox>().Single();swap=pick.Items.Count==1&&pick.Text.Contains("Mantrika");dialog.DialogResult=swap?DialogResult.OK:DialogResult.Cancel;return;}preview=walk(dialog).OfType<Button>().Any(b=>b.Text.Contains("(1)"));dialog.DialogResult=DialogResult.Cancel;}};timer.Start();click("预览移至回收站");for(int j=0;j<80&&!preview;j++)tick(100);}
+Console.WriteLine("single preview "+preview);if(!swap||!preview||!Directory.Exists(Path.Combine(fixture,"Human Foley Armor Movement")))return 12;
+walk(clean).OfType<CheckBox>().First(b=>b.Text=="显示受保护项").Checked=true;search("REAPER");folder("REAPER").Checked=true;if(lv.CheckedItems.Count!=0)return 13;
 search("NO_MATCH_123");if(lv.Items.Count!=0)return 14;
 click("×");tick(200);if(lv.Items.Count!=150)return 15;click("下一页");tick(100);if(lv.CheckedItems.Count!=2)return 16;
 click("清空");search("Mantrika");row=folder("Mantrika Easy Setup");row.Checked=true;row.Checked=false;if(lv.CheckedItems.Count!=0)return 17;
@@ -36,5 +36,6 @@ var pt=row.Bounds;typeof(ListView).GetMethod("OnMouseDoubleClick",flags).Invoke(
 Console.WriteLine("entered "+box.Text+" count "+lv.Items.Count);if(box.Text!=""||folder("demo.wav")==null)return 18;
 a.Close();return 0;
 }catch(Exception ex){Console.WriteLine(ex.GetBaseException());return 9;}}}
+
 
 

@@ -59,11 +59,11 @@ partial class OKFile {
  Process prev7;int preview080;
  static bool ClickFile080(string path){return !String.IsNullOrWhiteSpace(path)&&System.Text.RegularExpressions.Regex.IsMatch(path,@"(?i)\.(wav|mp4|m4v|mov|wmv|avi|mkv|webm|mp3|m4a|aac|flac|wma|ogg|png|bmp|jpg|jpeg|gif|tif|tiff|ico|webp)$");}
  void DownloadClick080(string p){if(ClickFile080(p))StartPeek080(p,true);}
- void Peek(string path){StartPeek080(path,false);}
+ void Peek(string path){StartPeek080(path,true);}
  async void StartPeek080(string path,bool direct){
  int seq=++preview080;
  try{
- if(direct)await System.Threading.Tasks.Task.Delay(145);
+ await Task.Yield();
  if(seq!=preview080||halt||IsDisposed)return;
  if(!File.Exists(path)){MessageBox.Show("原文件已移动或不可用。");return;}
  var old=prev7;
@@ -71,20 +71,32 @@ partial class OKFile {
  for(int i=0;i<35&&!old.HasExited;i++){
  if(seq!=preview080||halt||IsDisposed)return;
  old.Refresh();if(old.MainWindowHandle!=IntPtr.Zero)old.CloseMainWindow();
- await System.Threading.Tasks.Task.Delay(45);if(seq!=preview080)return;}
+ await Task.Run(()=>old.WaitForExit(45));if(seq!=preview080)return;}
  if(!old.HasExited){MessageBox.Show("请先关闭上一个预览。");return;}
- old.Dispose();prev7=null;
+ if(seq!=preview080)return;old.Dispose();prev7=null;
  }
  if(seq!=preview080||halt||IsDisposed)return;
  prev7=Process.Start(new ProcessStartInfo(Application.ExecutablePath,(direct?"--download-look ":"--look ")+Q(path)){UseShellExecute=false});
  }catch(Exception e){if(seq==preview080&&!halt)MessageBox.Show(e.Message);}
  }
  void ClickList080(ListView lv,Func<int,string> path){
- bool drag=false;int down=-1;
- lv.MouseDown+=(s,e)=>{drag=false;var li=lv.GetItemAt(e.X,e.Y);down=e.Button==MouseButtons.Left&&li!=null?li.Index:-1;};
- lv.ItemDrag+=(s,e)=>drag=true;
- lv.MouseUp+=(s,e)=>{var li=lv.GetItemAt(e.X,e.Y);if(drag||e.Button!=MouseButtons.Left||li==null||li.Index!=down||e.Clicks>1||Control.ModifierKeys!=Keys.None)return;DownloadClick080(path(li.Index));};
+ string down=null;
+ lv.MouseDown+=(s,e)=>{
+ down=null;
+ if(e.Button!=MouseButtons.Left||e.Clicks!=1||Control.ModifierKeys!=Keys.None)return;
+ var hit=lv.HitTest(e.Location);
+ if(hit.Item==null||hit.Location==ListViewHitTestLocations.StateImage)return;
+ down=path(hit.Item.Index);
+ };
+ lv.ItemDrag+=(s,e)=>down=null;
+ lv.MouseUp+=(s,e)=>{
+ var start=down;down=null;
+ if(start==null||e.Button!=MouseButtons.Left||Control.ModifierKeys!=Keys.None||lv.SelectedIndices.Count>1)return;
+ var li=lv.GetItemAt(e.X,e.Y);
+ if(li!=null&&CI.Equals(start,path(li.Index)))DownloadClick080(start);
+ };
  }
+ static bool Playable124(string p){return ClickFile080(p)&&!System.Text.RegularExpressions.Regex.IsMatch(p,@"(?i)\.(png|bmp|jpg|jpeg|gif|tif|tiff|ico|webp)$");}
  static int Look6(string path,bool direct=false){
  Application.EnableVisualStyles();if(!File.Exists(path)){MessageBox.Show("请选择一个可读取的本地文件。","OKFile 预览");return 1;}
  using(var app=new OKFile()){if(path.EndsWith(".wav",StringComparison.OrdinalIgnoreCase))app.WaveWindow6(path,false,direct);else if(System.Text.RegularExpressions.Regex.IsMatch(path,@"(?i)\.(mp4|m4v|mov|wmv|avi|mkv|webm|mp3|m4a|aac|flac|wma|ogg)$"))app.Video64(path);else app.PeekWindow(path);}return 0;}

@@ -189,14 +189,15 @@ local created={}")
  total=match.Count;page=Math.Max(0,Math.Min(page,(total==0?0:(total-1)/limit)));
  list.BeginUpdate();try{
  list.Items.Clear();list.Groups.Clear();list.ShowGroups=grouped.Checked;
- var groups=new Dictionary<string,ListViewGroup>(CI);
+ var display125=new List<ListViewItem>(limit);var groups=new Dictionary<string,ListViewGroup>(CI);
  foreach(var x in match.Skip(page*limit).Take(limit)){
  string prefix=x.folder?(folded.Contains(x.path)||x.archive==null&&!expanded.Contains(x.path)?"▶ ":"▼ "):x.parent!=null?"    · ":"";
  string state=x.key!=null&&done.Contains(x.key)?"已处理":x.status;
  var item=new ListViewItem(new[]{x.when.ToString("MM-dd HH:mm:ss"),x.src,prefix+(fav.Contains(x.path)?"★ ":"")+Path.GetFileName(x.path),x.kind,state,(x.version+" "+x.pair+" "+x.note).Trim(),x.path}){Tag=x.path,Name=x.folder?"folder91":"",ToolTipText=x.path};
  if(x.folder)item.BackColor=Color.FromArgb(249,232,239);
  if(grouped.Checked){ListViewGroup g;if(!groups.TryGetValue(x.group,out g)){g=new ListViewGroup(x.group);groups[x.group]=g;list.Groups.Add(g);}item.Group=g;}
- list.Items.Add(item);if(prior.Contains(x.path))item.Selected=true;}
+ if(prior.Contains(x.path))item.Selected=true;display125.Add(item);}
+ list.Items.AddRange(display125.ToArray());
  if(!grouped.Checked&&scroll>0&&scroll<list.Items.Count&&prior.Count>0)list.TopItem=list.Items[scroll];
  }finally{list.EndUpdate();}
  count.Text=total+" 项 · "+(page+1)+" / "+Math.Max(1,(total+limit-1)/limit)+" 页  ·  单击试听，双击打开目录，Ctrl / Shift 多选"+(index.errors>0?" · 部分目录不可读":"");
@@ -211,12 +212,17 @@ local created={}")
  var log=Read6("downloads6").ToArray();var origins=Read6("downloadOrigins713").ToArray();var open=new HashSet<string>(expanded,CI);
  if(force||version<0)count.Text="正在读取下载记录和企微附件…";
  bool quick=!force&&v==version&&signature!=null&&tick%36!=0;
- var data=await Task.Run(()=>quick&&index.Unchanged(roots,log,open,origins)?null:index.Scan(roots,log,origins,open,force));
+ string sig=null;Dictionary<string,Asset92> lookup125=null;
+ var data=await Task.Run(()=>{
+ if(quick&&index.Unchanged(roots,log,open,origins))return null;
+ var result=index.Scan(roots,log,origins,open,force);
+ sig=String.Join("\n",result.Select(x=>x.path+x.key+x.status+x.when.Ticks+x.note));
+ lookup125=result.ToDictionary(x=>x.path,CI);return result;});
  if(data==null)return;
  if(tab.IsDisposed||halt||!tab.Visible){signature=null;version=-1;return;}
- var sig=String.Join("\n",data.Select(x=>x.path+x.key+x.status+x.when.Ticks+x.note));
+
  if(force||version!=v||signature!=sig){
- rows=data;map=rows.ToDictionary(x=>x.path,CI);done=read("done90");signature=sig;version=v;render();}
+ rows=data;map=lookup125;done=read("done90");signature=sig;version=v;render();}
  }catch(Exception ex){if(!tab.IsDisposed)count.Text="刷新失败 · "+ex.Message;}
  finally{loading=false;if(again){again=false;load(true);}}
  };

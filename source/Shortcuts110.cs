@@ -38,7 +38,7 @@ partial class OKFile {
  if(bindings110==null||!bindings110[i].on)return "已关闭";
  if(editing110)return "编辑时暂停";
  if(active110.ContainsKey(i))return "已注册";
- if(denied110.Contains(i))return Error111(errors111[i]);
+ if(denied110.Contains(i))return Error111(errors111[i])+(i<2&&LocalSearch125(bindings110[i].key)?" · 主窗口内可用":"");
  return "等待生效范围";}
  Form monitor111;
  void Status111(){
@@ -71,6 +71,16 @@ partial class OKFile {
  if(bindings110==null)return;
  bindings110[0].on=hot;for(int i=1;i<4;i++)bindings110[i].on=opts6.Contains(flags110[i]);
  denied110.Clear();Refresh110();}
+ bool LocalSearch125(Keys key){
+ if(!Enabled||editing110||halt)return false;
+ if(bindings110==null)return hot&&!registered&&key==(Keys.Control|Keys.Alt|(Keys)searchKey7);
+ for(int i=0;i<2;i++){
+ var b=bindings110[i];
+ if(b.on&&key==b.key&&!active110.ContainsKey(i)&&denied110.Contains(i)&&errors111[i]==5&&(b.scope==0||b.scope==2||b.scope==3))return true;}
+ return false;}
+ protected override void OnHandleDestroyed(EventArgs e){
+ if(active110!=null){Clear110();registered=false;bagReady7=false;}
+ base.OnHandleDestroyed(e);}
  void Free110(int i){if(active110.Remove(i)&&IsHandleCreated)UnregisterHotKey(Handle,501+i);}
  void Clear110(){foreach(int i in active110.Keys.ToArray())Free110(i);denied110.Clear();}
  string process110="";

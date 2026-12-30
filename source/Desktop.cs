@@ -9,8 +9,8 @@ using System.Diagnostics;
 using System.Threading.Tasks;
 using Microsoft.Win32;
 using System.Collections.Concurrent;
-[assembly:System.Reflection.AssemblyVersion("1.2.1.0")]
-[assembly:System.Reflection.AssemblyFileVersion("1.2.1.0")]
+[assembly:System.Reflection.AssemblyVersion("1.2.5.0")]
+[assembly:System.Reflection.AssemblyFileVersion("1.2.5.0")]
 [assembly:System.Reflection.AssemblyProduct("OKFile")]
 partial class OKFile{
  [DllImport("user32.dll",SetLastError=true)]static extern bool RegisterHotKey(IntPtr h,int id,uint mod,uint key);
@@ -165,8 +165,9 @@ partial class OKFile{
  var b100=B6(bar100,key100=="favorites100"?"收藏夹":"历史",()=>{});
  b100.Click+=(ss,ee)=>{var menu=new ContextMenuStrip();foreach(var w in Read6(key100))menu.Items.Add(w,null,(o,a)=>q.Text=w);
  if(menu.Items.Count==0)menu.Items.Add("暂无记录").Enabled=false;menu.Closed+=(o,a)=>{if(!f.IsDisposed)f.BeginInvoke(new Action(menu.Dispose));};menu.Show(b100,0,0);};}
+ ClickList080(results,i=>{string v=results.Items[i].Tag as string;return Playable124(v)?v:null;});
  results.ItemDrag+=(o,a)=>{var data=new DataObject();data.SetData(DataFormats.FileDrop,paths100());results.DoDragDrop(data,DragDropEffects.Copy);};
- results.DoubleClick+=(s,e)=>locate();f.KeyDown+=(s,e)=>{
+ results.DoubleClick+=(s,e)=>{if(!Playable124(paths100().FirstOrDefault()))locate();};f.KeyDown+=(s,e)=>{
  if(e.KeyCode==Keys.Space&&results.Focused){try{preview100();}catch(Exception ex){foot.Text=ex.Message;}}else if(e.KeyCode==Keys.Escape)f.Close();
  else if(e.KeyCode==Keys.Enter){if(disk.Checked){if(fallback.Focused)fallback.PerformClick();else if(engine.Focused)engine.PerformClick();else if(results.Focused||q.Focused&&results.SelectedItems.Count>0&&active94==null)locate();else if(active94==null)start.PerformClick();}else if(e.Control&&!busy){Reveal();view.SelectedIndex=0;ClearHits();search.Text=q.Text;ShowRows();f.Close();}else locate();}
  else if(q.Focused&&results.Items.Count>0&&(e.KeyCode==Keys.Down||e.KeyCode==Keys.Up)){int n=results.SelectedIndices.Count==0?0:results.SelectedIndices[0];n=Math.Max(0,Math.Min(results.Items.Count-1,n+(e.KeyCode==Keys.Down?1:-1)));results.SelectedIndices.Clear();results.Items[n].Selected=true;results.EnsureVisible(n);}else return;e.SuppressKeyPress=true;};
@@ -247,7 +248,7 @@ partial class OKFile{
  if(copied.Count>0)CopyPaths(copied);if(batch.Count>0){external=batch.GroupBy(x=>x.path,StringComparer.OrdinalIgnoreCase).Select(g=>g.First()).ToList();try{Rename(false);}finally{external=null;}}}
  List<Item> external;
  void CopyPaths(IEnumerable<string> paths){try{var a=paths.Distinct(StringComparer.OrdinalIgnoreCase).ToArray();if(a.Length==0)return;Clipboard.SetText(String.Join(Environment.NewLine,a));status.Text="已复制 "+a.Length+" 条完整路径";}catch{status.Text="剪贴板忙，请重试";}}
- void ContextActions(){KeyDown+=(s,e)=>{if(bindings110==null&&hot&&e.Control&&e.Alt&&e.KeyCode==(Keys)searchKey7&&!registered){Quick();e.SuppressKeyPress=true;}};
+ void ContextActions(){KeyDown+=(s,e)=>{if(LocalSearch125(e.KeyData)){Quick();e.SuppressKeyPress=true;}};
  var menu=new ContextMenuStrip();menu.Items.Add("加入暂存篮",null,(s,e)=>{foreach(int i in list.SelectedIndices)basket.Add(rows[i].path);Hub(4);});menu.Items.Add("复制完整路径",null,(s,e)=>CopyPaths(list.SelectedIndices.Cast<int>().Select(n=>rows[n].path)));menu.Items.Add("定位原文件",null,(s,e)=>Locate());menu.Items.Add("批量改名预览",null,(s,e)=>Rename(false));menu.Items.Add("加入临时区（原位置不变）",null,(s,e)=>{try{TempAdd90(list.SelectedIndices.Cast<int>().Select(n=>rows[n].path));Panel90(1);}catch(Exception ex){MessageBox.Show(ex.Message);}});
  menu.Items.Add("收藏所在目录",null,(s,e)=>{try{if(list.SelectedIndices.Count==1){Pin6(Path.GetDirectoryName(rows[list.SelectedIndices[0]].path),"MistyRose");Panel90(8);}else MessageBox.Show("请选择一个文件");}catch(Exception ex){MessageBox.Show(ex.Message);}});list.ContextMenuStrip=menu;
  list.KeyDown+=(s,e)=>{if(e.Control&&e.KeyCode==Keys.C){e.SuppressKeyPress=true;CopyPaths(list.SelectedIndices.Cast<int>().Select(n=>rows[n].path));}};
@@ -402,7 +403,7 @@ partial class OKFile{
  wait();if(app.all.Count!=1)return 31;
  var newer=Path.Combine(src,"new.wav");File.Move(old,newer);wait();if(app.all.Count!=1||app.all[0].path!=newer)return 32;
  File.Delete(newer);wait();if(app.all.Count!=0)return 33;
- app.StopWatching();app.Desktop();app.Close();if(app.Visible||app.IsDisposed||!app.tray.Visible)return 35;app.Quick();if(app.quick==null||!app.quick.Visible)return 36;app.quick.Close();app.Reveal();if(!app.Visible)return 37;Console.WriteLine("tray search ok, hotkey "+app.registered);app.exiting=true;app.Close();Console.WriteLine("index ok");
+ app.StopWatching();app.Desktop();app.Keys7();Console.WriteLine("search registration "+app.State111(0));app.Close();if(app.Visible||app.IsDisposed||!app.tray.Visible)return 35;app.Quick();if(app.quick==null||!app.quick.Visible)return 36;app.quick.Close();app.Reveal();if(!app.Visible)return 37;Console.WriteLine("tray search ok, hotkey "+app.registered);app.exiting=true;app.Close();Console.WriteLine("index ok");
  var archive=Path.Combine(folder,"test.zip");Pack(install,archive);var stage=Path.Combine(folder,"stage");var v=Stage(archive,stage);
  var target=Path.Combine(folder,"target");Directory.CreateDirectory(target);foreach(var n in core)File.WriteAllText(Path.Combine(target,n),"old");
  Swap(target,stage);if(!File.Exists(Path.Combine(target,"OKFile.previous.zip"))||HashFile(Path.Combine(target,"OKFile.exe"))!=HashFile(Application.ExecutablePath))return 34;
