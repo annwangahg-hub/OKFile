@@ -37,7 +37,7 @@ box("显示受保护项").Checked=true;
 row("system.sys").Checked=true;check(!row("system.sys").Checked,"hard lock");
 box("显示受保护项").Checked=false;
 click("全选");check(!row("A.wav").Checked,"default");click("清空");
-row("A.wav").Selected=true;lv.ContextMenuStrip.Items.Cast<ToolStripItem>().First(x=>x.Text.StartsWith("解除普通")).PerformClick();
+lv.SelectedItems.Clear();row("A.wav").Selected=true;lv.ContextMenuStrip.Show(lv,50,45);tick(100);var action133=lv.ContextMenuStrip.Items.Cast<ToolStripItem>().Single(x=>x.Available&&x.Text.StartsWith("勾选选中行"));lv.ContextMenuStrip.Close();action133.PerformClick();
 check(row("A.wav").Checked,"unlock");click("清空");
 box("普通文件管理模式").Checked=true;check(row("inside.txt")==null,"scope");
 box("全选包含谨慎项").Checked=true;click("全选");
@@ -48,6 +48,7 @@ var tm=new Timer{Interval=80};bool preview=false;
 tm.Tick+=(o,e)=>{foreach(Form win in Application.OpenForms.Cast<Form>().ToArray())if(win.Modal&&win.Text.Contains("电脑清理")){preview=true;win.DialogResult=DialogResult.Cancel;}};
 tm.Start();click("预览移至回收站");tm.Stop();check(preview&&File.Exists(wav),"cancel");Console.WriteLine("PASS levels and review");
 a.Dispose();return 0;}catch(Exception e){Console.WriteLine(e);return 9;}}}
+
 
 
 
