@@ -28,7 +28,7 @@ partial class OKFile {
  bool fn=c>=112&&c<=135&&c!=123;
  if(i==2&&k==Keys.Space)return true;
  if(!fn&&((k&(Keys.Control|Keys.Alt))==0||!(c>=65&&c<=90||c>=48&&c<=57||c==32)))return false;
- return k!=(Keys.Alt|Keys.F4)&&k!=(Keys.Control|Keys.Alt|Keys.Delete)&&k!=(Keys.Control|Keys.Escape);}
+ return k!=(Keys.Control|Keys.Q)&&k!=(Keys.Alt|Keys.F4)&&k!=(Keys.Control|Keys.Alt|Keys.Delete)&&k!=(Keys.Control|Keys.Escape);}
  Binding110[] bindings110;
  readonly Dictionary<int,Keys> active110=new Dictionary<int,Keys>();
  readonly int[] errors111=new int[names110.Length];
@@ -37,8 +37,9 @@ partial class OKFile {
  string State111(int i){
  if(bindings110==null||!bindings110[i].on)return "已关闭";
  if(editing110)return "编辑时暂停";
+ if(bindings110[i].scope==2&&!File110(i))return "主窗口内可用";
  if(active110.ContainsKey(i))return "已注册";
- if(denied110.Contains(i))return Error111(errors111[i])+(i<2&&LocalSearch125(bindings110[i].key)?" · 主窗口内可用":"");
+ if(denied110.Contains(i))return Error111(errors111[i])+(CanLocal128(i)?" · 主窗口内可用":"");
  return "等待生效范围";}
  Form monitor111;
  void Status111(){
@@ -71,13 +72,22 @@ partial class OKFile {
  if(bindings110==null)return;
  bindings110[0].on=hot;for(int i=1;i<4;i++)bindings110[i].on=opts6.Contains(flags110[i]);
  denied110.Clear();Refresh110();}
- bool LocalSearch125(Keys key){
- if(!Enabled||editing110||halt)return false;
- if(bindings110==null)return hot&&!registered&&key==(Keys.Control|Keys.Alt|(Keys)searchKey7);
- for(int i=0;i<2;i++){
+ bool CanLocal128(int i){
  var b=bindings110[i];
- if(b.on&&key==b.key&&!active110.ContainsKey(i)&&denied110.Contains(i)&&errors111[i]==5&&(b.scope==0||b.scope==2||b.scope==3))return true;}
- return false;}
+ if(!b.on||File110(i)||active110.ContainsKey(i)||!Valid110(b.key,i))return false;
+ if(b.scope==2)return true;
+ return (b.scope==0||b.scope==3)&&denied110.Contains(i)&&errors111[i]==5;
+ }
+ bool Local128(Keys key){
+ if(!Enabled||editing110||halt||pendingExit127)return false;
+ if(bindings110==null){if(!hot||registered||key!=(Keys.Control|Keys.Alt|(Keys)searchKey7))return false;Quick();return true;}
+ for(int i=0;i<bindings110.Length;i++){
+ if(bindings110[i].key!=key||!CanLocal128(i))continue;
+ if(i<2)Quick();else if(i==3)NavigateHub080(4);
+ else {Button target;if(!nav080.TryGetValue(i==10?"下载管理":"电脑清理",out target)||!target.Enabled)return false;target.PerformClick();}
+ return true;
+ }return false;
+ }
  protected override void OnHandleDestroyed(EventArgs e){
  if(active110!=null){Clear110();registered=false;bagReady7=false;}
  base.OnHandleDestroyed(e);}
@@ -98,7 +108,7 @@ partial class OKFile {
  var view=Focus110();target6=view;
  long now=DateTime.UtcNow.Ticks;if(now>=retry110){denied110.Clear();retry110=now+TimeSpan.TicksPerSecond*5;}
  for(int i=0;i<bindings110.Length;i++){
- var b=bindings110[i];if(!b.on||!Match110(b,view)){denied110.Remove(i);Free110(i);continue;}
+ var b=bindings110[i];if(!b.on||b.scope==2||!Valid110(b.key,i)||!Match110(b,view)){denied110.Remove(i);Free110(i);continue;}
  if(active110.ContainsKey(i)||denied110.Contains(i))continue;
  if(RegisterHotKey(Handle,501+i,Mods110(b.key),(uint)(b.key&Keys.KeyCode)))active110[i]=b.key;
  else{errors111[i]=System.Runtime.InteropServices.Marshal.GetLastWin32Error();if(denied110.Add(i)&&!warned110.Contains(i)){warned110.Add(i);status.Text=names110[i]+" · "+Label110(b.key)+" · "+Error111(errors111[i]);}}}
@@ -141,11 +151,13 @@ partial class OKFile {
  if(seen.TryGetValue(a[i].key,out other))return names110[other]+" 与 "+names110[i]+" 重复 · "+Label110(a[i].key);
  seen.Add(a[i].key,i);}
  return "";}
- string Probe110(Binding110[] a){
+ bool limited128;
+ string Probe110(Binding110[] a,bool saving=false){
+ limited128=false;
  string issue=Check110(a);if(issue!="")return issue;
  for(int i=0;i<a.Length;i++)if(a[i].on){
- var k=a[i].key;
- if(!RegisterHotKey(Handle,620,Mods110(k),(uint)(k&Keys.KeyCode))){int err=System.Runtime.InteropServices.Marshal.GetLastWin32Error();return names110[i]+" · "+Label110(k)+" · "+Error111(err);}
+ if(a[i].scope==2)continue;var k=a[i].key;
+ if(!RegisterHotKey(Handle,620,Mods110(k),(uint)(k&Keys.KeyCode))){int err=System.Runtime.InteropServices.Marshal.GetLastWin32Error();if(saving&&err==5){limited128=true;continue;}return names110[i]+" · "+Label110(k)+" · "+Error111(err);}
  UnregisterHotKey(Handle,620);}
  return "";}
  void Save110(Binding110[] a){
@@ -160,7 +172,7 @@ partial class OKFile {
  if(File.Exists(path))File.Replace(tmp,path,null);else File.Move(tmp,path);}
  catch{if(old!=null)File.WriteAllBytes(Local("prefs6"),old);else File.Delete(Local("prefs6"));if(prev!=null)File.WriteAllBytes(pref,prev);else File.Delete(pref);throw;}
  bindings110=a;hot=a[0].on;opts6=flags;warned110.Clear();
- if(switch63!=null)switch63.Checked=a[2].on;
+ look127=a[2].on;if(switch63!=null)switch63.Checked=a[2].on;
  Form page;if(panes080.TryGetValue("设置",out page)&&!page.IsDisposed){
  foreach(var c in page.Controls.OfType<CheckBox>()){
  if(c.Name=="search110"){c.Checked=hot;c.Text="快速搜索    "+Label110(a[0].key);}
@@ -198,7 +210,7 @@ partial class OKFile {
  var a=bindings110.Select(b=>b.Copy()).ToArray();
  var buttons=new List<Capture110>();var checks=new List<CheckBox>();var boxes=new List<ComboBox>();
  var reports=new List<Label>();
- Action check=()=>{for(int j=0;j<reports.Count;j++){reports[j].Text=a[j].on?"待自检":"已关闭";reports[j].ForeColor=Color.DimGray;}msg.Text=Check110(a);if(msg.Text=="")msg.Text="保存时检查系统占用。支持 Ctrl / Alt 组合或功能键，F12 保留。";};
+ Action check=()=>{for(int j=0;j<reports.Count;j++){reports[j].Text=a[j].on?"待自检":"已关闭";reports[j].ForeColor=Color.DimGray;}msg.Text=Check110(a);if(msg.Text=="")msg.Text="保存时检查系统占用。支持 Ctrl / Alt 组合或功能键，Ctrl+Q 和 F12 保留。";};
  for(int n=0;n<a.Length;n++){
  int i=n;
  var cb=new CheckBox{Text=names110[i],Checked=a[i].on,Dock=DockStyle.Fill,AutoSize=true};
@@ -228,7 +240,7 @@ partial class OKFile {
  liveTimer.Tick+=(o,e)=>liveRows();f.Disposed+=(o,e)=>liveTimer.Dispose();
  f.VisibleChanged+=(o,e)=>{if(!inline||f.IsDisposed)return;liveTimer.Enabled=f.Visible;if(f.Visible)liveRows();};
  Action original=check;check=()=>{tested=false;original();};
- Func<Binding110[],string> probe=items=>{if(inline)pause();try{return Probe110(items);}finally{if(inline)resume();}};
+ Func<Binding110[],bool,string> probe=(items,saving)=>{if(inline)pause();try{return Probe110(items,saving);}finally{if(inline)resume();}};
  check();
  B6(footer,"恢复默认",()=>{searchKeys.Clear();a=Default110();for(int i=0;i<a.Length;i++){checks[i].Checked=a[i].on;buttons[i].Text=Label110(a[i].key);boxes[i].SelectedIndex=a[i].scope;}check();msg.Text="已载入默认值，保存后生效";});
  B6(footer,"一键自检",()=>{
@@ -239,15 +251,17 @@ partial class OKFile {
  int dup=Array.FindIndex(a,x=>x!=b&&x.on&&x.key==b.key);
  if(dup>=0)row.Text="重复 · "+names110[dup];
  else if(b.scope==4&&!App110(b.app))row.Text="检查程序名";
+ else if(!Valid110(b.key,i))row.Text="按键无效或已保留";
+ else if(b.scope==2){row.Text="主窗口内可用";row.ForeColor=Color.SeaGreen;good++;continue;}
  else if(!RegisterHotKey(Handle,620,Mods110(b.key),(uint)(b.key&Keys.KeyCode)))row.Text=Error111(System.Runtime.InteropServices.Marshal.GetLastWin32Error());
  else{UnregisterHotKey(Handle,620);row.Text="可注册";row.ForeColor=Color.SeaGreen;good++;continue;}
  row.ForeColor=Color.Firebrick;bad++;}
  msg.Text="自检完成 · 可注册 "+good+" 项，异常 "+bad+" 项。请在「实时状态」查看当前绑定。";}finally{if(inline)resume();}});
- B6(footer,"检测冲突",()=>{var issue=probe(a);msg.Text=issue==""?"已启用的按键当前均可注册":issue;});
+ B6(footer,"检测冲突",()=>{var issue=probe(a,false);msg.Text=issue==""?"已启用的按键当前均可注册":issue;});
  if(inline)B6(footer,"实时状态",()=>{tested=false;liveRows();Status111();});
  B6(footer,"取消",()=>f.Close());
- B6(footer,"保存并应用",()=>{var issue=probe(a);if(issue!=""){msg.Text=issue;return;}if(inline)pause();try{Save110(a.Select(x=>x.Copy()).ToArray());}finally{if(inline)resume();}
- if(!inline)f.Close();else{tested=false;liveRows();msg.Text="已保存并应用";}}).BackColor=Color.FromArgb(235,204,217);
+ B6(footer,"保存并应用",()=>{var issue=probe(a,true);if(issue!=""){msg.Text=issue;return;}if(inline)pause();try{Save110(a.Select(x=>x.Copy()).ToArray());}finally{if(inline)resume();}
+ var note128=limited128?"已保存 · 系统拒绝部分全局按键，请查看实时状态":"已保存并应用";status.Text=note128;if(!inline)f.Close();else{tested=false;liveRows();msg.Text=note128;}}).BackColor=Color.FromArgb(235,204,217);
  if(inline){Mount080(f,"快捷键");return;}
  if(!realSession)f.Opacity=0;f.ShowDialog(this);
  }finally{if(!inline||!panes080.ContainsKey("快捷键")){f.Dispose();resume();}}}

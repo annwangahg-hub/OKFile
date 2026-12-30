@@ -218,7 +218,7 @@ local created={}")
  var result=index.Scan(roots,log,origins,open,force);
  sig=String.Join("\n",result.Select(x=>x.path+x.key+x.status+x.when.Ticks+x.note));
  lookup125=result.ToDictionary(x=>x.path,CI);return result;});
- if(data==null)return;
+ if(data==null)return;await WaitMove126();
  if(tab.IsDisposed||halt||!tab.Visible){signature=null;version=-1;return;}
 
  if(force||version!=v||signature!=sig){

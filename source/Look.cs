@@ -47,7 +47,7 @@ partial class OKFile {
  bool fetch6,warn63;IntPtr target6;ToolStripMenuItem switch63;
  void SetLook63(bool on){
  if(on)opts6.Add(lookKey63);else opts6.Remove(lookKey63);Sync110();
- switch63.Checked=on;warn63=false;
+ look127=on;switch63.Checked=on;warn63=false;
  try{Write6("prefs6",opts6);}catch(Exception ex){MessageBox.Show(ex.Message);}
  if(page6!=null&&!page6.IsDisposed)foreach(var box in page6.Parent.Controls.OfType<CheckBox>())if(box.Text==lookKey63&&box.Checked!=on)box.Checked=on;}
  void Listen6(){

@@ -1,4 +1,4 @@
-﻿using System;using System.Reflection;using System.IO;using System.Windows.Forms;using System.Linq;using System.Collections.Generic;using System.Diagnostics;using System.Drawing;
+using System;using System.Reflection;using System.IO;using System.Windows.Forms;using System.Linq;using System.Collections.Generic;using System.Diagnostics;using System.Drawing;
 class Smoke{
 [System.Runtime.InteropServices.DllImport("user32.dll")]static extern IntPtr SendMessage(IntPtr hwnd,int msg,IntPtr wp,IntPtr lp);
 static void inventory(Form a,string page){
@@ -24,8 +24,8 @@ var lv=walk(clean).OfType<ListView>().First();var box=(TextBox)walk(clean).First
 walk(clean).OfType<NumericUpDown>().First().Value=2;
 click("扫描分析");tick(300);
 var old=walk(clean).OfType<Button>().First(b=>b.Text.StartsWith("旧版本"));
-for(int i=0;i<120&&!old.Enabled;i++)tick(100);
-if(!old.Enabled)throw new Exception("scan timeout");
+for(int i=0;i<120&&!lv.Enabled;i++)tick(100);
+if(!lv.Enabled||!old.Enabled)throw new Exception("scan timeout");
 click("旧版本");tick(250);
 walk(clean).OfType<CheckBox>().Single(b=>b.Text=="只看文件夹").Checked=true;tick(120);foreach(ListViewItem row in lv.Items)Console.WriteLine(row.SubItems[1].Text+" "+row.SubItems[3].Text);
 if(lv.Items.Count!=4)return 42;
@@ -33,6 +33,7 @@ click("全选");tick(200);
 if(lv.CheckedItems.Count!=1||lv.CheckedItems[0].SubItems[1].Text!="OKFile-0.5.5-win64")return 43;
 click("反选");tick(150);if(lv.CheckedItems.Count!=0)return 44;
 Console.WriteLine("PASS select and invert");a.Close();return 0;}catch(Exception e){Console.WriteLine(e);return 9;}}}
+
 
 
 

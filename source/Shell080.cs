@@ -109,7 +109,8 @@ partial class OKFile{
  bar080=new Panel{BackColor=actions.Parent.BackColor,Dock=DockStyle.Fill};
  actions.Parent.Controls.Add(bar080);bar080.BringToFront();actions.Hide();logo61.Hide();
  var icon=new Label{Text="       OKFile",ImageAlign=ContentAlignment.MiddleLeft,Image=new Icon(Icon,Px(25),Px(25)).ToBitmap(),Font=new Font(Font.FontFamily,13,FontStyle.Bold),TextAlign=ContentAlignment.MiddleLeft};
- Put(bar080,icon,Px(17),0,Px(150),Px(54));
+ Put(bar080,icon,Px(17),0,Px(118),Px(54));
+ var quit127=new Button{Text="退出",FlatStyle=FlatStyle.Flat,BackColor=bar080.BackColor,AccessibleDescription="退出 OKFile (Ctrl+Q)"};quit127.FlatAppearance.BorderSize=0;quit127.Click+=(s,e)=>Exit127();Put(bar080,quit127,Px(136),Px(9),Px(54),Px(36));
  page080=new Label{TextAlign=ContentAlignment.MiddleLeft,Font=new Font(Font.FontFamily,11,FontStyle.Bold)};Put(bar080,page080,Px(193),0,Px(110),Px(54));
  links080=new FlowLayoutPanel{WrapContents=false,AutoScroll=false};Put(bar080,links080,Px(305),Px(6),bar080.Width-Px(309),Px(47));links080.Anchor|=AnchorStyles.Right;
  int n=0;

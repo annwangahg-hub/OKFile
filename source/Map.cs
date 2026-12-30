@@ -45,7 +45,7 @@ partial class OKFile:Form {
  foreach(var b in buttons61){b.Padding=Padding.Empty;b.AutoSize=false;b.Margin=Padding.Empty;b.TextAlign=ContentAlignment.MiddleCenter;b.UseMnemonic=false;}
  more61=new Button{Text="更多 ▾",FlatStyle=FlatStyle.Flat,BackColor=actions.BackColor};more61.FlatAppearance.BorderSize=0;actions.Controls.Add(more61);
  more61.Click+=(s,e)=>{var m=new ContextMenuStrip();foreach(var b in buttons61.Where(z=>!z.Visible)){var item=m.Items.Add(b.Text,null,(ss,ee)=>{var act=b.Tag as Action;if(b.Enabled&&act!=null)act();});item.Enabled=b.Enabled;}DisposeMenu081(m);m.Show(more61,0,more61.Height);};
- actions.Parent.SizeChanged+=(s,e)=>Arrange61();Shown+=(s,e)=>Arrange61();Arrange61();
+ actions.Parent.SizeChanged+=(s,e)=>{if(!moving82)Arrange61();};Shown+=(s,e)=>Arrange61();Arrange61();
  }
  Button stop; volatile bool cancel; int skipped;
  static string fmt(long v){double n=v;int i=0;while(n>=1024 && i<5){n/=1024;i++;}return n.ToString("0.##")+" "+"B KB MB GB TB PB".Split()[i];}
@@ -162,7 +162,7 @@ partial class OKFile:Form {
  listen=Btn("试听 WAV",()=>{try{if(player!=null){StopSound();return;}var x=Selected();if(x!=null){player=new System.Media.SoundPlayer(x.path);player.Play();listen.Text="停止试听";}}catch{StopSound();status.Text="无法播放该 WAV 编码";}});
  Put(inspect,listen,15,532,245,38);
  Put(this,status,192,ClientSize.Height-36,ClientSize.Width-208,32);status.Anchor=AnchorStyles.Left|AnchorStyles.Right|AnchorStyles.Bottom;
- Resize+=(s,e)=>ResizeD();ResizeD();KeyPreview=true;
+ Resize+=(s,e)=>{if(!moving82)ResizeD();};ResizeD();KeyPreview=true;
  KeyDown+=(s,e)=>{if(e.Control&&!e.Alt&&e.KeyCode==Keys.F){if(active080=="电脑清理"&&stage080!=null){var box82=stage080.Controls.Find("cleanupSearch",true).OfType<TextBox>().FirstOrDefault(b=>b.Visible);if(box82!=null){box82.Focus();box82.SelectAll();e.SuppressKeyPress=true;return;}}if(stage080!=null)Route080("文件搜索");search.Focus();search.SelectAll();e.SuppressKeyPress=true;}if(e.KeyCode==Keys.F4){expanded=!expanded;ResizeD();Details(Selected());}};
  FormClosing+=(s,e)=>{Cancel121();StopSound();};Disposed+=(s,e)=>Cancel121();Details(null);
  }
@@ -301,7 +301,7 @@ partial class OKFile:Form {
  list.DoubleClick+=(s,e)=>{var x=Selected();if(x==null||!Playable124(x.path))Locate();};view.SelectedIndexChanged+=(s,e)=>{if(hits!=null)ClearHits();ShowRows();};search.TextChanged+=(s,e)=>{if(hits!=null)ClearHits();RequestRows(null,realSession);};
  status.SetBounds(200,716,975,38);status.Anchor=AnchorStyles.Bottom|AnchorStyles.Left|AnchorStyles.Right;
  status.Text="输入关键词实时筛选   ·   Ctrl+Enter 搜正文   ·   Ctrl / Shift 多选，F2 预览改名";
- LayoutD(copy,locate,star,tag,top,hint,note);top.Visible=false;Rose();HighDpi();FormClosing+=(s,e)=>{if(starting&&!exiting&&hideClose&&e.CloseReason==CloseReason.UserClosing){e.Cancel=true;Hide();return;}cancel=true;if(unpacking||transfer6){e.Cancel=true;status.Text="正在处理下载，请完成后关闭";}else halt=true;};ShowRows();Shown+=(s,e)=>{if(realSession)StartResponsive();};
+ LayoutD(copy,locate,star,tag,top,hint,note);top.Visible=false;Rose();HighDpi();FormClosing+=(s,e)=>{if(starting&&!exiting&&hideClose&&e.CloseReason==CloseReason.UserClosing){e.Cancel=true;Hide();return;}cancel=true;if(unpacking||transfer6||stopClean127!=null){if(stopClean127!=null)stopClean127();e.Cancel=true;status.Text="正在处理下载，请完成后关闭";}else halt=true;};ShowRows();Shown+=(s,e)=>{if(realSession)StartResponsive();};
  }
  long[] amounts=new long[9];Color[] palette={Color.SlateBlue,Color.FromArgb(0,103,192),Color.CadetBlue,Color.CornflowerBlue,Color.SteelBlue,Color.SlateGray,Color.RosyBrown,Color.Gray};
  Item Selected(){return list.SelectedIndices.Count==0||list.SelectedIndices[0]>=rows.Count?null:rows[list.SelectedIndices[0]];}

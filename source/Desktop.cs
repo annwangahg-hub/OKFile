@@ -9,8 +9,8 @@ using System.Diagnostics;
 using System.Threading.Tasks;
 using Microsoft.Win32;
 using System.Collections.Concurrent;
-[assembly:System.Reflection.AssemblyVersion("1.2.5.0")]
-[assembly:System.Reflection.AssemblyFileVersion("1.2.5.0")]
+[assembly:System.Reflection.AssemblyVersion("1.2.8.0")]
+[assembly:System.Reflection.AssemblyFileVersion("1.2.8.0")]
 [assembly:System.Reflection.AssemblyProduct("OKFile")]
 partial class OKFile{
  [DllImport("user32.dll",SetLastError=true)]static extern bool RegisterHotKey(IntPtr h,int id,uint mod,uint key);
@@ -229,7 +229,7 @@ partial class OKFile{
  polling95=true;
  try{
  var files=realSession?await Task.Run(()=>Pending95()):Pending95();
- if(files==null||halt||IsDisposed||busy||!Enabled||refreshing)return;
+ if(moving82||files==null||halt||IsDisposed||busy||!Enabled||refreshing)return;
  Dispatch95(files);
  }catch(Exception ex){if(!IsDisposed)status.Text=ex.Message;}finally{polling95=false;}
  }
@@ -248,7 +248,7 @@ partial class OKFile{
  if(copied.Count>0)CopyPaths(copied);if(batch.Count>0){external=batch.GroupBy(x=>x.path,StringComparer.OrdinalIgnoreCase).Select(g=>g.First()).ToList();try{Rename(false);}finally{external=null;}}}
  List<Item> external;
  void CopyPaths(IEnumerable<string> paths){try{var a=paths.Distinct(StringComparer.OrdinalIgnoreCase).ToArray();if(a.Length==0)return;Clipboard.SetText(String.Join(Environment.NewLine,a));status.Text="已复制 "+a.Length+" 条完整路径";}catch{status.Text="剪贴板忙，请重试";}}
- void ContextActions(){KeyDown+=(s,e)=>{if(LocalSearch125(e.KeyData)){Quick();e.SuppressKeyPress=true;}};
+ void ContextActions(){KeyDown+=(s,e)=>{if(!e.Handled&&Local128(e.KeyData))e.SuppressKeyPress=true;};
  var menu=new ContextMenuStrip();menu.Items.Add("加入暂存篮",null,(s,e)=>{foreach(int i in list.SelectedIndices)basket.Add(rows[i].path);Hub(4);});menu.Items.Add("复制完整路径",null,(s,e)=>CopyPaths(list.SelectedIndices.Cast<int>().Select(n=>rows[n].path)));menu.Items.Add("定位原文件",null,(s,e)=>Locate());menu.Items.Add("批量改名预览",null,(s,e)=>Rename(false));menu.Items.Add("加入临时区（原位置不变）",null,(s,e)=>{try{TempAdd90(list.SelectedIndices.Cast<int>().Select(n=>rows[n].path));Panel90(1);}catch(Exception ex){MessageBox.Show(ex.Message);}});
  menu.Items.Add("收藏所在目录",null,(s,e)=>{try{if(list.SelectedIndices.Count==1){Pin6(Path.GetDirectoryName(rows[list.SelectedIndices[0]].path),"MistyRose");Panel90(8);}else MessageBox.Show("请选择一个文件");}catch(Exception ex){MessageBox.Show(ex.Message);}});list.ContextMenuStrip=menu;
  list.KeyDown+=(s,e)=>{if(e.Control&&e.KeyCode==Keys.C){e.SuppressKeyPress=true;CopyPaths(list.SelectedIndices.Cast<int>().Select(n=>rows[n].path));}};
@@ -311,14 +311,71 @@ partial class OKFile{
  d.ClientSizeChanged+=(s,e)=>fit();d.FontChanged+=(s,e)=>fit();fit();
  if(building080)Mount080(d,"设置");else using(d)d.ShowDialog(this);}}
  string hotStatus="";void Hot(){Sync110();}
+ bool pendingExit127;
+ Action stopClean127;
+ volatile bool endTray127,look127;
+ volatile ContextMenuStrip trayMenu127;
+ async void Exit127(){
+ if(pendingExit127||IsDisposed||Disposing)return;
+ pendingExit127=true;
+ try{
+ while(!IsDisposed&&!Disposing){
+ if(stopClean127!=null)stopClean127();
+ if(busy)cancel=true;
+ if(Enabled&&!busy&&!transfer6&&!unpacking&&!refreshing&&!saving95&&stopClean127==null){
+ exiting=true;Close();if(!IsDisposed)exiting=false;return;}
+ Text=Enabled?"OKFile · 正在等待当前任务安全结束后退出":"OKFile · 请先关闭对话框，随后自动退出";
+ await Task.Delay(150);
+ }
+ }finally{pendingExit127=false;}
+ }
+ protected override bool ProcessCmdKey(ref Message msg,Keys key){
+ if(key==(Keys.Control|Keys.Q)&&starting){Exit127();return true;}
+ return base.ProcessCmdKey(ref msg,key);
+ }
+ void IndependentTray127(){
+ var items=tray.ContextMenuStrip.Items.Cast<ToolStripItem>().ToArray();
+ var labels=items.Select(i=>i.Text).ToArray();
+ int lookIndex=Array.IndexOf(items,switch63);
+ look127=switch63!=null&&switch63.Checked;
+ FormClosed+=(s,e)=>endTray127=true;Disposed+=(s,e)=>endTray127=true;
+ Action<Action> post=action=>{try{if(!endTray127)BeginInvoke(new Action(()=>{if(!endTray127&&!IsDisposed)action();}));}catch(InvalidOperationException){}};
+ var thread=new System.Threading.Thread(()=>{
+ try{
+ using(var menu=new ContextMenuStrip())
+ using(var icon=Icon.ExtractAssociatedIcon(Application.ExecutablePath))
+ using(var notify=new NotifyIcon{Icon=icon,Text="OKFile "+AppVersion,ContextMenuStrip=menu})
+ using(var poll=new Timer{Interval=150}){
+ for(int i=0;i<items.Length;i++){
+ int j=i;var choice=new ToolStripMenuItem(labels[i]);
+ choice.Click+=(s,e)=>{
+ if(labels[j]=="退出"){
+ choice.Text="正在等待安全退出…";choice.Enabled=false;
+ notify.Text="OKFile · 已请求退出，等待任务结束";
+ post(Exit127);return;}
+ post(()=>{if(!items[j].IsDisposed)items[j].PerformClick();});
+ };menu.Items.Add(choice);}
+ menu.Opening+=(s,e)=>{if(lookIndex>=0)((ToolStripMenuItem)menu.Items[lookIndex]).Checked=look127;};
+ notify.DoubleClick+=(s,e)=>post(Reveal);
+ poll.Tick+=(s,e)=>{if(endTray127){poll.Stop();notify.Visible=false;Application.ExitThread();}};
+ if(endTray127)return;
+ notify.Visible=true;poll.Start();var handle127=menu.Handle;trayMenu127=menu;
+ post(()=>tray.Visible=false);
+ Application.Run();
+ }
+ }catch(Exception ex){Log82("tray127",ex);post(()=>tray.Visible=true);}
+ finally{trayMenu127=null;}
+ });
+ thread.IsBackground=true;thread.SetApartmentState(System.Threading.ApartmentState.STA);thread.Start();
+ }
  void Desktop(){
  starting=true;LoadCleanup();ContextActions();
  if(File.Exists(pref)){var v=File.ReadAllLines(pref);if(v.Length==3){hideClose=v[0]=="True";hot=v[1]=="True";live=v[2]=="True";}}
  tray=new NotifyIcon{Icon=Icon.ExtractAssociatedIcon(Application.ExecutablePath),Text="OKFile "+AppVersion+"",Visible=true,ContextMenuStrip=new ContextMenuStrip()};
  tray.DoubleClick+=(s,e)=>Reveal();tray.ContextMenuStrip.Items.Add("打开 OKFile",null,(s,e)=>Reveal());tray.ContextMenuStrip.Items.Add("快速搜索",null,(s,e)=>Quick());tray.ContextMenuStrip.Items.Add("设置与更新",null,(s,e)=>{if(Enabled&&!busy){Reveal();Setup();}});
- tray.ContextMenuStrip.Items.Add("退出",null,(s,e)=>{if(!Enabled||busy||transfer6||unpacking||refreshing){MessageBox.Show("请先关闭弹窗，等待或停止当前任务");return;}exiting=true;Close();});
+ tray.ContextMenuStrip.Items.Add("退出",null,(s,e)=>{Exit127();});
  FormClosed+=(s,e)=>{tick.Stop();StopWatching();Clear110();tray.Visible=false;tray.Dispose();if(quick!=null)quick.Close();};
- if(realSession)Observe95();MonitorRoots();Hot();tick.Tick+=(s,e)=>{if(!busy&&Enabled&&!refreshing&&!halt){try{Commands();if(Enabled&&!busy)FlushIndex();}catch(Exception err){status.Text=err.Message;}}};tick.Start();
+ if(realSession)Observe95();MonitorRoots();Hot();tick.Tick+=(s,e)=>{if(!moving82&&!busy&&Enabled&&!refreshing&&!halt){try{Commands();if(Enabled&&!busy)FlushIndex();}catch(Exception err){status.Text=err.Message;}}};tick.Start();
  }
 
 

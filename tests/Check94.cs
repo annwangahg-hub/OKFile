@@ -1,4 +1,4 @@
-﻿using System;using System.Reflection;using System.IO;using System.Windows.Forms;using System.Linq;using System.Collections.Generic;using System.Diagnostics;using System.Drawing;
+using System;using System.Reflection;using System.IO;using System.Windows.Forms;using System.Linq;using System.Collections.Generic;using System.Diagnostics;using System.Drawing;
 class Smoke{
 [System.Runtime.InteropServices.DllImport("user32.dll")]static extern IntPtr SendMessage(IntPtr hwnd,int msg,IntPtr wp,IntPtr lp);
 static void inventory(Form a,string page){
@@ -32,8 +32,8 @@ var lv=walk(clean).OfType<ListView>().First();var box=(TextBox)walk(clean).First
 walk(clean).OfType<NumericUpDown>().First().Value=2;
 click("扫描分析");tick(300);
 var old=walk(clean).OfType<Button>().First(b=>b.Text.StartsWith("旧版本"));
-for(int i=0;i<120&&!old.Enabled;i++)tick(100);
-if(!old.Enabled)throw new Exception("scan timeout");
+for(int i=0;i<120&&!lv.Enabled;i++)tick(100);
+if(!lv.Enabled||!old.Enabled)throw new Exception("scan timeout");
 click("旧版本");tick(250);
 walk(clean).OfType<CheckBox>().Single(b=>b.Text=="只看文件夹").Checked=true;tick(120);foreach(ListViewItem row in lv.Items)Console.WriteLine(row.SubItems[1].Text+" "+row.SubItems[3].Text);
 if(lv.Items.Count!=4)return 42;
@@ -56,6 +56,7 @@ if(!File.Exists(wav)||!File.Exists(Path.Combine(fixture,"样本 (1).wav"))||!old
 Console.WriteLine("PASS stop review before recycle");
 nav["文件搜索"].PerformClick();tick(100);walk(a).OfType<Button>().First(b=>b.Visible&&b.Text=="全盘搜索").PerformClick();tick(200);
 var quick=(Form)t.GetField("quick",flags).GetValue(a);if(!quick.Controls.OfType<CheckBox>().Single().Checked)return 49;quick.Close();Console.WriteLine("PASS toolbar");a.Close();return 0;}catch(Exception e){Console.WriteLine(e);return 9;}}}
+
 
 
 

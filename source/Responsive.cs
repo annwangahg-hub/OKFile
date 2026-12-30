@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.IO;
 using System.Linq;
 using System.Collections.Generic;
@@ -89,16 +89,18 @@ partial class OKFile {
  summary.Text="文件库   /   "+rows.Count+" 项   ·   "+fmt(amounts.Sum())+"     |     全库 "+all.Count+" 项   ·   跳过 "+skipped+"     "+(all.Count>0?stamp.ToString("yyyy-MM-dd HH:mm"):"");
  if(v==13)status.Text=result61!=""?result61:"点击核对内容进行全库查重。仅比较非空文件，结果仅本次有效。";
  }
- bool moving82,pendingStart82;
+ bool moving82,pendingStart82,bound126; Size startSize126;
+ async Task WaitMove126(){while(moving82&&!IsDisposed&&!Disposing)await Task.Delay(50);}
  void FinishStart82(){
  if(IsDisposed||Disposing)return;
  if(moving82){pendingStart82=true;actions.Enabled=false;return;}
  pendingStart82=false;actions.Enabled=true;
- Desktop();StartZip();Start6();Start7();Init080();
+ Desktop();Init080();StartZip();Start6();Start7();if(realSession)IndependentTray127();
  }
  void BindMove82(){
- ResizeBegin+=(s,e)=>moving82=true;
- ResizeEnd+=(s,e)=>{moving82=false;if(pendingStart82)FinishStart82();ResizeD();};
+ if(bound126)return;bound126=true;
+ ResizeBegin+=(s,e)=>{startSize126=ClientSize;moving82=true;};
+ ResizeEnd+=(s,e)=>{moving82=false;if(pendingStart82)FinishStart82();if(ClientSize!=startSize126){ResizeD();Arrange61();}};
  } async void StartResponsive(){BindMove82();var wheel=new Wheels(this);Application.AddMessageFilter(wheel);FormClosed+=(s,e)=>{Application.RemoveMessageFilter(wheel);StopQuery();};
  status.Text="正在后台加载本地清单…";busy=true;actions.Enabled=false;view.Enabled=search.Enabled=false;
  try{await Task.Run(()=>ReadCatalog());if(IsDisposed)return;
