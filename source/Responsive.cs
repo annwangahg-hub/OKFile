@@ -100,7 +100,12 @@ partial class OKFile {
  void BindMove82(){
  if(bound126)return;bound126=true;
  ResizeBegin+=(s,e)=>{startSize126=ClientSize;moving82=true;};
- ResizeEnd+=(s,e)=>{moving82=false;if(pendingStart82)FinishStart82();if(ClientSize!=startSize126){ResizeD();Arrange61();}};
+ ResizeEnd+=(s,e)=>{
+ moving82=false;
+ if(IsDisposed||Disposing||halt)return;
+ if(pendingStart82)FinishStart82();
+ if(ClientSize!=startSize126&&WindowState!=FormWindowState.Minimized){ResizeD();Arrange61();}
+ };
  } async void StartResponsive(){BindMove82();var wheel=new Wheels(this);Application.AddMessageFilter(wheel);FormClosed+=(s,e)=>{Application.RemoveMessageFilter(wheel);StopQuery();};
  status.Text="正在后台加载本地清单…";busy=true;actions.Enabled=false;view.Enabled=search.Enabled=false;
  try{await Task.Run(()=>ReadCatalog());if(IsDisposed)return;

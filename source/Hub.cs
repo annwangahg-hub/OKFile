@@ -56,8 +56,8 @@ async void Transfer6(bool move){
  if(MessageBox.Show(String.Join("\n",files.Take(8))+"\n共 "+files.Length+" 项 · "+(move?"移动":"复制")+"到 "+dir+"\n同名文件不会覆盖。","确认操作",MessageBoxButtons.OKCancel,MessageBoxIcon.Warning,MessageBoxDefaultButton.Button2)!=DialogResult.OK)return;
  transfer6=true;try{foreach(var p in files){
  var dest=Path.Combine(dir,Path.GetFileName(p));active6="正在处理 "+p;await Task.Run(()=>{if(move)File.Move(p,dest);else File.Copy(p,dest,false);});
- if(move)Translate(p,dest);Track(move?"移动":"复制",p,dest);basket.Remove(p);}
- }catch(Exception e){MessageBox.Show("已停止，未完成项保留在暂存篮。\n"+e.Message);}finally{transfer6=false;active6="";if(move)try{Save(false);}catch(Exception e){MessageBox.Show(e.Message);}if(refresh6!=null)refresh6();}}}
+ basket.Remove(p);Track(move?"移动":"复制",p,dest);if(move)AfterMove135(p,dest);}
+ }catch(Exception e){MessageBox.Show("已停止，未完成项保留在暂存篮。\n"+e.Message);}finally{transfer6=false;active6="";if(move)try{Save(false);}catch(Exception e){MessageBox.Show(e.Message);}if(!halt&&!IsDisposed&&!Disposing&&refresh6!=null)try{refresh6();}catch(Exception err135){Log82("Transfer6.refresh",err135);}}}}
 bool transfer6;
 void Undo6(Entry6 row){
  var r=row.raw;if(r==null||r.Length<5)return;
@@ -66,7 +66,7 @@ void Undo6(Entry6 row){
  if(r[1]!="归档"&&r[1]!="移动"){MessageBox.Show("该操作只提供记录。");return;}
  var f=new FileInfo(r[3]);if(!f.Exists||r[4]!=f.Length+"-"+f.LastWriteTimeUtc.Ticks||File.Exists(r[2])||Directory.Exists(r[2]))throw new IOException("文件已变更或目标已存在");
  if(MessageBox.Show(r[3]+"\n恢复到\n"+r[2],"恢复文件",MessageBoxButtons.OKCancel)!=DialogResult.OK)return;
- File.Move(r[3],r[2]);Translate(r[3],r[2]);Track("恢复",r[3],r[2]);Save(false);refresh6();}
+ File.Move(r[3],r[2]);Track("恢复",r[3],r[2]);AfterMove135(r[3],r[2]);Save(false);refresh6();}
 
 ComboBox page6;
 void Hub(int initial=0){

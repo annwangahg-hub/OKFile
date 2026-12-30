@@ -36,16 +36,18 @@ partial class OKFile{
  bool software=false;
  foreach(var x in group.OrderByDescending(x=>x.v)){
  bool locked=Blocked(x.path,safe)||safe.Any(p=>Under(p,x.path));
+ string reason135="目录位于保护范围内或包含受保护路径";
  bool known=File.Exists(Path.Combine(x.path,"manifest.json"))||Regex.IsMatch(x.path.Substring(x.path.LastIndexOf('\\')+1),@"(?i)(?:^OKFile[-_ ]|[-_ ](?:win(?:dows)?(?:32|64)?|macos|linux|portable|x64|arm64)(?:[-_ ]|$))");
  bool personal=false;
  if(!locked)try{foreach(var p in new DirectoryInfo(x.path).EnumerateFileSystemInfos()){
- if(Project(p.FullName)||(p.Attributes&FileAttributes.ReparsePoint)!=0){locked=true;break;}
+ if(Project(p.FullName)){reason135="包含工程文件 "+p.Name;locked=true;break;}
+ if((p.Attributes&FileAttributes.ReparsePoint)!=0){reason135="包含链接 "+p.Name;locked=true;break;}
  if(p is FileInfo&&Regex.IsMatch(p.Name,@"(?i)\.(exe|dll|msi|appimage)$"))known=true;
  if(Media(p.Name)||OfficeDoc(p.Name)||Regex.IsMatch(p.Name,@"(?i)\.(db|sqlite|ini|json|bak|rpp|wav|flac|mp3|png|jpg|pdf|docx|xlsx)$"))personal=true;
- }}catch{locked=true;}
+ }}catch{reason135="无法完整读取目录，刷新后重试";locked=true;}
  software|=known;
  x.older79=!recent.Contains(x.v);x.old=x.older79&&!locked;
- x.reason=locked?"使用中或受保护":!x.old?"保留新版":personal?"旧版 · 含数据，请核对":"旧版 · 检查后可删除";
+ x.reason=locked?reason135:!x.old?"保留新版":personal?"旧版 · 含数据，请核对":"旧版 · 检查后可删除";
  }
  if(software&&group.Any(x=>x.older79))review.AddRange(group.OrderByDescending(x=>x.v));
  }

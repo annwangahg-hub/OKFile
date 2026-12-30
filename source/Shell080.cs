@@ -24,7 +24,8 @@ partial class OKFile{
  void Rail080(){
  if(stage080==null||stage080.IsDisposed||Disposing||moving82||WindowState==FormWindowState.Minimized)return;
  var side=view.Parent;
- view.SetBounds(Px(10),Px(415),side.Width-Px(19),Math.Max(Px(62),side.ClientSize.Height-Px(429)));
+ if(side==null||side.IsDisposed||view.IsDisposed)return;
+ view.SetBounds(Px(10),Px(415),Math.Max(1,side.Width-Px(19)),Math.Max(Px(62),side.ClientSize.Height-Px(429)));
  stage080.SetBounds(side.Right,side.Top,Math.Max(100,ClientSize.Width-side.Right),Math.Max(90,ClientSize.Height-side.Top));
  if(stage080.Visible)Fit080();
  }

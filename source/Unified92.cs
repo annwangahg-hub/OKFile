@@ -257,17 +257,28 @@ local created={}")
  var pages=new List<Button>();var index=new Index92();var rows=new List<Asset92>();
  var expanded=new HashSet<string>(CI);var folded=new HashSet<string>(CI);
  Func<string,HashSet<string>> read=k=>new HashSet<string>(File.Exists(Local(k))?File.ReadAllLines(Local(k)):new string[0],CI);
- var done=new HashSet<string>(CI);var fav=new HashSet<string>(CI);bool loaded132=false;
+ var done=new HashSet<string>(CI);var fav=new HashSet<string>(CI);bool loaded132=false,drag135=false;
  var map=new Dictionary<string,Asset92>(CI);
- Func<Asset92[]> selected=()=>list.SelectedItems.Cast<ListViewItem>().Select(i=>map[(string)i.Tag]).ToArray();
+ Func<Asset92[]> selected=()=>{
+ var result135=new List<Asset92>();
+ foreach(ListViewItem row135 in list.SelectedItems){
+ Asset92 asset135;var key135=row135.Tag as string;
+ if(key135==null||!map.TryGetValue(key135,out asset135))return new Asset92[0];
+ result135.Add(asset135);}
+ return result135.ToArray();};
  Func<Asset92> one=()=>{var sel=selected();if(sel.Length!=1)throw new IOException("请选中一项");return sel[0];};
+ Action<string,string> onMove135=(from135,to135)=>{
+ if(fav.Remove(from135))fav.Add(to135);
+ loaded132=false;};
+ moved135+=onMove135;tab.Disposed+=(s,e)=>moved135-=onMove135;
  var sync130=new Sync130();tab.Disposed+=(s,e)=>Task.Run(()=>sync130.Dispose());
  bool newest130=true,jump130=false;string latest130=null;
  int total=0;
  Action render=()=>{
  if(tab.IsDisposed)return;
  var prior=new HashSet<string>(list.SelectedItems.Cast<ListViewItem>().Select(i=>(string)i.Tag),CI);
- int scroll=list.TopItem==null?0:list.TopItem.Index;
+ var top135=list.ShowGroups||list.Items.Count==0?null:list.TopItem;
+ int scroll=top135==null?0:top135.Index;
  string term=search.Text.Trim();
  var now95=DateTime.Now;var filterKind95=kind.SelectedIndex;var label95=kind.Text;var date95=time.SelectedIndex;bool offline95=offline.Checked,raw95=raw.Checked;
  string source95=mode>=1&&mode<=3?pages[mode].Text:"";
@@ -329,14 +340,16 @@ local created={}")
  result.RemoveAll(x=>(x.folder?x.note=="目录不可用":x.key==null)&&recycled129.Contains(x.path));
  sig=String.Join("\n",result.Select(x=>x.path+x.key+x.status+x.when.Ticks+x.note));
  lookup125=result.ToDictionary(x=>x.path,CI);return result;});
- if(data==null||tab.IsDisposed)return;
- if(!loaded132){fav=fav132;loaded132=true;}
- if(moves130.Count>0){
- Write6("downloads6",Read6("downloads6").Select(z=>Sync130.Rewrite(z,moves130)).ToArray());
- foreach(var pair in moves130)if(fav.Remove(pair.Key))fav.Add(pair.Value);
- Write6("favorites92",fav);history713++;}
+ if(data==null||tab.IsDisposed||list.IsDisposed||halt)return;
  await WaitMove126();
- while(!tab.IsDisposed&&(transfer6||list.ContextMenuStrip!=null&&list.ContextMenuStrip.Visible))await Task.Delay(150);
+ while(!tab.IsDisposed&&!list.IsDisposed&&!halt&&(moving82||transfer6||drag135||list.ContextMenuStrip!=null&&list.ContextMenuStrip.Visible))await Task.Delay(100);
+ if(tab.IsDisposed||list.IsDisposed||halt)return;
+ if(!loaded132&&fav132!=null&&history713==v){fav=fav132;loaded132=true;}
+ if(moves130.Count>0){
+ var log135=Local("downloads6");if(File.Exists(log135))Save713(log135,File.ReadAllLines(log135).Select(z=>Sync130.Rewrite(z,moves130)).ToArray());
+ foreach(var pair in moves130)if(fav.Remove(pair.Key))fav.Add(pair.Value);
+ if(loaded132)Save713(Local("favorites92"),fav);history713++;}
+ if(history713!=v){again=true;return;}
  if(tab.IsDisposed||halt||!tab.Visible){signature=null;version=-1;return;}
 
  if(force||version!=v||signature!=sig){
@@ -367,7 +380,14 @@ local created={}")
  list.DoubleClick+=(s,e)=>{try{var x=one();if(x.folder)preview();else if(!ClickFile080(x.path))Locate6(x.path);}catch(Exception ex){count.Text=ex.Message;}};
  list.KeyDown+=(s,e)=>{if(e.KeyCode==Keys.Space){e.SuppressKeyPress=true;play.PerformClick();}};
  SequenceMenu100(list,()=>selected().Select(x=>x.path).ToArray());
- list.ItemDrag+=(s,e)=>{var files=selected().Select(x=>x.path).ToArray();if(files.Length>0)list.DoDragDrop(new DataObject(DataFormats.FileDrop,files),DragDropEffects.Copy);};
+ list.ItemDrag+=(s,e)=>{
+ if(drag135||transfer6||moving82)return;
+ drag135=true;
+ try{var files=selected().Select(x=>x.path).ToArray();
+ if(files.Length>0)list.DoDragDrop(new DataObject(DataFormats.FileDrop,files),DragDropEffects.Copy);}
+ catch(Exception ex){if(!tab.IsDisposed)count.Text="拖动已停止 · "+ex.Message;}
+ finally{drag135=false;}
+ };
  B6(bar,"展开 / 收起",()=>{var x=one();if(!x.folder)throw new IOException("请选择文件夹");
  if(folded.Remove(x.path)){expanded.Add(x.path);render();load(false);}
  else if(x.archive!=null||expanded.Contains(x.path)){folded.Add(x.path);render();}
@@ -376,7 +396,7 @@ local created={}")
  B6(bar,"复制路径",()=>{var files=selected();if(files.Length>0)CopyPaths(files.Select(x=>x.path).ToArray());});
  B6(bar,"导入 REAPER",()=>{
  var files=selected().Select(x=>x.path).ToArray();
- Confirm93(tab,files);
+ Confirm100(tab,files,DownloadGap122(files.Length));
  });
  Button compare130=null;compare130=B6(bar,"对比版本",async ()=>{
  compare130.Enabled=false;compare130.Text="对比中…";

@@ -9,8 +9,8 @@ using System.Diagnostics;
 using System.Threading.Tasks;
 using Microsoft.Win32;
 using System.Collections.Concurrent;
-[assembly:System.Reflection.AssemblyVersion("1.3.4.0")]
-[assembly:System.Reflection.AssemblyFileVersion("1.3.4.0")]
+[assembly:System.Reflection.AssemblyVersion("1.3.5.0")]
+[assembly:System.Reflection.AssemblyFileVersion("1.3.5.0")]
 [assembly:System.Reflection.AssemblyProduct("OKFile")]
 partial class OKFile{
  [DllImport("user32.dll",SetLastError=true)]static extern bool RegisterHotKey(IntPtr h,int id,uint mod,uint key);
@@ -210,7 +210,7 @@ partial class OKFile{
  }
  void SequenceMenu100(ListView list,Func<string[]> files){
  var menu=new ContextMenuStrip();
- foreach(int ms in new[]{-1,0,500,1000}){
+ foreach(int ms in new[]{0,500,1000,-1}){
  menu.Items.Add(ms<0?"REAPER · 同时分轨":"REAPER · 同轨顺排 · 间隔 "+ms+" ms",null,(s,e)=>{
  try{Confirm100(list,files(),ms);}catch(Exception ex){MessageBox.Show(ex.Message);}});
  }

@@ -1,0 +1,42 @@
+name: OKFile 1.3.5 Windows checks
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/okfile-135-check.yml']
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: windows-2025
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Build and check in a temporary directory
+        shell: powershell
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $tests = Join-Path $pwd 'tests'
+          $work = Join-Path $env:RUNNER_TEMP "okfile-$env:GITHUB_RUN_ID"
+          Copy-Item -Recurse source $work
+          Set-Location $work
+          rustc --edition=2021 --crate-type cdylib -O vault.rs -o vault.dll
+          if ($LASTEXITCODE) { throw 'vault build failed' }
+          .\build.ps1
+          if ($LASTEXITCODE -or !(Test-Path OKFile.exe)) { throw 'OKFile build failed' }
+          $t = [Reflection.Assembly]::LoadFrom("$work\OKFile.exe").GetType('OKFile')
+          $flags = [Reflection.BindingFlags]'Static,NonPublic'
+          $t.GetField('home',$flags).SetValue($null,(New-Item -ItemType Directory 'fixtures').FullName)
+          foreach ($check in 'Regression135','ZipTest') {
+            $code = $t.GetMethod($check,$flags).Invoke($null,$null)
+            if ($code -ne 0) { throw "$check failed ($code)" }
+            Write-Host "PASS $check"
+          }
+          foreach ($check in 'MoveDownload','Move126','Repeat134','Download122','Play124') {
+            & "$env:windir\Microsoft.NET\Framework64\v4.0.30319\csc.exe" /nologo /platform:x64 /r:System.IO.Compression.dll "/out:$check.exe" "$tests\$check.cs"
+            if ($LASTEXITCODE) { throw "Compile failed for $check" }
+            & ".\$check.exe"
+            if ($LASTEXITCODE) { throw "$check failed ($LASTEXITCODE)" }
+          }

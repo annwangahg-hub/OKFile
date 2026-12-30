@@ -10,12 +10,50 @@ using System.Collections.Generic;
 partial class OKFile{
  void Error7(string s){Push6("lookErrors7",DateTime.Now.ToString("g")+" "+s);}
  static void Place7(Form f){var area=Screen.FromPoint(Cursor.Position).WorkingArea;f.StartPosition=FormStartPosition.Manual;f.Location=new Point(area.X+Math.Max(0,(area.Width-f.Width)/2),area.Y+Math.Max(0,(area.Height-f.Height)/2));}
+ static void MoveChecked135(string from,string to,long size,DateTime stamp){
+ var file=new FileInfo(from);
+ if(!file.Exists||file.Length!=size||file.LastWriteTimeUtc!=stamp||!SafeNode(file))
+ throw new IOException("源文件已变化或不可用，请重新选择。");
+ if(CI.Equals(from,to)||File.Exists(to)||Directory.Exists(to))
+ throw new IOException("目标已存在，未覆盖任何文件。");
+ File.Move(from,to);
+ }
+ event Action<string,string> moved135;
+ void AfterMove135(string from,string to){
+ Translate(from,to);
+ var moves=new Dictionary<string,string>(CI){{from,to}};
+ var log=Local("downloads6");
+ if(File.Exists(log)){
+ var lines=File.ReadAllLines(log);
+ var updated=lines.Select(line=>Sync130.Rewrite(line,moves)).ToArray();
+ if(!lines.SequenceEqual(updated))Save713(log,updated);}
+ var pins=Local("favorites92");
+ if(File.Exists(pins)){
+ var paths=new HashSet<string>(File.ReadAllLines(pins),CI);
+ if(paths.Remove(from)){paths.Add(to);Save713(pins,paths);}}
+ history713++;
+ if(moved135!=null)moved135(from,to);
+ }
  async void MoveCard7(string p){
  if(busy||transfer6||refreshing||unpacking){MessageBox.Show("等待文件任务完成后再移动");return;}
- using(var pick=new FolderBrowserDialog()){if(pick.ShowDialog()!=DialogResult.OK)return;
- string dest=Path.Combine(pick.SelectedPath,Path.GetFileName(p));
- if(MessageBox.Show(p+"\n移动到\n"+dest,"移动下载文件",MessageBoxButtons.YesNo)!=DialogResult.Yes)return;
- transfer6=true;try{await Task.Run(()=>File.Move(p,dest));Track("移动",p,dest);Translate(p,dest);Save(false);}catch(Exception ex){MessageBox.Show(ex.Message);}finally{transfer6=false;}}}
+ bool started=false,moved=false;string dest="";
+ try{
+ var file=new FileInfo(p);long size=file.Length;var stamp=file.LastWriteTimeUtc;
+ using(var pick=new FolderBrowserDialog()){
+ if(pick.ShowDialog(this)!=DialogResult.OK)return;
+ dest=Path.Combine(pick.SelectedPath,file.Name);}
+ if(MessageBox.Show(this,p+"\n移动到\n"+dest,"移动下载文件",MessageBoxButtons.YesNo,MessageBoxIcon.Question,MessageBoxDefaultButton.Button2)!=DialogResult.Yes)return;
+ if(halt||IsDisposed||Disposing)return;
+ if(busy||transfer6||refreshing||unpacking)throw new IOException("有其他任务在运行，请稍后再试。");
+ started=transfer6=true;
+ await Task.Run(()=>MoveChecked135(p,dest,size,stamp));
+ moved=true;Track("移动",p,dest);AfterMove135(p,dest);Save(false);
+ if(!halt&&!IsDisposed&&!Disposing&&refresh6!=null)refresh6();
+ }catch(Exception ex){
+ Log82("MoveCard7",ex);
+ if(!halt&&!IsDisposed&&!Disposing)MessageBox.Show((moved?"文件已移动到 "+dest+"，记录或刷新未完成。":"移动未完成。")+"\n"+ex.Message);}
+ finally{if(started)transfer6=false;}
+ }
  async void Card7(string p){try{
  var c=new Candidate(new FileInfo(p)){why="手动选择的下载文件",kind="下载文件",keep=true};
  if(!PreviewPlan(this,new List<Candidate>{c},false))return;
