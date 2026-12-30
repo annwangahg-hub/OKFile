@@ -9,8 +9,8 @@ using System.Diagnostics;
 using System.Threading.Tasks;
 using Microsoft.Win32;
 using System.Collections.Concurrent;
-[assembly:System.Reflection.AssemblyVersion("1.2.8.0")]
-[assembly:System.Reflection.AssemblyFileVersion("1.2.8.0")]
+[assembly:System.Reflection.AssemblyVersion("1.3.0.0")]
+[assembly:System.Reflection.AssemblyFileVersion("1.3.0.0")]
 [assembly:System.Reflection.AssemblyProduct("OKFile")]
 partial class OKFile{
  [DllImport("user32.dll",SetLastError=true)]static extern bool RegisterHotKey(IntPtr h,int id,uint mod,uint key);
@@ -357,7 +357,10 @@ partial class OKFile{
  };menu.Items.Add(choice);}
  menu.Opening+=(s,e)=>{if(lookIndex>=0)((ToolStripMenuItem)menu.Items[lookIndex]).Checked=look127;};
  notify.DoubleClick+=(s,e)=>post(Reveal);
- poll.Tick+=(s,e)=>{if(endTray127){poll.Stop();notify.Visible=false;Application.ExitThread();}};
+ var recover=new ToolStripMenuItem("停止清理并恢复主窗口"){Visible=false};
+ recover.Click+=(s,e)=>post(()=>{Reveal();if(!pendingExit127&&stopClean127!=null)stopClean127();});
+ menu.Items.Add(recover);bool showing130=false;
+ poll.Tick+=(s,e)=>{if(!endTray127&&showing130!=delayed130){showing130=delayed130;recover.Visible=showing130;if(showing130)notify.ShowBalloonTip(4000,"OKFile 正在等待响应","可在托盘请求停止清理并恢复窗口。重启后进入电脑清理可恢复上次扫描。",ToolTipIcon.Info);}if(endTray127){poll.Stop();notify.Visible=false;Application.ExitThread();}};
  if(endTray127)return;
  notify.Visible=true;poll.Start();var handle127=menu.Handle;trayMenu127=menu;
  post(()=>tray.Visible=false);

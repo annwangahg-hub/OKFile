@@ -8,6 +8,79 @@ using System.Text.RegularExpressions;
 using System.Threading.Tasks;
 using System.Windows.Forms;
 partial class OKFile {
+ void DownloadMenu129(ListView list,Func<Asset92[]> selected,Action preview,Action reload,Label message){
+ var menu=list.ContextMenuStrip;
+ var reaper=new ToolStripMenuItem("导入 REAPER");
+ while(menu.Items.Count>0){var it=menu.Items[0];menu.Items.RemoveAt(0);reaper.DropDownItems.Add(it);}
+ Func<string,Action,ToolStripMenuItem> add=(label,run)=>{
+ var command=new ToolStripMenuItem(label);command.Click+=(s,e)=>{try{if(selected().Length>0)run();}catch(Exception ex){MessageBox.Show(list,ex.Message,"下载管理");}};
+ menu.Items.Add(command);return command;};
+ Func<string[]> paths=()=>selected().Select(x=>x.path).ToArray();
+ Func<string> single=()=>paths().Single();
+ var open=add("打开",()=>{var p=single();if(!File.Exists(p)&&!Directory.Exists(p))throw new IOException("项目已移动或删除");Process.Start(new ProcessStartInfo(p){UseShellExecute=true});});
+ var peek=add("快速预览",preview);peek.ShortcutKeyDisplayString="空格";
+ var locate=add("在资源管理器中显示",()=>Locate6(single()));
+ menu.Items.Add(reaper);menu.Items.Add(new ToolStripSeparator());
+ Action<bool> clip=cut=>{
+ var files=paths();var data=new DataObject();data.SetData(DataFormats.FileDrop,files);
+ data.SetData("Preferred DropEffect",new MemoryStream(BitConverter.GetBytes(cut?2:1)));
+ Clipboard.SetDataObject(data,true);message.Text=(cut?"已剪切 ":"已复制 ")+files.Length+" 项，可到目标文件夹粘贴";};
+ var cutItem=add("剪切",()=>clip(true));cutItem.ShortcutKeyDisplayString="Ctrl+X";
+ var copy=add("复制",()=>clip(false));copy.ShortcutKeyDisplayString="Ctrl+C";
+ add("复制完整路径",()=>CopyPaths(paths()));
+ add("复制文件名",()=>Clipboard.SetText(String.Join(Environment.NewLine,paths().Select(Path.GetFileName))));
+ menu.Items.Add(new ToolStripSeparator());
+ var rename=add("重命名…",()=>OpenRename112(selected().Select(x=>new Item(x.path,x.size,x.when)).ToList()));rename.ShortcutKeyDisplayString="F2";
+ var remove=add("删除到回收站…",()=>Delete129(selected(),list,reload,message));remove.ShortcutKeyDisplayString="Del";
+ menu.Items.Add(new ToolStripSeparator());
+ var props=add("属性",()=>{var x=selected().Single();MessageBox.Show(list,x.path+"\r\n\r\n来源："+x.src+"\r\n记录时间："+x.when.ToString("yyyy-MM-dd HH:mm:ss")+"\r\n类型："+x.kind+(x.folder?"":"\r\n大小："+fmt(x.size))+"\r\n状态："+x.status+" "+x.note,"属性");});
+ var native=add("Windows 更多选项…",()=>Shell130(paths(),reload,list));
+ Action update=()=>{
+ var a=selected();bool any=a.Length>0,one=a.Length==1,files=any&&a.All(x=>!x.folder&&x.key!=null);
+ bool valid=any&&a.All(x=>x.folder?x.note!="目录不可用":x.key!=null);
+ native.Enabled=valid&&a.Select(x=>Path.GetDirectoryName(x.path)).Distinct(CI).Count()==1;
+ open.Enabled=locate.Enabled=one&&valid;props.Enabled=one;peek.Enabled=one&&files;
+ reaper.Enabled=files&&a.All(x=>Importable(x.path));cutItem.Enabled=copy.Enabled=valid;
+ rename.Enabled=files;rename.Text=one?"重命名…":"批量重命名…";remove.Enabled=valid&&!transfer6&&!unpacking&&!pendingExit127;
+ };
+ menu.Opening+=(s,e)=>{if(list.SelectedItems.Count==0){e.Cancel=true;return;}update();};
+ list.MouseDown+=(s,e)=>{if(e.Button!=MouseButtons.Right)return;var row=list.GetItemAt(e.X,e.Y);
+ if(row==null||!row.Selected)list.SelectedItems.Clear();if(row!=null){row.Selected=true;row.Focused=true;}};
+ list.KeyDown+=(s,e)=>{
+ if(e.Handled||list.SelectedItems.Count==0)return;
+ var cmd=e.KeyData==Keys.Delete?remove:e.KeyData==Keys.F2?rename:e.KeyData==(Keys.Control|Keys.C)?copy:e.KeyData==(Keys.Control|Keys.X)?cutItem:e.KeyData==Keys.Enter?open:null;
+ if(cmd!=null){e.SuppressKeyPress=true;update();if(cmd.Enabled)cmd.PerformClick();else message.Text="当前选择不支持此操作";}};
+ }
+ static Candidate Prepare129(Asset92 x,List<string> safe){
+ var p=x.path;if(!Path.IsPathRooted(p)||Path.GetDirectoryName(p)==null||Risk123(p,safe)!=null||Reparse(Path.GetDirectoryName(p)))throw new IOException("路径受保护或无效："+p);
+ if(safe.Any(root=>Under(root,p)))throw new IOException("包含受保护目录："+p);
+ if(x.folder&&x.note=="目录不可用")throw new IOException("目录不可用，请刷新后再操作");
+ var c=x.folder?new Candidate(new DirectoryInfo(p)):new Candidate(new FileInfo(p));
+ if(x.folder){
+ c.manualFolder82=true;long bytes;c.snapshot74=Inspect74(p,safe,out bytes,System.Threading.CancellationToken.None,true);c.size=bytes;
+ if(c.snapshot74==null)throw new IOException("无法安全核对整个文件夹："+p);
+ }else if(x.key==null||x.key!=Key90(new FileInfo(p)))throw new IOException("文件已变化，请刷新后再操作："+p);
+ c.why=x.folder?"整个文件夹及其中所有子目录和文件":"下载管理中手动选择的文件";c.kind=x.folder?"文件夹":"下载文件";ValidateItem(c,safe);return c;
+ }
+ async void Delete129(Asset92[] selected,ListView list,Action reload,Label message){
+ if(transfer6||unpacking||pendingExit127||selected.Length==0)return;
+ var dirs=new HashSet<string>(selected.Where(x=>x.folder).Select(x=>x.path),CI);
+ Asset92[] targets;try{targets=selected.Where(x=>!Inside126(Path.GetDirectoryName(x.path),dirs)).ToArray();}catch(Exception ex){message.Text=ex.Message;return;}
+ var caption="确认移至 Windows 回收站";
+ transfer6=true;int n=0;list.Enabled=false;
+ try{
+ message.Text="正在复核下载文件…";
+ var safe=await Task.Run(()=>Exclusions());
+ var batch=await Task.Run(()=>{var roots=Read6("rpp100");if(roots.Count>0)Guard100(roots,targets.Select(x=>x.path),System.Threading.CancellationToken.None);
+ return targets.Select(x=>Prepare129(x,safe)).ToList();});
+ if(list.IsDisposed||pendingExit127||!PreviewPlan(this,batch,false)||pendingExit127)return;
+ await Task.Run(()=>{var roots=Read6("rpp100");if(roots.Count>0)Guard100(roots,batch.Select(z=>z.p),System.Threading.CancellationToken.None);});
+ using(var bin=new Bin94())foreach(var c in batch){
+ await bin.Run(()=>Recycle(c,()=>{try{ValidateItem(c,safe);return true;}catch{return false;}}));
+ n++;Track("回收",c.p,"");}
+ }catch(Exception ex){MessageBox.Show(list,"已回收 "+n+" 项，后续已停止。\r\n"+ex.Message,caption);}
+ finally{transfer6=false;if(!list.IsDisposed){list.Enabled=true;message.Text="已移至回收站 "+n+" 项";if(n>0)reload();}}
+ }
  Action<int> switch92;
  void Switch92(int i){if(switch92!=null)switch92(i);}
  static string Batch92(string[] files,string result){
@@ -158,6 +231,7 @@ local created={}")
  var offline=new CheckBox{Text="仅离线新增",AutoSize=true};
  var raw=new CheckBox{Text="显示原包",AutoSize=true};
  filters.Controls.AddRange(new Control[]{new Label{Text="搜索",AutoSize=true},search,grouped,offline,raw});
+ bool ascending129=true;list.Columns[0].Text="时间 ↑";
  int mode=0,page=0;const int limit=250;
  var pages=new List<Button>();var index=new Index92();var rows=new List<Asset92>();
  var expanded=new HashSet<string>(CI);var folded=new HashSet<string>(CI);
@@ -166,6 +240,8 @@ local created={}")
  var map=new Dictionary<string,Asset92>(CI);
  Func<Asset92[]> selected=()=>list.SelectedItems.Cast<ListViewItem>().Select(i=>map[(string)i.Tag]).ToArray();
  Func<Asset92> one=()=>{var sel=selected();if(sel.Length!=1)throw new IOException("请选中一项");return sel[0];};
+ var sync130=new Sync130();tab.Disposed+=(s,e)=>Task.Run(()=>sync130.Dispose());
+ bool newest130=false,jump130=false;string latest130=null;
  int total=0;
  Action render=()=>{
  if(tab.IsDisposed)return;
@@ -179,13 +255,16 @@ local created={}")
  (filterKind95==0||label95==x.kind)&&Date713(x.when,date95,now95)&&
  (!offline95||x.status=="离线新增")&&(term==""||x.path.IndexOf(term,StringComparison.OrdinalIgnoreCase)>=0)&&
  (!x.hiddenZip||raw95||label95=="压缩包"||mode==6||term!="")).ToList();
- if(grouped.Checked)match=match.OrderBy(x=>x.group,CI).ThenByDescending(x=>x.number).ThenByDescending(x=>x.when).ToList();
+ match=(!newest130&&ascending129?match.OrderBy(x=>x.when):match.OrderByDescending(x=>x.when)).ToList();
+ if(grouped.Checked)match=match.OrderBy(x=>x.group,CI).ToList();
  else if(kind.SelectedIndex==0&&term==""&&mode!=6&&mode!=5){
  var children=match.Where(x=>x.parent!=null).ToLookup(x=>x.parent,CI);
  var paths=new HashSet<string>(match.Select(x=>x.path),CI);var sorted=new List<Asset92>();
  Action<Asset92> append=null;append=x=>{sorted.Add(x);if(x.folder&&!folded.Contains(x.path))foreach(var child in children[x.path])append(child);};
  foreach(var x in match)if(x.parent==null||!paths.Contains(x.parent))append(x);
  match=sorted;}
+ latest130=match.Where(x=>x.parent==null&&(x.key!=null||x.folder)).OrderByDescending(x=>x.when).Select(x=>x.path).FirstOrDefault();
+ if(jump130&&latest130!=null)page=match.FindIndex(x=>CI.Equals(x.path,latest130))/limit;
  total=match.Count;page=Math.Max(0,Math.Min(page,(total==0?0:(total-1)/limit)));
  list.BeginUpdate();try{
  list.Items.Clear();list.Groups.Clear();list.ShowGroups=grouped.Checked;
@@ -194,10 +273,11 @@ local created={}")
  string prefix=x.folder?(folded.Contains(x.path)||x.archive==null&&!expanded.Contains(x.path)?"▶ ":"▼ "):x.parent!=null?"    · ":"";
  string state=x.key!=null&&done.Contains(x.key)?"已处理":x.status;
  var item=new ListViewItem(new[]{x.when.ToString("MM-dd HH:mm:ss"),x.src,prefix+(fav.Contains(x.path)?"★ ":"")+Path.GetFileName(x.path),x.kind,state,(x.version+" "+x.pair+" "+x.note).Trim(),x.path}){Tag=x.path,Name=x.folder?"folder91":"",ToolTipText=x.path};
- if(x.folder)item.BackColor=Color.FromArgb(249,232,239);
+ if(CI.Equals(x.path,latest130))item.BackColor=Color.FromArgb(255,222,234);else if(x.folder)item.BackColor=Color.FromArgb(249,232,239);
  if(grouped.Checked){ListViewGroup g;if(!groups.TryGetValue(x.group,out g)){g=new ListViewGroup(x.group);groups[x.group]=g;list.Groups.Add(g);}item.Group=g;}
  if(prior.Contains(x.path))item.Selected=true;display125.Add(item);}
  list.Items.AddRange(display125.ToArray());
+ if(jump130){jump130=false;var target=display125.FirstOrDefault(i=>CI.Equals((string)i.Tag,latest130));if(target!=null){list.SelectedItems.Clear();target.Selected=true;target.Focused=true;target.EnsureVisible();list.Focus();scroll=0;}}
  if(!grouped.Checked&&scroll>0&&scroll<list.Items.Count&&prior.Count>0)list.TopItem=list.Items[scroll];
  }finally{list.EndUpdate();}
  count.Text=total+" 项 · "+(page+1)+" / "+Math.Max(1,(total+limit-1)/limit)+" 页  ·  单击试听，双击打开目录，Ctrl / Shift 多选"+(index.errors>0?" · 部分目录不可读":"");
@@ -206,19 +286,33 @@ local created={}")
  Action<bool> load=null;
  load=async force=>{
  if(tab.IsDisposed||halt)return;
- if(loading){again|=force;return;}loading=true;
+ if(loading){again|=force;if(force)count.Text="正在刷新，完成后将重新读取…";return;}loading=true;
  try{
- int v=history713;var roots=Read6("wx90").Concat(Read6("downloadOrigins713").Where(l=>l.EndsWith("\t企业微信")).Select(l=>l.Split('\t')[0])).Concat(sources.Where(p=>Regex.IsMatch(p,@"(?i)\\(wxwork|企业微信|wecom)(\\|$)"))).ToArray();
- var log=Read6("downloads6").ToArray();var origins=Read6("downloadOrigins713").ToArray();var open=new HashSet<string>(expanded,CI);
+ int v=history713;var tracked=sources.ToArray();var open=new HashSet<string>(expanded,CI);
+ var changed130=sync130.dirty;sync130.dirty=false;
+ var moves130=new Dictionary<string,string>(CI);
  if(force||version<0)count.Text="正在读取下载记录和企微附件…";
- bool quick=!force&&v==version&&signature!=null&&tick%36!=0;
+ bool quick=!changed130&&!force&&v==version&&signature!=null&&tick%36!=0;
  string sig=null;Dictionary<string,Asset92> lookup125=null;
  var data=await Task.Run(()=>{
+ var roots=Read6("wx90").Concat(Read6("downloadOrigins713").Where(l=>l.EndsWith("\t企业微信")).Select(l=>l.Split('\t')[0])).Concat(tracked.Where(p=>Regex.IsMatch(p,@"(?i)\\(wxwork|企业微信|wecom)(\\|$)"))).ToArray();
+ var log=Read6("downloads6").ToArray();var origins=Read6("downloadOrigins713").ToArray();
+ sync130.Watch(tracked.Concat(log.Select(z=>z.Split((char)9)).Where(z=>z.Length>2&&DownloadPath82(z[2])).Select(z=>Path.GetDirectoryName(z[2]))));
  if(quick&&index.Unchanged(roots,log,open,origins))return null;
- var result=index.Scan(roots,log,origins,open,force);
+ moves130=sync130.Move(log);
+ var result=index.Scan(roots,log,origins,open,force||changed130);
+ sync130.Remember(result,log);
+ var recycled129=new HashSet<string>(Read6("history6").Select(z=>z.Split((char)9)).Where(z=>z.Length>=3&&z[1]=="回收").Select(z=>z[2]),CI);
+ result.RemoveAll(x=>(x.folder?x.note=="目录不可用":x.key==null)&&recycled129.Contains(x.path));
  sig=String.Join("\n",result.Select(x=>x.path+x.key+x.status+x.when.Ticks+x.note));
  lookup125=result.ToDictionary(x=>x.path,CI);return result;});
- if(data==null)return;await WaitMove126();
+ if(data==null||tab.IsDisposed)return;
+ if(moves130.Count>0){
+ Write6("downloads6",Read6("downloads6").Select(z=>Sync130.Rewrite(z,moves130)).ToArray());
+ foreach(var pair in moves130)if(fav.Remove(pair.Key))fav.Add(pair.Value);
+ Write6("favorites92",fav);history713++;}
+ await WaitMove126();
+ while(!tab.IsDisposed&&(transfer6||list.ContextMenuStrip!=null&&list.ContextMenuStrip.Visible))await Task.Delay(150);
  if(tab.IsDisposed||halt||!tab.Visible){signature=null;version=-1;return;}
 
  if(force||version!=v||signature!=sig){
@@ -233,6 +327,10 @@ local created={}")
  switch92=i=>{if(!tab.IsDisposed){tabs.SelectedTab=tab;pages[i].PerformClick();}};
  B6(top,"刷新",()=>load(true));B6(top,"上一页",()=>{if(page>0){page--;render();}});
  B6(top,"下一页",()=>{if((page+1)*limit<total){page++;render();}});
+ var pin130=new CheckBox{Text="最新在前",AutoSize=true};filters.Controls.Add(pin130);
+ pin130.CheckedChanged+=(s,e)=>{newest130=pin130.Checked;ascending129=!newest130;list.Columns[0].Text=ascending129?"时间 ↑":"时间 ↓";reset();};
+ B6(top,"定位最新",()=>{jump130=true;render();if(latest130==null)count.Text="当前筛选没有可定位的下载";});
+ list.ColumnClick+=(s,e)=>{if(e.Column!=0)return;pin130.Checked=!pin130.Checked;list.Columns[0].Text=ascending129?"时间 ↑":"时间 ↓";reset();if(list.Items.Count>0)list.TopItem=list.Items[0];};
  time.SelectedIndexChanged+=(s,e)=>reset();kind.SelectedIndexChanged+=(s,e)=>reset();
  foreach(var cb in new[]{grouped,offline,raw})cb.CheckedChanged+=(s,e)=>reset();
  var debounce95=new Timer{Interval=150};debounce95.Tick+=(s,e)=>{debounce95.Stop();reset();};
@@ -256,7 +354,8 @@ local created={}")
  var files=selected().Select(x=>x.path).ToArray();
  Confirm93(tab,files);
  });
- B6(bar,"对比版本",async ()=>{
+ Button compare130=null;compare130=B6(bar,"对比版本",async ()=>{
+ compare130.Enabled=false;compare130.Text="对比中…";
  try{
  var x=one();
  var other=rows.Where(y=>!CI.Equals(y.path,x.path)&&!y.folder&&y.key!=null&&CI.Equals(y.group,x.group)&&CI.Equals(Path.GetExtension(y.path),Path.GetExtension(x.path)))
@@ -269,15 +368,16 @@ local created={}")
  string summary=(same?"内容一致":"内容不同")+"\r\n当前："+x.path+"\r\n对照："+other.path;
  if(Importable(other.path)){if(MessageBox.Show(tab,summary+"\r\n预览对照文件？","版本对比",MessageBoxButtons.YesNo)==DialogResult.Yes)Peek(other.path);}
  else MessageBox.Show(tab,summary);
- }catch(Exception ex){if(!tab.IsDisposed)MessageBox.Show(tab,ex.Message);}
+ }catch(Exception ex){if(!tab.IsDisposed)MessageBox.Show(tab,ex.Message);}finally{if(!tab.IsDisposed){compare130.Enabled=true;compare130.Text="对比版本";}}
  });
- B6(bar,"永久保存",async ()=>{
- try{var files=selected().Select(x=>x.path).ToArray();if(files.Length==0||files.Any(Directory.Exists))throw new IOException("请展开文件夹并选中要复制的文件");
+ Button save130=null;save130=B6(bar,"永久保存",async ()=>{
+ if(transfer6||pendingExit127){count.Text="请等待当前文件操作结束";return;}save130.Enabled=false;save130.Text="准备复制…";transfer6=true;
+ try{var picked130=selected();var files=picked130.Select(x=>x.path).ToArray();if(files.Length==0||picked130.Any(x=>x.folder))throw new IOException("请展开文件夹并选中要复制的文件");
  using(var dlg=new FolderBrowserDialog{Description="复制到工作目录，重名自动编号，原文件保留"}){
  if(dlg.ShowDialog(tab)!=DialogResult.OK)return;string dir=dlg.SelectedPath;
  if(sources.Concat(Read6("wx90")).Any(root=>Under(dir,root))||Source713(dir+"\\file","")=="企业微信")throw new IOException("请选择监听目录和企微缓存之外的工作目录。");
- count.Text="复制中…";var msg=await Task.Run(()=>Save92(dir,files));if(!tab.IsDisposed)count.Text=msg;}}
- catch(Exception ex){if(!tab.IsDisposed)MessageBox.Show(tab,ex.Message);}});
+ save130.Text="复制中…";count.Text="复制中…";var msg=await Task.Run(()=>Save92(dir,files));if(!tab.IsDisposed)count.Text=msg;}}
+ catch(Exception ex){if(!tab.IsDisposed)MessageBox.Show(tab,ex.Message);}finally{transfer6=false;if(!tab.IsDisposed){save130.Enabled=true;save130.Text="永久保存";}}});
  B6(bar,"收藏 / 取消",()=>{var sel=selected();bool remove=sel.All(x=>fav.Contains(x.path));foreach(var x in sel)if(remove)fav.Remove(x.path);else fav.Add(x.path);Directory.CreateDirectory(home);File.WriteAllLines(Local("favorites92"),fav);render();});
  B6(bar,"标为已处理",()=>{var sel=selected().Where(x=>x.key!=null).ToArray();if(sel.Length==0)throw new IOException("请选择文件");done=read("done90");foreach(var x in sel)done.Add(x.key);Directory.CreateDirectory(home);File.WriteAllLines(Local("done90"),done);render();});
  B6(bar,"恢复待处理",()=>{done=read("done90");foreach(var x in selected())done.Remove(x.key);File.WriteAllLines(Local("done90"),done);render();});
@@ -285,8 +385,9 @@ local created={}")
  var existing=rows.FirstOrDefault(y=>CI.Equals(y.archive,x.path)&&Directory.Exists(y.path));
  if(existing!=null){Process.Start("explorer.exe",Q(existing.path));return;}Unpack6(x.path);});
  B6(bar,"核对并回收 ZIP",()=>{var x=one();ZipReview6(x.archive??x.path);});
- var timer=new Timer{Interval=800};
- timer.Tick+=(s,e)=>{if(Visible&&!moving82&&!tab.IsDisposed&&tab.Visible&&tabs.SelectedTab==tab&&(version!=history713||++tick%6==0))load(false);};
+ DownloadMenu129(list,selected,preview,()=>{signature=null;load(true);},count);
+ var timer=new Timer{Interval=800};tab.VisibleChanged+=(s,e)=>{timer.Enabled=tab.Visible;if(tab.Visible)load(false);};
+ timer.Tick+=(s,e)=>{if(Visible&&!moving82&&!tab.IsDisposed&&tab.Visible&&tabs.SelectedTab==tab&&(sync130.dirty||version!=history713||++tick%6==0))load(false);};
  tab.Disposed+=(s,e)=>timer.Dispose();load(false);timer.Start();
  }
 }

@@ -33,11 +33,12 @@ partial class OKFile {
  long stamp=System.Threading.Interlocked.Read(ref pulse);
  long gap=clock.ElapsedMilliseconds-stamp;
  if(gap>=5000&&gap<120000&&System.Threading.Interlocked.Exchange(ref reported,stamp)!=stamp)
- Log82("ui-stall-ms="+gap,null);
+ {delayed130=true;Log82("ui-stall-ms="+gap,null);}
  },null,2000,2000);
  Disposed+=(s,e)=>{monitor.Dispose();beat.Dispose();};
  beat.Tick+=(s,e)=>{
  System.Threading.Interlocked.Exchange(ref pulse,clock.ElapsedMilliseconds);
+ if(delayed130){delayed130=false;status.Text="界面已恢复 · 可重新进入电脑清理核对上次结果";}
  long now=clock.ElapsedMilliseconds,gap=now-previous;previous=now;
  if(gap<1800||gap>120000||now-lastReport<30000||halt)return;
  lastReport=now;

@@ -54,7 +54,7 @@ partial class OKFile {
  switch63=new ToolStripMenuItem("资源管理器快速预览"){Checked=opts6.Contains(lookKey63)};
  switch63.Click+=(s,e)=>SetLook63(!switch63.Checked);tray.ContextMenuStrip.Items.Insert(0,switch63);
  var pulse=new Timer{Interval=100};
- pulse.Tick+=(s,e)=>{Refresh110();pulse.Interval=target6==IntPtr.Zero?100:45;};
+ pulse.Tick+=(s,e)=>{Refresh110();pulse.Interval=target6==IntPtr.Zero?(Visible?160:250):55;};
  pulse.Start();FormClosed+=(s,e)=>{pulse.Dispose();Clear110();};}
  Process prev7;int preview080;
  static bool ClickFile080(string path){return !String.IsNullOrWhiteSpace(path)&&System.Text.RegularExpressions.Regex.IsMatch(path,@"(?i)\.(wav|mp4|m4v|mov|wmv|avi|mkv|webm|mp3|m4a|aac|flac|wma|ogg|png|bmp|jpg|jpeg|gif|tif|tiff|ico|webp)$");}
