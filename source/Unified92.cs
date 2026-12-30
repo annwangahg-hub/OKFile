@@ -164,7 +164,7 @@ local created={}")
  if(!x.folder&&x.key==null){try{var fi=new FileInfo(x.path);if(fi.Exists){x.key=Key90(fi);x.size=fi.Length;}else x.note="原文件不在";}catch(IOException){x.note="不可用";}catch(UnauthorizedAccessException){x.note="不可用";}}
  rows[x.path]=x;};
  foreach(var line in log){
- var a=line.Split('\t');DateTime at;if(a.Length<3||!DownloadPath82(a[2])||!DateTime.TryParse(a[0],out at))continue;
+ var a=line.Split('\t');DateTime at;if(a.Length<3||!VisibleDownloadPath(a[2])||!DateTime.TryParse(a[0],out at))continue;
  var src=Source713(a[2],a.Length>3?a[3]:"");
  foreach(var l in origins){var pair=l.Split('\t');if(pair.Length==2&&Under(a[2],pair[0])){src=pair[1];break;}}
  var folder=Output91(a);
@@ -192,6 +192,7 @@ local created={}")
  foreach(var f in c.files){
  if(!SafeNode(f)||(f.Attributes&FileAttributes.Hidden)!=0||Regex.IsMatch(f.Name,@"(?i)^(\.|~)|\.(crdownload|download|part|partial|tmp|temp|aria2|opdownload)$"))continue;
  bool isDir=f is DirectoryInfo;
+ if(!isDir&&IsLocalStateFile(f.Name))continue;
  if(isDir&&folders.Contains(f.FullName)&&!rows.ContainsKey(f.FullName))continue;
  Asset92 x;
  if(!rows.TryGetValue(f.FullName,out x)){

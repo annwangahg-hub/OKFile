@@ -100,12 +100,17 @@ partial class OKFile{
  foreach(var month in months)yield return month;
  }
  }
+ // Download views only. Do not classify extensionless files in general as noise.
+ static bool IsLocalStateFile(string name){return CI.Equals(name,"Local State");}
+ static bool VisibleDownloadPath(string path){
+ return DownloadPath82(path)&&!IsLocalStateFile(Path.GetFileName(path));
+ }
  static Dictionary<string,string> Snapshot(string path){
  var found=new Dictionary<string,string>(StringComparer.OrdinalIgnoreCase);
  var root=new DirectoryInfo(path);
  foreach(var folder in WatchFolders73(root)){
  foreach(var f in folder.EnumerateFiles()){
- try{if(!Regex.IsMatch(f.Name,@"^(\.|~)|\.(crdownload|download|part|partial|tmp|temp|aria2|opdownload)$",RegexOptions.IgnoreCase)&&(f.Attributes&(FileAttributes.ReparsePoint|FileAttributes.System|FileAttributes.Offline|FileAttributes.Hidden))==0)
+ try{if(!IsLocalStateFile(f.Name)&&!Regex.IsMatch(f.Name,@"^(\.|~)|\.(crdownload|download|part|partial|tmp|temp|aria2|opdownload)$",RegexOptions.IgnoreCase)&&(f.Attributes&(FileAttributes.ReparsePoint|FileAttributes.System|FileAttributes.Offline|FileAttributes.Hidden))==0)
  found[f.FullName]=f.Length+"-"+f.LastWriteTimeUtc.Ticks;}catch(IOException){}}
  }return found;}
  static string Digest(string p){using(var h=SHA256.Create())using(var stream=File.OpenRead(p))return Convert.ToBase64String(h.ComputeHash(stream));}
@@ -276,7 +281,26 @@ partial class OKFile{
  static void MakeZip(string path,string name){
  using(var stream=File.Open(path,FileMode.CreateNew,FileAccess.Write))using(var archive=new ZipArchive(stream,ZipArchiveMode.Create))
  using(var w=new StreamWriter(archive.CreateEntry(name).Open()))w.Write("OKFile");}
- static int ZipTest(){int ct713=CenterTest713();if(ct713!=0)return ct713;
+ static int LocalStateTest(){
+ var dir=Directory.CreateDirectory(Path.Combine(home,"state-"+Guid.NewGuid().ToString("N"))).FullName;
+ var tracker=new Tracker(Snapshot(dir));
+ var state=Path.Combine(dir,"Local State");
+ File.WriteAllText(state,"fixture");
+ if(Snapshot(dir).ContainsKey(state)||VisibleDownloadPath(state)||VisibleDownloadPath(Path.Combine(dir,"local STATE")))return 209;
+ var wav=Path.Combine(dir,"Local State.wav");
+ File.WriteAllText(wav,"audio");
+ for(int i=0;i<2;i++)if(tracker.Next(Snapshot(dir))!=null)return 210;
+ if(tracker.Next(Snapshot(dir))!=wav)return 211;
+ var other=Path.Combine(dir,"LICENSE");
+ File.WriteAllText(other,"keep");
+ var log=new[]{state,wav,other}.Select(path=>"2026-12-30 09:00:00\t已接收\t"+path+"\t").ToArray();
+ foreach(var roots in new[]{new string[0],new[]{dir}}){
+ var rows=new Index92().Scan(roots,log,new string[0],new HashSet<string>(CI),true);
+ if(rows.Count!=2||!rows.Any(x=>x.path==wav)||!rows.Any(x=>x.path==other))return 212;}
+ if(!Snapshot(dir).ContainsKey(other)||File.ReadAllText(state)!="fixture")return 213;
+ return 0;
+ }
+ static int ZipTest(){int stateCheck=LocalStateTest();if(stateCheck!=0)return stateCheck;int ct713=CenterTest713();if(ct713!=0)return ct713;
  string folder=Path.Combine(home,"downloads");Directory.CreateDirectory(folder);
  MakeZip(Path.Combine(folder,"old.zip"),"old.txt");
  var tracker=new Tracker(Snapshot(folder));string p=Path.Combine(folder,"素材.zip");

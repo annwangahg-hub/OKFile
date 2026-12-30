@@ -97,7 +97,7 @@ partial class OKFile{
  var homeForm=Window6("首页",850,580);
  var rowsHome=new ListView{Dock=DockStyle.Fill,View=View.Details,FullRowSelect=true,MultiSelect=false,BorderStyle=BorderStyle.None,BackColor=Color.FromArgb(252,249,249)};
  rowsHome.Columns.Add("最近下载",Px(340));rowsHome.Columns.Add("时间",Px(180));rowsHome.Columns.Add("状态",Px(125));rowsHome.Columns.Add("位置",Px(630));
- foreach(var line in Read6("downloads6").Take(30)){var a=line.Split('\t');if(a.Length>2&&DownloadPath82(a[2]))rowsHome.Items.Add(new ListViewItem(new[]{Path.GetFileName(a[2]),a[0],a[1],a[2]}){Tag=a[2]});}
+ foreach(var line in Read6("downloads6").Take(30)){var a=line.Split('\t');if(a.Length>2&&VisibleDownloadPath(a[2]))rowsHome.Items.Add(new ListViewItem(new[]{Path.GetFileName(a[2]),a[0],a[1],a[2]}){Tag=a[2]});}
  ClickList080(rowsHome,i=>rowsHome.Items[i].Tag as string);
  var title=new Label{Text="文件库  "+all.Count+" 项     /     扫描目录  "+roots.Count+" 个     /     下载监听  "+(zipReady?"运行中":"未启动"),Height=Px(72),Dock=DockStyle.Top,TextAlign=ContentAlignment.MiddleLeft,Padding=new Padding(Px(16),0,0,0),Font=new Font(Font.FontFamily,12,FontStyle.Bold)};
  homeForm.Controls.Add(rowsHome);homeForm.Controls.Add(title);Mount080(homeForm,"首页");

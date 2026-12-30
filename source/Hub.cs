@@ -109,7 +109,7 @@ void Hub(int initial=0){
  if(k==4)return bag.Select(x=>new Entry6(x)).ToList();
  if(k==9)return Audit6(dirs);
  var log=Read6(new[]{"pins6","clip6","history6","downloads6"}[k-5]);
- return log.Select(x=>x.Split('\t')).Where(r=>r.Length>=(k==5?2:k==6?1:4)).Select(r=>k==5?new Entry6(r[0],r[1]):k==6?new Entry6(r[0]):new Entry6(r[2],r[1]+"   "+r[3],-1,DateTime.Parse(r[0])){raw=r}).ToList();}).ContinueWith(task=>{
+ return log.Select(x=>x.Split('\t')).Where(r=>r.Length>=(k==5?2:k==6?1:4)&&(k!=8||VisibleDownloadPath(r[2]))).Select(r=>k==5?new Entry6(r[0],r[1]):k==6?new Entry6(r[0]):new Entry6(r[2],r[1]+"   "+r[3],-1,DateTime.Parse(r[0])){raw=r}).ToList();}).ContinueWith(task=>{
  var failure=task.Exception;
  try{BeginInvoke((MethodInvoker)(()=>{
  if(d.IsDisposed||d.Disposing||token!=epoch||page.SelectedIndex!=k)return;
@@ -156,7 +156,7 @@ uint seq6;bool reading95;
  }
 void Hot6(){Sync110();seq6=GetClipboardSequenceNumber();}
 List<Entry6> Audit6(string[] dirs){
- var a=new List<Entry6>();foreach(string dir in (dirs.Length==0?new[]{DefaultDownloads()}:dirs).Distinct(CI))try{foreach(var f in new DirectoryInfo(dir).EnumerateFiles())if(SafeNode(f))a.Add(new Entry6(f.FullName,"",f.Length,f.LastWriteTime));}catch(IOException){}catch(UnauthorizedAccessException){}
+ var a=new List<Entry6>();foreach(string dir in (dirs.Length==0?new[]{DefaultDownloads()}:dirs).Distinct(CI))try{foreach(var f in new DirectoryInfo(dir).EnumerateFiles())if(SafeNode(f)&&!IsLocalStateFile(f.Name))a.Add(new Entry6(f.FullName,"",f.Length,f.LastWriteTime));}catch(IOException){}catch(UnauthorizedAccessException){}
  foreach(var g in a.GroupBy(x=>x.bytes)){bool dup=g.Key>0&&g.Count()>1;foreach(var x in g)x.note=(dup?"同大小 · 待核实 ":"")+(x.date<DateTime.Today.AddDays(-30)?"超过 30 天":"近期");}return a.OrderByDescending(x=>x.bytes).ToList();}
 async void Weekly6(){if(!opts6.Contains("每周下载体检"))return;
  DateTime last;if(DateTime.TryParse(Read6("audit6").FirstOrDefault(),out last)&&last.AddDays(7)>DateTime.Now)return;

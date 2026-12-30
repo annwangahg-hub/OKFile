@@ -53,7 +53,7 @@ partial class OKFile{
  var rows=new List<Row90>();var visited=new HashSet<string>(CI);var done=new HashSet<string>(handled,CI);
  Action<string> add=p=>{
  if(!visited.Add(p))return;
- try{var f=new FileInfo(p);if(!f.Exists||(f.Attributes&(FileAttributes.System|FileAttributes.ReparsePoint|FileAttributes.Hidden|FileAttributes.Offline))!=0||Regex.IsMatch(f.Name,@"(?i)^(\.|~)|\.(crdownload|download|part|partial|tmp|temp|aria2|opdownload)$"))return;
+ try{var f=new FileInfo(p);if(IsLocalStateFile(f.Name)||!f.Exists||(f.Attributes&(FileAttributes.System|FileAttributes.ReparsePoint|FileAttributes.Hidden|FileAttributes.Offline))!=0||Regex.IsMatch(f.Name,@"(?i)^(\.|~)|\.(crdownload|download|part|partial|tmp|temp|aria2|opdownload)$"))return;
  string id=Key90(f);bool ready=done.Contains(id);if(ready&&!includeDone)return;
  rows.Add(new Row90(ready?"已处理":"待处理",f.Name,Path.GetFileName(f.DirectoryName)+" · "+fmt(f.Length),p,"",f.LastWriteTime.ToString("yyyy-MM-dd HH:mm:ss")){key=id});}
  catch(IOException){}catch(UnauthorizedAccessException){}};
