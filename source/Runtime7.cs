@@ -46,7 +46,7 @@ partial class OKFile{
  if(halt||IsDisposed||Disposing)return;
  if(busy||transfer6||refreshing||unpacking)throw new IOException("有其他任务在运行，请稍后再试。");
  started=transfer6=true;
- await Task.Run(()=>MoveChecked135(p,dest,size,stamp));
+ await Task.Run(()=>{var guardRoots=Protected141();if(guardRoots.Count>0)Guard100(guardRoots,new[]{p},System.Threading.CancellationToken.None);MoveChecked135(p,dest,size,stamp);});
  moved=true;Track("移动",p,dest);AfterMove135(p,dest);Save(false);
  if(!halt&&!IsDisposed&&!Disposing&&refresh6!=null)refresh6();
  }catch(Exception ex){
@@ -57,7 +57,7 @@ partial class OKFile{
  async void Card7(string p){try{
  var c=new Candidate(new FileInfo(p)){why="手动选择的下载文件",kind="下载文件",keep=true};
  if(!PreviewPlan(this,new List<Candidate>{c},false))return;
- await Task.Run(()=>ValidateItem(c,Exclusions()));Recycle(c);Track("回收",p,"");
+ await Task.Run(()=>{Protect141(new[]{p});ValidateItem(c,Exclusions());});Recycle(c);Track("回收",p,"");
  }catch(Exception e){MessageBox.Show(e.Message);}}
  Peaks6 Cache7(string path){
  if(Read6("prefs6").Contains("停用波形缓存"))return Peaks6.Read(path);

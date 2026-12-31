@@ -76,7 +76,7 @@ partial class OKFile {
  if(seq!=preview080)return;old.Dispose();prev7=null;
  }
  if(seq!=preview080||halt||IsDisposed)return;
- prev7=Process.Start(new ProcessStartInfo(Application.ExecutablePath,(direct?"--download-look ":"--look ")+Q(path)){UseShellExecute=false});
+ prev7=Process.Start(new ProcessStartInfo(Application.ExecutablePath,(direct?"--download-look ":"--look ")+Q(path)){UseShellExecute=false});if(prev7!=null)Record140("启动预览",path);
  }catch(Exception e){if(seq==preview080&&!halt)MessageBox.Show(e.Message);}
  }
  void ClickList080(ListView lv,Func<int,string> path){

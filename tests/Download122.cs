@@ -1,4 +1,4 @@
-using System;using System.IO;using System.Reflection;using System.Linq;using System.Windows.Forms;using System.Drawing;using System.Collections.Generic;
+﻿using System;using System.IO;using System.Reflection;using System.Linq;using System.Windows.Forms;using System.Drawing;using System.Collections.Generic;
 class Download122 {
 [System.Runtime.InteropServices.DllImport("user32.dll")]static extern bool IsWindowVisible(IntPtr h);
 [STAThread] static int Main(){
@@ -23,6 +23,8 @@ System.Threading.Thread.Sleep(650);Application.DoEvents();
 ask("乙.mp4");ask("甲.WAV");ask("skip.txt");ask("丙.wav");Application.DoEvents();
 var paths=((List<string>)get("pending122")).ToArray();
 if(get("prompt122")!=tip||paths.Length!=3||!tip.Controls.OfType<Label>().Single().Text.Contains("甲.wav → 乙.mp4 → 丙.wav"))throw new Exception("batch");
+var buttons=tip.Controls.OfType<FlowLayoutPanel>().Single().Controls.OfType<Button>().ToArray();
+if(buttons.Count(b=>b.Text=="打开")!=1||buttons.Any(b=>b.Text=="预览"))throw new Exception("open action");
 int gap=(int)t.GetMethod("DownloadGap122",flags).Invoke(null,new object[]{paths.Length});
 if(gap!=0)throw new Exception("gap");
 var lua=(string)t.GetMethod("Sequential100",flags).Invoke(null,new object[]{paths,"result",gap});File.WriteAllText("actual.lua",lua);

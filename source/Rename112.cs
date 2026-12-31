@@ -67,14 +67,18 @@ partial class OKFile{
  Button apply=null;
  Action refresh=async()=>{int id=++gen;apply.Enabled=false;info.Text="核对预览中…";await Task.Delay(180);if(!f.IsDisposed&&id==gen)await preview(id);};
  Action addRule=()=>{if(!draft)return;var r=current();r.Make();rules.Items.Add(r);draft=false;a.Clear();b.Clear();draft=false;refresh();};
- apply=B6(bottom,"执行改名",()=>{
+ apply=B6(bottom,"执行改名",async()=>{
  if(busy||renderPending||loading){info.Text="请等待当前任务完成";return;}
  var ready=plan.Where(c=>c.issue=="").ToList();int id=gen;
  if(ready.Count==0||plan.Any(c=>c.issue!=""&&c.issue!="不变"))return;
  if(MessageBox.Show(this,"将修改 "+ready.Count+" 个文件名，工程引用不会自动更新。只保留上一次撤销记录。继续吗？","确认改名",MessageBoxButtons.YesNo,MessageBoxIcon.Warning,MessageBoxDefaultButton.Button2)!=DialogResult.Yes||id!=gen)return;
  StopSound();apply.Enabled=false;
- try{Commit(ready,false);files.Clear();plan.Clear();grid.VirtualListSize=0;info.Text="已改名 "+ready.Count+" 项。可撤销上次改名。";}
- catch{refresh();throw;}});
+ try{
+ var guardRoots=Protected141();
+ if(guardRoots.Count>0)await System.Threading.Tasks.Task.Run(()=>Guard100(guardRoots,ready.Select(c=>c.file.path),System.Threading.CancellationToken.None));
+ if(apply.IsDisposed||id!=gen||busy||loading)return;
+ Commit(ready,false,true);files.Clear();plan.Clear();grid.VirtualListSize=0;info.Text="已改名 "+ready.Count+" 项。可撤销上次改名。";}
+ catch(Exception err140){if(!apply.IsDisposed){refresh();MessageBox.Show(err140.Message,"批量改名");}}});
  apply.Enabled=false;apply.BackColor=Color.FromArgb(238,205,219);
  B6(bottom,"撤销上次改名",()=>{Rename(true);refresh();});
  B6(bottom,"重新核对",refresh);

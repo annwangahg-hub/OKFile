@@ -17,7 +17,7 @@ partial class OKFile {
  menu.Items.Add(command);return command;};
  Func<string[]> paths=()=>selected().Select(x=>x.path).ToArray();
  Func<string> single=()=>paths().Single();
- var open=add("打开",()=>{var p=single();if(!File.Exists(p)&&!Directory.Exists(p))throw new IOException("项目已移动或删除");Process.Start(new ProcessStartInfo(p){UseShellExecute=true});});
+ var open=add("打开",()=>{var p=single();if(!File.Exists(p)&&!Directory.Exists(p))throw new IOException("项目已移动或删除");Open140(p);});
  var peek=add("快速预览",preview);peek.ShortcutKeyDisplayString="空格";
  var locate=add("在资源管理器中显示",()=>Locate6(single()));
  menu.Items.Add(reaper);menu.Items.Add(new ToolStripSeparator());
@@ -71,10 +71,10 @@ partial class OKFile {
  try{
  message.Text="正在复核下载文件…";
  var safe=await Task.Run(()=>Exclusions());
- var batch=await Task.Run(()=>{var roots=Read6("rpp100");if(roots.Count>0)Guard100(roots,targets.Select(x=>x.path),System.Threading.CancellationToken.None);
+ var batch=await Task.Run(()=>{var roots=Protected141();if(roots.Count>0)Guard100(roots,targets.Select(x=>x.path),System.Threading.CancellationToken.None);
  return targets.Select(x=>Prepare129(x,safe)).ToList();});
  if(list.IsDisposed||pendingExit127||!PreviewPlan(this,batch,false)||pendingExit127)return;
- await Task.Run(()=>{var roots=Read6("rpp100");if(roots.Count>0)Guard100(roots,batch.Select(z=>z.p),System.Threading.CancellationToken.None);});
+ await Task.Run(()=>{var roots=Protected141();if(roots.Count>0)Guard100(roots,batch.Select(z=>z.p),System.Threading.CancellationToken.None);});
  using(var bin=new Bin94())foreach(var c in batch){
  await bin.Run(()=>Recycle(c,()=>{try{ValidateItem(c,safe);return true;}catch{return false;}}));
  n++;Track("回收",c.p,"");}
@@ -301,11 +301,17 @@ local created={}")
  total=match.Count;page=Math.Max(0,Math.Min(page,(total==0?0:(total-1)/limit)));
  list.BeginUpdate();try{
  list.Items.Clear();list.Groups.Clear();list.ShowGroups=grouped.Checked;
+ string project140="",rules140="";
+ try{project140=Config140("project","");if(project140!="")rules140=Config140("rules",Rules140);}catch(Exception ex){Log82("classification",ex);}
  var display125=new List<ListViewItem>(limit);var groups=new Dictionary<string,ListViewGroup>(CI);
  foreach(var x in match.Skip(page*limit).Take(limit)){
  string prefix=x.folder?(folded.Contains(x.path)||x.archive==null&&!expanded.Contains(x.path)?"▶ ":"▼ "):x.parent!=null?"    · ":"";
  string state=x.key!=null&&done.Contains(x.key)?"已处理":x.status;
  var item=new ListViewItem(new[]{x.when.ToString("MM-dd HH:mm:ss"),x.src,prefix+(fav.Contains(x.path)?"★ ":"")+Path.GetFileName(x.path),x.kind,state,(x.version+" "+x.pair+" "+x.note).Trim(),x.path}){Tag=x.path,Name=x.folder?"folder91":"",ToolTipText=x.path};
+ if(!x.folder&&project140!="")try{
+ var folder140=Route140(project140,rules140,x.path,x.src);
+ if(folder140!=null){item.SubItems[5].Text+=" · 建议 "+Path.GetFileName(folder140);item.ToolTipText+="\r\n建议归类到 "+folder140;}
+ }catch(Exception ex){project140="";Log82("classification",ex);}
  if(CI.Equals(x.path,latest130))item.BackColor=Color.FromArgb(255,222,234);else if(x.folder)item.BackColor=Color.FromArgb(249,232,239);
  if(grouped.Checked){ListViewGroup g;if(!groups.TryGetValue(x.group,out g)){g=new ListViewGroup(x.group);groups[x.group]=g;list.Groups.Add(g);}item.Group=g;}
  if(prior.Contains(x.path))item.Selected=true;display125.Add(item);}
@@ -431,6 +437,7 @@ local created={}")
  if(existing!=null){Process.Start("explorer.exe",Q(existing.path));return;}Unpack6(x.path);});
  B6(bar,"核对并回收 ZIP",()=>{var x=one();ZipReview6(x.archive??x.path);});
  DownloadMenu129(list,selected,preview,()=>{signature=null;load(true);},count);
+ Menu140(list.ContextMenuStrip,()=>selected().Select(x=>x.path).ToArray(),p=>map[p].src,render);
  top.ResumeLayout(false);bar.ResumeLayout(false);filters.ResumeLayout(false);tab.ResumeLayout(true);
  var timer=new Timer{Interval=250};tab.VisibleChanged+=(s,e)=>{timer.Enabled=tab.Visible;if(tab.Visible)load(false);};
  timer.Tick+=(s,e)=>{if(Visible&&!moving82&&!tab.IsDisposed&&tab.Visible&&tabs.SelectedTab==tab&&(sync130.dirty||version!=history713||++tick%18==0))load(false);};

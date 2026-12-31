@@ -53,7 +53,7 @@ partial class OKFile{
  var origins713=Read6("downloadOrigins713");
  Action<string> add=label=>{using(var picker=new FolderBrowserDialog{Description=label,ShowNewFolderButton=false}){if(picker.ShowDialog(f)==DialogResult.OK){if(!dirs.Items.Cast<string>().Contains(picker.SelectedPath,CI))dirs.Items.Add(picker.SelectedPath);origins713.RemoveAll(x=>CI.Equals(x.Split((char)9)[0],picker.SelectedPath));if(label.Contains("微信"))origins713.Insert(0,picker.SelectedPath+"\t"+(label.Contains("企业")?"企业微信":"微信"));}}};
  btn("+ 下载目录",()=>add("选择任意下载目录"));btn("+ 微信",()=>add("请选择微信的接收文件夹，例如 msg\\file 或 FileStorage\\File"));btn("+ 企业微信",()=>add("请选择企业微信的接收文件夹，例如 FileRecv"));btn("移出监听",()=>{if(dirs.SelectedIndex>=0)dirs.Items.RemoveAt(dirs.SelectedIndex);});
- put(a,new Label{Text="只处理开启后新出现的文件。监听目录顶层和直接下级的 YYYY-MM 月份目录。\r\n微信和企业微信请选择实际接收目录，不读取聊天记录。保存后以当时文件为基线。\r\n原文件留在原位。自动解压会在同级新建文件夹，请仅选择可信目录。\r\n"+(File.Exists(Seven)?"已检测到 7-Zip   ·   支持 ZIP / 7Z / RAR":"未检测到 7-Zip   ·   暂仅支持 ZIP")},14,212,687,115);
+ put(a,new Label{Text="只处理开启后新出现的文件。监听目录顶层和直接下级的 YYYY-MM 月份目录。\r\n微信和企业微信请选择实际接收目录，不读取聊天记录。保存后以当时文件为基线。\r\n企微仅监测目录变化，压缩包需手动解压。其他来源自动解压到同级新文件夹。\r\n"+(File.Exists(Seven)?"已检测到 7-Zip   ·   支持 ZIP / 7Z / RAR":"未检测到 7-Zip   ·   暂仅支持 ZIP")},14,212,687,115);
  put(b,new Label{Text="每行一条，按从上到下首条匹配。扩展名（分号分隔或 *） | 文件名包含 | 分类名 | 动作\r\n动作可用 标记、解压、跳过。分类只显示在处理记录中。解压还需开启总开关。"},12,15,695,59);
  var edit=new TextBox{Multiline=true,ScrollBars=ScrollBars.Both,WordWrap=false,Text=rules};put(b,edit,12,78,690,213);
  put(b,new Label{Text="例   zip;7z | Foley | 拟音素材 | 解压\r\n未匹配的普通文件只记录，压缩包跟随自动解压开关。"},12,305,685,60);
@@ -100,17 +100,22 @@ partial class OKFile{
  foreach(var month in months)yield return month;
  }
  }
- // Download views only. Do not classify extensionless files in general as noise.
+ // Snapshot polling and immediate create/rename alerts must agree.
+ static bool IgnoreDownloadName140(string name){
+ return IsLocalStateFile(name)||Regex.IsMatch(name,@"(?i)^(\.|~)|\.(crdownload|download|part|partial|tmp|temp|aria2|opdownload)$");
+ }
  static bool IsLocalStateFile(string name){return CI.Equals(name,"Local State");}
  static bool VisibleDownloadPath(string path){
  return DownloadPath82(path)&&!IsLocalStateFile(Path.GetFileName(path));
  }
- static Dictionary<string,string> Snapshot(string path){
+ static Dictionary<string,string> Snapshot(string path){return Snapshot142(path,new string[0]);}
+ static Dictionary<string,string> Snapshot142(string path,string[] roots){
+ bool passive=WeCom142(Path.Combine(path,"_"),roots);
  var found=new Dictionary<string,string>(StringComparer.OrdinalIgnoreCase);
  var root=new DirectoryInfo(path);
  foreach(var folder in WatchFolders73(root)){
  foreach(var f in folder.EnumerateFiles()){
- try{if(!IsLocalStateFile(f.Name)&&!Regex.IsMatch(f.Name,@"^(\.|~)|\.(crdownload|download|part|partial|tmp|temp|aria2|opdownload)$",RegexOptions.IgnoreCase)&&(f.Attributes&(FileAttributes.ReparsePoint|FileAttributes.System|FileAttributes.Offline|FileAttributes.Hidden))==0)
+ try{if(!IgnoreDownloadName140(f.Name)&&(!(passive||WeCom142(f.FullName,roots))||Resident142(f.Attributes,f.Length))&&(f.Attributes&(FileAttributes.ReparsePoint|FileAttributes.System|FileAttributes.Offline|FileAttributes.Hidden))==0)
  found[f.FullName]=f.Length+"-"+f.LastWriteTimeUtc.Ticks;}catch(IOException){}}
  }return found;}
  static string Digest(string p){using(var h=SHA256.Create())using(var stream=File.OpenRead(p))return Convert.ToBase64String(h.ComputeHash(stream));}
@@ -143,27 +148,39 @@ partial class OKFile{
  }
  bool zipReady;
  async void WatchAll(){zipReady=false;Record("正在后台读取监听目录…");
- int id=++generation;var dirs=sources.ToArray();var trackers=new Dictionary<string,Tracker>();var latest=new Dictionary<string,Dictionary<string,string>>();var retries=new Dictionary<string,int>();
+ int id=++generation;var dirs=sources.ToArray();var initialRoots=WeComRoots142();var trackers=new Dictionary<string,Tracker>();var latest=new Dictionary<string,Dictionary<string,string>>();var retries=new Dictionary<string,int>();
  downloadsButton.Text="下载管理";
  var changed93=new System.Collections.Concurrent.ConcurrentDictionary<string,byte>();var fallback93=new System.Collections.Concurrent.ConcurrentDictionary<string,byte>();var watchers=new List<FileSystemWatcher>();early713.Clear();try{
- foreach(string folder in dirs)try{latest[folder]=await Task.Run(()=>Snapshot(folder));if(halt||id!=generation)return;trackers[folder]=new Tracker(latest[folder]);Fast713(folder,id,watchers,()=>changed93[folder]=1,()=>fallback93[folder]=1);try{await Initial713(folder,latest[folder],id);}catch(Exception err){Record("离线记录失败 "+err.Message);}if(halt||id!=generation)return;}catch(Exception ex){Record("目录不可用 "+folder+" "+ex.Message);}
+ foreach(string folder in dirs)try{latest[folder]=await Task.Run(()=>Snapshot142(folder,initialRoots));if(halt||id!=generation)return;trackers[folder]=new Tracker(latest[folder]);Fast713(folder,id,watchers,()=>changed93[folder]=1,()=>fallback93[folder]=1);try{await Initial713(folder,latest[folder],id);}catch(Exception err){Record("离线记录失败 "+err.Message);}if(halt||id!=generation)return;}catch(Exception ex){Record("目录不可用 "+folder+" "+ex.Message);}
  zipReady=true;Record("已监听 "+trackers.Count+" 个目录");
  int cycle62=0;while(!halt&&generation==id){
  await Task.Delay(2500);if(halt||id!=generation)return;
- if(paused6)continue;bool reconcile93=cycle62++%24==0;if(reconcile93)Poll62(dirs,id);var jobs=new List<string>();
+ if(paused6)continue;bool reconcile93=cycle62++%24==0;if(reconcile93)Poll62(dirs,id);var jobs=new List<string>();var passiveRoots=WeComRoots142();
  foreach(var folder in dirs){
- byte signal93;if(!changed93.TryRemove(folder,out signal93)&&!reconcile93&&!fallback93.ContainsKey(folder)&&trackers.ContainsKey(folder)&&!trackers[folder].Pending93)continue;try{var snap=await Task.Run(()=>Snapshot(folder));if(halt||id!=generation)return;
+ byte signal93;if(!changed93.TryRemove(folder,out signal93)&&!reconcile93&&!fallback93.ContainsKey(folder)&&trackers.ContainsKey(folder)&&!trackers[folder].Pending93)continue;try{var snap=await Task.Run(()=>Snapshot142(folder,passiveRoots));if(halt||id!=generation)return;
  latest[folder]=snap;if(!trackers.ContainsKey(folder)){trackers[folder]=new Tracker(snap);Fast713(folder,id,watchers,()=>changed93[folder]=1,()=>fallback93[folder]=1);await Initial713(folder,snap,id);if(halt||generation!=id)return;}
  string path=trackers[folder].Next(snap);if(path!=null)jobs.Add(path);if(trackers[folder].Dirty){var saved=trackers[folder].Known();string file713=Base713(folder);try{await Task.Run(()=>Save713(file713,saved));trackers[folder].Dirty=false;}catch(Exception err){Record("监听记录失败 "+err.Message);}}}
  catch(Exception){if(trackers.Remove(folder))Record("目录暂不可用 "+folder);latest.Remove(folder);}}
  if(jobs.Count==0)continue;
- var files=latest.Values.SelectMany(v=>v.Keys).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+ // A browser download must never cause hashing or version probing of a WeCom file.
+ var files=latest.Values.SelectMany(v=>v.Keys).Distinct(StringComparer.OrdinalIgnoreCase).Where(x=>!WeCom142(x,passiveRoots)).ToList();
  foreach(var p in jobs.Distinct(StringComparer.OrdinalIgnoreCase)){
  if(halt||generation!=id)return;
  unpacking=true;
  try{
  var rule=MatchRule(p,rules);if(rule[3]=="跳过"){Record("规则跳过 | "+p);continue;}
  job6=Path.GetFileName(p);string output=null,origin="";
+ if(WeCom142(p,passiveRoots)){
+ // Tracker already observed three matching metadata snapshots. Never open for readiness.
+ string stamp=latest.Values.First(v=>v.ContainsKey(p))[p];
+ if(!Stable142(p,stamp)){
+ foreach(var tracker in trackers.Values)tracker.Retry(p);
+ continue;
+ }
+ Record("企微目录新增 · 未打开 | "+p);
+ Notice6(p,"企微目录新增",null);
+ continue;
+ }
  string details=await Task.Run(()=>{
  using(var lockFile=File.Open(p,FileMode.Open,FileAccess.Read,FileShare.None)){}
  origin=Origin6(p);string note=(compare?Duplicate(p,files):"")+VersionsOf(p,files);
@@ -173,7 +190,7 @@ partial class OKFile{
  retries.Remove(p);
  if(!halt&&id==generation){
  AutoOpen92(output);
- try{Notice6(p,details+origin,output);NotifyVersion(p,files);}catch(Exception notice){Log82("download-notice",notice);}
+ try{Notice6(p,details+origin,output);if(Allow141(p))NotifyVersion(p,files);}catch(Exception notice){Log82("download-notice",notice);}
  }
  }catch(Exception ex){int n;retries.TryGetValue(p,out n);if((ex is IOException||ex is InvalidDataException)&&n<3){retries[p]=n+1;foreach(var t in trackers.Values)t.Retry(p);Record("等待下载完成 | "+p);}else Record("跳过 "+ex.Message+" | "+p);}
  finally{unpacking=false;}

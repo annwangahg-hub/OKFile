@@ -111,6 +111,7 @@ partial class OKFile{
  if(!PreviewPlan(f,items,false))return false;bool changed=false;
  var allowed=await Task.Run(()=>Versions7(Path.GetDirectoryName(items[0].p),Token7.None).Where(x=>x.item!=null).Select(x=>x.path).ToArray());
  if(items.Any(x=>!allowed.Contains(x.p,CI)))throw new IOException("版本列表已变化，请重新分析");
+ await Task.Run(()=>Protect141(items.Select(x=>x.p)));
  foreach(var item in items){
  var row=a.First(x=>x.item==item);var safe=await Task.Run(()=>Exclusions());
  if(row.proof!=null){

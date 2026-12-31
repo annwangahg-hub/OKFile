@@ -1,0 +1,99 @@
+name: OKFile 1.4.0 Win64 release
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/release-140.yml']
+permissions:
+  contents: write
+concurrency: okfile-release-140
+jobs:
+  check:
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'workflow_dispatch' || github.event.before == '46775f1c63a2e99e830591693a94d37094b51246')
+    runs-on: windows-2025
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Build and check in a temporary directory
+        shell: powershell
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $tests = Join-Path $pwd 'tests'
+          $work = Join-Path $env:RUNNER_TEMP "okfile-$env:GITHUB_RUN_ID"
+          Copy-Item -Recurse source $work
+          Set-Location $work
+          rustc --edition=2021 --crate-type cdylib -O vault.rs -o vault.dll
+          if ($LASTEXITCODE) { throw 'vault build failed' }
+          .\build.ps1
+          if ($LASTEXITCODE -or !(Test-Path OKFile.exe)) { throw 'OKFile build failed' }
+          if ([Reflection.AssemblyName]::GetAssemblyName("$work\OKFile.exe").Version.ToString() -ne '1.4.0.0') { throw 'Wrong build' }
+          $t = [Reflection.Assembly]::LoadFrom("$work\OKFile.exe").GetType('OKFile')
+          $flags = [Reflection.BindingFlags]'Static,NonPublic'
+          $t.GetField('home',$flags).SetValue($null,(New-Item -ItemType Directory 'fixtures').FullName)
+          foreach ($check in 'Regression135','ZipTest') {
+            $code = $t.GetMethod($check,$flags).Invoke($null,$null)
+            if ($code -ne 0) { throw "$check failed ($code)" }
+            Write-Host "PASS $check"
+          }
+          foreach ($check in 'MoveDownload','Move126','Repeat134','Download122','Play124','Assets140Test','Delivery141Test','Popup140Test') {
+            & "$env:windir\Microsoft.NET\Framework64\v4.0.30319\csc.exe" /nologo /codepage:65001 /platform:x64 /r:System.IO.Compression.dll "/out:$check.exe" "$tests\$check.cs"
+            if ($LASTEXITCODE) { throw "Compile failed for $check" }
+            & ".\$check.exe"
+            if ($LASTEXITCODE) { throw "$check failed ($LASTEXITCODE)" }
+          }
+          $csv = Join-Path $work 'voice.csv'
+          @('ID','a.wav','b','c') | Set-Content -Path $csv -Encoding UTF8
+          $ids = $t.GetMethod('Sheet90',$flags).Invoke($null,@($csv,'A',[Threading.CancellationToken]::None))
+          if (($ids -join ',') -ne 'a,b,c') { throw 'CSV import failed' }
+          Write-Host 'PASS CSV import'
+          foreach ($mode in '--integration-test','--ui-test') {
+            $process = Start-Process -FilePath "$work\OKFile.exe" -ArgumentList $mode -PassThru -Wait
+            if ($process.ExitCode -ne 0) { throw "$mode failed ($($process.ExitCode))" }
+            Write-Host "PASS $mode"
+          }
+      - name: Package, verify, publish and synchronize fallback manifest
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $true
+          Set-Location (Join-Path $env:RUNNER_TEMP "okfile-$env:GITHUB_RUN_ID")
+          $zip = 'OKFile-1.4.0-win64.zip'
+          $parts = @('OKFile.exe','vault.dll')
+          Compress-Archive -LiteralPath $parts -DestinationPath $zip
+          Expand-Archive $zip -DestinationPath verify
+          foreach ($part in $parts) {
+            if ((Get-FileHash $part).Hash -ne (Get-FileHash "verify/$part").Hash) { throw "Invalid archive $part" }
+          }
+          $api = "repos/$env:REPO"
+          $base = "https://github.com/$env:REPO/releases/download/v1.4.0"
+          $assets = foreach ($name in @($zip) + $parts) {
+            @{name=$name;digest="sha256:$((Get-FileHash $name).Hash.ToLowerInvariant())";browser_download_url="$base/$name"}
+          }
+          $json = @{tag_name='v1.4.0';assets=$assets} | ConvertTo-Json -Depth 5
+          Set-Content latest.json $json -Encoding utf8NoBOM
+          $old = gh api "$api/contents/latest.json?ref=main" | ConvertFrom-Json
+          if ((gh api "$api/releases/latest" --jq .tag_name) -ne 'v1.3.5') { throw 'Unexpected previous release' }
+          if ((gh api "$api/commits/main" --jq .sha) -ne $env:GITHUB_SHA) { throw 'main changed' }
+          gh release create v1.4.0 $zip OKFile.exe vault.dll latest.json --repo $env:REPO --target $env:GITHUB_SHA --draft --title 'OKFile 1.4.0 · Windows x64' --notes '企微目录改用被动监听，压缩包需手动打开或解压。下载弹窗支持直接打开、忽略同名和按来源过滤。新增 REAPER 工程引用及缺失素材检查、WAV 质检、项目模板、智能归类、版本备注和使用记录。请下载 OKFile-1.4.0-win64.zip。'
+          $draft = gh api "$api/releases" --jq '.[] | select(.tag_name=="v1.4.0" and .draft) | .id'
+          if (!$draft) { throw 'Missing draft' }
+          $files = gh api "$api/releases/$draft/assets" | ConvertFrom-Json
+          New-Item -ItemType Directory downloaded | Out-Null
+          foreach ($file in $files) {
+            if ($file.name -notin @($zip,'OKFile.exe','vault.dll','latest.json')) { throw 'Unexpected asset' }
+            gh api "$api/releases/assets/$($file.id)" -H 'Accept: application/octet-stream' > "downloaded/$($file.name)"
+          }
+          foreach ($name in @($zip,'OKFile.exe','vault.dll','latest.json')) {
+            if ((Get-FileHash $name).Hash -ne (Get-FileHash "downloaded/$name").Hash) { throw "Upload mismatch $name" }
+          }
+          gh api -X PATCH "$api/releases/$draft" -F draft=false -f make_latest=true --silent
+          if ((gh api "$api/releases/latest" --jq .tag_name) -ne 'v1.4.0') { throw 'Release not latest' }
+          $data = [Convert]::ToBase64String([IO.File]::ReadAllBytes((Resolve-Path latest.json).Path))
+          gh api -X PUT "$api/contents/latest.json" -f branch=main -f "sha=$($old.sha)" -f "content=$data" -f "message=同步 OKFile 1.4.0 正式版备用在线更新清单" --silent

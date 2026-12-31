@@ -55,22 +55,23 @@ partial class OKFile {
  if(fi is DirectoryInfo)stack.Push(fi.FullName);else if(CI.Equals(fi.Extension,".wav"))yield return fi.FullName;
  }}
  }
- static string Wav90(string path,int hz,int bits,int channels,out bool pass){
+ static string Wav90(string path,int hz,int bits,int channels,out bool pass,int[] limits,CancellationToken ct){
  pass=false;
  using(var f=new BinaryReader(File.OpenRead(path))){
  var s=f.BaseStream;if(f.ReadUInt32()!=0x46464952)throw new InvalidDataException("非标准 RIFF 或暂不支持");long end=8L+f.ReadUInt32();
  if(f.ReadUInt32()!=0x45564157||end>s.Length)throw new InvalidDataException("WAV 头错误或截断");
- int ch=0,rate=0,depth=0,align=0,code=0;long data=0;
+ int ch=0,rate=0,depth=0,align=0,code=0,mask=0;long data=0,offset=0;
  while(s.Position+8<=end){
  var tag=f.ReadUInt32();long size=f.ReadUInt32(),next=s.Position+size;
  if(next>end)throw new InvalidDataException("数据块截断");
- if(tag==0x20746d66&&size>=16){code=f.ReadUInt16();ch=f.ReadUInt16();rate=f.ReadInt32();f.ReadUInt32();align=f.ReadUInt16();depth=f.ReadUInt16();if(code==65534&&size>=40){s.Position+=8;code=f.ReadUInt16();}}
- if(tag==0x61746164)data=size;s.Position=next+(size&1);
+ if(tag==0x20746d66&&size>=16){code=f.ReadUInt16();ch=f.ReadUInt16();rate=f.ReadInt32();f.ReadUInt32();align=f.ReadUInt16();depth=f.ReadUInt16();if(code==65534&&size>=40){s.Position+=4;mask=f.ReadInt32();code=f.ReadUInt16();}}
+ if(tag==0x61746164){if(data!=0)throw new InvalidDataException("多个音频块");data=size;offset=s.Position;}s.Position=next+(size&1);
  }
  if(code!=1&&code!=3)throw new InvalidDataException("不支持的 WAV 编码");
  if(ch<1||rate<1||depth<1||align<1||align!=ch*((depth+7)/8)||data==0||data%align!=0)throw new InvalidDataException("无有效音频或帧长度异常");
  pass=(hz==0||hz==rate)&&(bits==0||bits==depth)&&(channels==0||channels==ch);
- return rate+" Hz · "+depth+" bit · "+ch+" 声道 · "+(data/(double)align/rate).ToString("0.000")+" s";
+ string detail="";if(limits!=null){s.Position=offset;detail=(pass?"":"规格不符 · ")+Measure141(f,data/align,rate,ch,code,depth,mask,limits,ct,ref pass)+" · ";}
+ return detail+rate+" Hz · "+depth+" bit · "+ch+" 声道 · "+(data/(double)align/rate).ToString("0.000")+" s";
  }}
  static string Hash90(string path,CancellationToken ct){
  var before=new FileInfo(path);var date=before.LastWriteTimeUtc;
@@ -78,10 +79,10 @@ partial class OKFile {
  var buf=new byte[131072];int n;while((n=f.Read(buf,0,buf.Length))>0){ct.ThrowIfCancellationRequested();hash.TransformBlock(buf,0,n,buf,0);}
  hash.TransformFinalBlock(buf,0,0);if(File.GetLastWriteTimeUtc(path)!=date)throw new IOException("文件有变化，请重新对比");return Convert.ToBase64String(hash.Hash);}
  }
- static List<Row90> Audio90(int mode,string root,string reference,string column,int hz,int bits,int ch,CancellationToken ct){
+ static List<Row90> Audio90(int mode,string root,string reference,string column,int hz,int bits,int ch,CancellationToken ct,int[] limits){
  var result=new List<Row90>();var files=Waves90(root,ct).ToList();
- if(mode==5){foreach(var p in files){ct.ThrowIfCancellationRequested();try{bool ok;var info=Wav90(p,hz,bits,ch,out ok);result.Add(new Row90(ok?"通过":"规格不符",Path.GetFileName(p),info,p));}
- catch(Exception e){result.Add(new Row90("需检查",Path.GetFileName(p),e.Message,p));}}
+ if(mode==5){foreach(var p in files){ct.ThrowIfCancellationRequested();try{bool ok;var info=Wav90(p,hz,bits,ch,out ok,limits,ct);result.Add(new Row90(ok?(limits==null?"通过":"未见超限"):limits==null?"规格不符":"需复核",Path.GetFileName(p),info,p));}
+ catch(OperationCanceledException){throw;}catch(Exception e){result.Add(new Row90("需检查",Path.GetFileName(p),e.Message,p));}}
  return result.OrderBy(x=>x.group=="通过").ToList();}
  if(mode==6){
  var expected=Sheet90(reference,column,ct).GroupBy(x=>x,CI).ToDictionary(g=>g.Key,g=>g.Count(),CI);

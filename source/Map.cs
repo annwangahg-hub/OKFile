@@ -440,7 +440,8 @@ partial class OKFile:Form {
  if(fav.Remove(from))fav.Add(to);
  if(tags.ContainsKey(from)){tags[to]=tags[from];tags.Remove(from);}
  }
- void Commit(List<Change> plan,bool undo){
+ void Commit(List<Change> plan,bool undo,bool checked141=false){
+ if(!checked141)Protect141(plan.Select(c=>c.file.path));
  if(plan.Any(c=>c.issue!=""))throw new IOException("请先处理冲突");
  if(!undo)LogPlan(plan);
  var moved=new List<Change>();var map=new Dictionary<string,Item>(StringComparer.OrdinalIgnoreCase);

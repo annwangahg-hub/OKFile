@@ -39,7 +39,7 @@ partial class OKFile {
  menu.Items.Add("打开桌面临时区",null,(s,e)=>Process.Start("explorer.exe",Q(dir)));
  menu.Items.Add("从暂存篮移入…",null,async(s,e)=>{if(basket.Count==0){MessageBox.Show("请先把文件加入暂存篮");return;}if(transfer6||busy||refreshing)return;
  var files=basket.ToArray();if(MessageBox.Show(String.Join("\n",files.Take(10))+"\n移入 "+dir+" 共 "+files.Length+" 项？","确认移动",MessageBoxButtons.YesNo)!=DialogResult.Yes)return;
- transfer6=true;try{foreach(string p in files){var dest=Path.Combine(dir,Path.GetFileName(p));await Task.Run(()=>File.Move(p,dest));Track("移动",p,dest);Push6("temp7",dest+"\t"+DateTime.UtcNow.Ticks);basket.Remove(p);Translate(p,dest);}Save(false);}catch(Exception err){MessageBox.Show(err.Message);}finally{transfer6=false;}});
+ transfer6=true;try{await Task.Run(()=>Protect141(files));foreach(string p in files){var dest=Path.Combine(dir,Path.GetFileName(p));await Task.Run(()=>File.Move(p,dest));Track("移动",p,dest);Push6("temp7",dest+"\t"+DateTime.UtcNow.Ticks);basket.Remove(p);Translate(p,dest);}Save(false);}catch(Exception err){MessageBox.Show(err.Message);}finally{transfer6=false;}});
  menu.Show(Cursor.Position);}
  void TempAlert7(){
  if(!Directory.Exists(TempDir7))return;try{var dates=Read6("temp7");int n=0;int maxDays90=Days90();

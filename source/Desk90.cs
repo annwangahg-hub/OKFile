@@ -96,6 +96,7 @@ partial class OKFile{
  int[] widths={120,230,295,150,370,370};foreach(var name in new[]{"分类","名称 / ID","说明","时间","路径","原路径 / 参考"}){int i=grid.Columns.Count;grid.Columns.Add("c"+i,name);grid.Columns[i].Width=Px(widths[i]);grid.Columns[i].SortMode=DataGridViewColumnSortMode.NotSortable;}
  f.Controls.AddRange(new Control[]{grid,tools,header,hint,footer});
  Func<string[],int,ComboBox> combo=(values,width)=>{var b=new ComboBox{DropDownStyle=ComboBoxStyle.DropDownList,Width=Px(width)};b.Items.AddRange(values);b.SelectedIndex=0;return b;};
+ var preset141=combo(new[]{"仅规格","语音","音效","音乐","CG"},90);
  var pages=combo(new[]{"桌面分区","临时文件区","文件去向","文件夹时间线","企业微信附件","WAV 交付检查","台词表核对","新旧回包对比","路径收藏","待处理收件箱"},166);pages90=pages;
  var searchBox=new TextBox{Width=Px(193)};header.Controls.Add(pages);header.Controls.Add(new Label{Text="搜索",AutoSize=true,Padding=new Padding(0,Px(5),0,0)});header.Controls.Add(searchBox);
  var spec=combo(new[]{"48000","44100","96000","192000","不限"},87);var bits=combo(new[]{"24","16","32","不限"},60);var channels=combo(new[]{"不限","1","2","6","8"},62);
@@ -114,7 +115,7 @@ partial class OKFile{
  if(current!=null)current.Cancel();var job=current=new CancellationTokenSource();var ct=job.Token;
  rows=new List<Row90>();message="正在读取，可停止…";filter();
  try{
- int k=mode;var dir=root;var other=reference;var col=column.Text;int rate,depth,ch;int.TryParse(spec.Text,out rate);int.TryParse(bits.Text,out depth);int.TryParse(channels.Text,out ch);
+ int k=mode;var limits141=k==5?Limits141(preset141.SelectedIndex):null;var dir=root;var other=reference;var col=column.Text;int rate,depth,ch;int.TryParse(spec.Text,out rate);int.TryParse(bits.Text,out depth);int.TryParse(channels.Text,out ch);
  int span=new[]{1,7,30,0}[period.SelectedIndex];var folderFilter=scope;bool both=done.Checked;var roots90=sources.ToArray();int age=(int)days.Value;
  if(k==2||k==3)Drain7();
  string summary="";
@@ -132,7 +133,7 @@ partial class OKFile{
  return Inbox90(wx,Read6("downloads6"),(File.Exists(Local("done90"))?File.ReadAllLines(Local("done90")):new string[0]),k==4,k==4||both,ct);}
  if(k==8){summary="从托盘右键复制收藏路径，在打开或保存窗口粘贴";return Read6("pins6").Select(l=>l.Split('\t')[0]).Select(p=>new Row90("常用目录",Path.GetFileName(p),"复制路径后粘贴到地址栏",p)).ToList();}
  if(dir==""||k!=5&&other==""){summary=k==5?"选择交付目录，递归检查 WAV 文件头":k==6?"选择录音目录和台词表 · 第一张表，ID 列与 WAV 文件名匹配":"分别选择新版和旧版目录，按相对路径核对 WAV";return list;}
- list=Audio90(k,dir,other,col,rate,depth,ch,ct);summary=String.Join("   ",list.GroupBy(x=>x.group).Select(g=>g.Key+" "+g.Count()))+"   ·   "+dir+(other==""?"":"  /  "+other);return list;
+ list=Audio90(k,dir,other,col,rate,depth,ch,ct,limits141);summary=String.Join("   ",list.GroupBy(x=>x.group).Select(g=>g.Key+" "+g.Count()))+"   ·   "+dir+(other==""?"":"  /  "+other);return list;
  },ct).ContinueWith(task=>{
  var failure=task.Exception;
  try{
@@ -160,7 +161,7 @@ partial class OKFile{
  grid.CellDoubleClick+=(s,e)=>{if(e.RowIndex>=0)try{preview();}catch(Exception ex){hint.Text=ex.Message;}};
  grid.KeyDown+=(s,e)=>{if(e.KeyCode==Keys.Space){e.SuppressKeyPress=true;try{preview();}catch(Exception ex){hint.Text=ex.Message;}}};
  Action config=()=>{
- mode=pages.SelectedIndex;searchBox.Clear();root=reference=scope="";
+ mode=pages.SelectedIndex;grid.Columns[2].Width=Px(mode==5?1050:295);searchBox.Clear();root=reference=scope="";
  foreach(Control old in tools.Controls.Cast<Control>().ToArray()){tools.Controls.Remove(old);if(old is Button||old is Label)old.Dispose();}
  if(mode==0){tools.Controls.Add(category);button("临时文件区",()=>pages.SelectedIndex=1);}
  if(mode==1){label("提醒天数");tools.Controls.Add(days);button("保存天数",()=>{Write6("tempDays90",new[]{days.Value.ToString()});load();});button("添加文件",()=>{using(var d=new OpenFileDialog{Multiselect=true})if(d.ShowDialog(f)==DialogResult.OK){var data=d.FileNames.Select(p=>p+"\t"+DateTime.UtcNow.Ticks).Concat(Read6("temp90")).GroupBy(l=>l.Split('\t')[0],CI).Select(g=>g.First()).ToList();if(data.Count>500)throw new IOException("临时区最多 500 条");Write6("temp90",data);load();}});
@@ -178,15 +179,15 @@ partial class OKFile{
  if(mode==8){button("收藏目录",()=>{var p=folder();if(p!=null){Pin6(p,"MistyRose");load();}});button("取消收藏",()=>{Pin6(one().path,"");load();});}
  if(mode>=5&&mode<=7){
  button(mode==7?"选择新版":"选择录音目录",()=>{var p=folder();if(p!=null){root=p;load();}});
- if(mode==5){label("Hz");tools.Controls.Add(spec);label("位深");tools.Controls.Add(bits);label("声道");tools.Controls.Add(channels);}
+ if(mode==5){tools.Controls.Add(preset141);button("质检阈值",()=>{EditLimits141(preset141.SelectedIndex,preset141.Text);if(root!="")load();});label("Hz");tools.Controls.Add(spec);label("位深");tools.Controls.Add(bits);label("声道");tools.Controls.Add(channels);}
  if(mode==6){button("台词表",()=>{using(var d=new OpenFileDialog{Filter="台词表|*.xlsx;*.csv;*.tsv"})if(d.ShowDialog(f)==DialogResult.OK){reference=d.FileName;load();}});label("ID 列");tools.Controls.Add(column);label("首张表 · 建议 ID 存为文本");}
  if(mode==7){button("选择旧版",()=>{var p=folder();if(p!=null){reference=p;load();}});button("试听旧版",()=>{var p=one().other;if(File.Exists(p))Peek(p);else hint.Text="没有对应的旧版文件";});}
  button("开始核对",load);}
  load();};
  pages.SelectedIndexChanged+=(s,e)=>config();category.SelectedIndexChanged+=(s,e)=>filter();searchBox.TextChanged+=(s,e)=>filter();period.SelectedIndexChanged+=(s,e)=>load();done.CheckedChanged+=(s,e)=>load();
- foreach(var control in new Control[]{spec,bits,channels,column})control.TextChanged+=(s,e)=>{if(mode==5||mode==6){if(current!=null)current.Cancel();rows=new List<Row90>();message="规格已改变，请点击开始核对";filter();}};
+ foreach(var control in new Control[]{spec,bits,channels,column,preset141})control.TextChanged+=(s,e)=>{if(mode==5||mode==6){if(current!=null)current.Cancel();rows=new List<Row90>();message="规格已改变，请点击开始核对";filter();}};
  f.FormClosed+=(s,e)=>{if(current!=null){current.Cancel();current=null;}desk90=null;pages90=null;refresh90=null;
- foreach(Control disposable in new Control[]{period,category,done,spec,bits,channels,column,days})if(disposable.Parent==null)disposable.Dispose();};
+ foreach(Control disposable in new Control[]{period,category,done,spec,bits,channels,column,preset141,days})if(disposable.Parent==null)disposable.Dispose();};
  if(start==0)config();else pages.SelectedIndex=start;f.Show(this);
  }
 }

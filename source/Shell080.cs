@@ -55,8 +55,8 @@ partial class OKFile{
  search.Focus();return;}
  if(name=="首页"){link("桌面分区",()=>Panel90(0));link("临时区",()=>Panel90(1));link("文件去向",()=>Panel90(2));link("时间线",()=>Panel90(3));}
  if(name=="收藏夹")link("路径收藏",()=>Panel90(8));
- if(name=="下载管理"){link("企业微信附件",()=>Switch92(1));link("待处理",()=>Switch92(5));link("附件目录设置",()=>Panel90(4));}
- if(name=="工具中心"){link("WAV 检查",()=>Panel90(5));link("台词核对",()=>Panel90(6));link("回包对比",()=>Panel90(7));}
+ if(name=="下载管理"){link("提醒过滤",FilterEditor141);link("企业微信附件",()=>Switch92(1));link("待处理",()=>Switch92(5));link("附件目录设置",()=>Panel90(4));}
+ if(name=="工具中心"){link("工程索引",()=>Details140("",true));link("项目模板",Template140);link("归类规则",()=>Sort140(new string[0],p=>Source713(p,"")));link("WAV 检查",()=>Panel90(5));link("台词核对",()=>Panel90(6));link("回包对比",()=>Panel90(7));}
  if(name=="下载管理")link("下载体检",()=>NavigateHub080(9));
  if(name=="电脑清理"){
  link("磁盘空间",()=>NavigateHub080(1));link("大文件",()=>NavigateHub080(2));link("长期未修改",()=>NavigateHub080(3));link("相似图片",()=>OpenWork080(5));}

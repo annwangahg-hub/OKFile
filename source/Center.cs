@@ -159,6 +159,7 @@ done(ok and 'ok' or 'failed')
  if(answer=="")continue;
  if(answer=="recording")throw new IOException("REAPER 正在录音，未导入。请在录音结束后从下载中心重试。");
  
+ if(answer=="ok"&&pid!=Process.GetCurrentProcess().Id)foreach(var imported140 in paths)Record140(temp?"REAPER 导入成功 · 临时工程":"REAPER 导入成功 · 当前工程",imported140);
  ImportResult90(answer,paths.Length==1?p:paths.Length+" 个素材 · "+(gap<0?"每个素材一轨":"单轨顺排 · 间隔 "+gap+" ms"),temp,pid,command.FileName);return;
  }}
  throw new IOException("未收到 REAPER 确认，请先查看工程，避免重复导入。");
@@ -192,7 +193,7 @@ done(ok and 'ok' or 'failed')
  Action refresh122;
  int epoch122;
  void Ask713(string p){
- if(!notifyZip||halt||IsDisposed||Disposing||paused6||opts6.Contains(NoAsk)||!Importable(p))return;
+ if(!notifyZip||halt||IsDisposed||Disposing||paused6||opts6.Contains(NoAsk)||!Importable(p)||!Allow141(p))return;
  if(prompt122!=null&&epoch122!=generation)prompt122.Close();
  if(!unique122.Add(p))return;
  pending122.Add(p);
@@ -207,7 +208,7 @@ done(ok and 'ok' or 'failed')
  static int DownloadGap122(int count){return count>1?0:-1;}
  void Prompt122(){
  int target=Running715();bool open=target>0;
- var f=new PassiveTip{Text="下载完成 · 是否导入 REAPER？",Icon=Icon,Font=Font,TopMost=true,ShowInTaskbar=false,StartPosition=FormStartPosition.Manual,BackColor=BackColor,ClientSize=new Size(Px(open?550:410),Px(135))};
+ var f=new PassiveTip{Text="下载完成 · 是否导入 REAPER？",Icon=Icon,Font=Font,TopMost=true,ShowInTaskbar=false,StartPosition=FormStartPosition.Manual,BackColor=BackColor,ClientSize=new Size(Px(open?710:580),Px(135))};
  prompt122=f;
  var bar=new FlowLayoutPanel{Dock=DockStyle.Bottom,Height=Px(48)};
  var label=new Label{Dock=DockStyle.Fill,UseMnemonic=false,AutoEllipsis=true,Padding=new Padding(7)};
@@ -225,7 +226,21 @@ done(ok and 'ok' or 'failed')
  Send100(files,temp,target,DownloadGap122(files.Length));};
  B6(bar,"新建临时工程",()=>submit(true)).BackColor=Color.FromArgb(233,210,219);
  if(open)B6(bar,"导入当前工程最上方",()=>submit(false)).BackColor=Color.FromArgb(233,210,219);
- B6(bar,"预览",()=>{if(pending122.Count>0)Peek(pending122[0]);});B6(bar,"否",()=>f.Close());
+ B6(bar,"打开",()=>{
+ var paths=pending122.ToArray();
+ if(paths.Length==1){Open140(paths[0]);return;}
+ if(paths.Length==0)return;
+ var menu=new ContextMenuStrip();
+ foreach(var path in paths){
+ var selectedPath=path;
+ var entry=menu.Items.Add(Path.GetFileName(path).Replace("&","&&"));
+ entry.ToolTipText=path;
+ entry.Click+=(sender,args)=>{try{Open140(selectedPath);}catch(Exception err){MessageBox.Show(err.Message);}};
+ }
+ t.Stop();
+ menu.Closed+=(sender,args)=>{if(!f.IsDisposed&&prompt122==f)t.Start();};
+ DisposeMenu081(menu);menu.Show(Cursor.Position);
+ });B6(bar,"忽略同名",()=>{if(pending122.Count==1||MessageBox.Show(f,"以后忽略本批全部同名文件的提醒？","提醒过滤",MessageBoxButtons.YesNo)==DialogResult.Yes)Mute141(pending122.ToArray());});B6(bar,"否",()=>f.Close());
  var area=Screen.FromControl(this).WorkingArea;
  f.Location=new Point(area.Right-f.Width-12,area.Bottom-f.Height-12);
  f.Disposed+=(s,e)=>{t.Dispose();if(prompt122==f)Reset122();};
@@ -241,14 +256,18 @@ done(ok and 'ok' or 'failed')
  async Task Initial713(string folder,Dictionary<string,string> snap,int id){
  string target=Base713(folder);
  var delivered=new HashSet<string>(Read6("downloads6").Select(line=>line.Split((char)9)).Where(a=>a.Length>=4&&a[3].StartsWith("pending:")).Select(a=>a[2]+"\t"+a[3].Split((char)32)[0].Substring(8)),CI);
+ var passiveRoots=WeComRoots142();
  var lines=await Task.Run(()=>{
  if(!File.Exists(target))return new string[0];
  var prior=new HashSet<string>(File.ReadAllLines(target),CI);
- return snap.Keys.Where(p=>!prior.Contains(p)&&!delivered.Contains(p+"\t"+snap[p])&&MatchRule(p,rules)[3]!="跳过").OrderByDescending(p=>File.GetLastWriteTimeUtc(p)).Take(500).Select(p=>String.Join("\t",File.GetLastWriteTime(p).ToString("yyyy-MM-dd HH:mm:ss"),"离线新增",p,Source713(p,Origin6(p))=="浏览器"?"浏览器":"")).ToArray();});
+ return snap.Keys.Where(p=>!WeCom142(p,passiveRoots)&&!prior.Contains(p)&&!delivered.Contains(p+"\t"+snap[p])&&MatchRule(p,rules)[3]!="跳过").OrderByDescending(p=>File.GetLastWriteTimeUtc(p)).Take(500).Select(p=>String.Join("\t",File.GetLastWriteTime(p).ToString("yyyy-MM-dd HH:mm:ss"),"离线新增",p,Source713(p,Origin6(p))=="浏览器"?"浏览器":"")).ToArray();});
  if(id!=generation||halt)return;
  if(lines.Length>0){
  Write6("downloads6",lines.Concat(Read6("downloads6")));history713++;
- Record("离线新增 "+lines.Length+" 项，请到下载中心查看");if(notifyZip)Toast("下载中心 · 离线新增 "+lines.Length+" 项，未自动解压或导入","离线下载");
+ Record("离线新增 "+lines.Length+" 项，请到下载中心查看");var alertRules=Read6("alerts141");var alertOrigins=Read6("downloadOrigins713");
+ int alerts141=await Task.Run(()=>lines.Count(x=>{var p=x.Split((char)9)[2];return Alert141(p,alertRules.Count==0?"":AlertSource141(p,alertOrigins),alertRules);}));
+ if(id!=generation||halt)return;
+ if(notifyZip&&alerts141>0)Toast("下载中心 · 离线新增 "+alerts141+" 项，未自动解压或导入","离线下载");
  }
  await Task.Run(()=>Save713(target,snap.Keys));
  }
@@ -256,9 +275,9 @@ done(ok and 'ok' or 'failed')
  readonly HashSet<string> pending713=new HashSet<string>(CI);
  static string Stamp713(string path){var fi=new FileInfo(path);return fi.Length+"-"+fi.LastWriteTimeUtc.Ticks;}
  async void Early713(string folder,string path,int id){
- if(halt||paused6||generation!=id||!notifyZip||!pending713.Add(path))return;
+ if(halt||paused6||generation!=id||!notifyZip||!VisibleDownloadPath(path)||!pending713.Add(path))return;
  try{
- if(Regex.IsMatch(Path.GetFileName(path),@"(?i)^(\.|~)|\.(crdownload|download|part|partial|tmp|temp|aria2|opdownload)$")||MatchRule(path,rules)[3]=="跳过")return;
+ if(WeCom142(path,WeComRoots142())||IgnoreDownloadName140(Path.GetFileName(path))||MatchRule(path,rules)[3]=="跳过")return;
  string stamp=await Task.Run(()=>{var parent=Path.GetDirectoryName(path);if(!WatchFolders73(new DirectoryInfo(folder)).Any(x=>CI.Equals(x.FullName,parent)))return null;return Stamp713(path);});
  if(stamp==null)return;
  for(int i=0;i<100;i++){
@@ -269,6 +288,7 @@ done(ok and 'ok' or 'failed')
  if(halt||id!=generation||!notifyZip||paused6)return;
  string old;if(early713.TryGetValue(path,out old)&&old==ready)return;
  early713[path]=ready;Log713(path,"已接收","pending:"+ready+" "+Origin6(path),DateTime.Now);
+ if(!Allow141(path))return;
  if(Importable(path)&&!opts6.Contains(NoAsk))Ask713(path);else Card713(path,"",null,true);
  return;
  }
@@ -277,7 +297,7 @@ done(ok and 'ok' or 'failed')
  void Fast713(string folder,int id,List<FileSystemWatcher> watchers,Action changed,Action failed){
  try{
  var w=new FileSystemWatcher(folder){IncludeSubdirectories=true,NotifyFilter=NotifyFilters.FileName|NotifyFilters.DirectoryName};
- watchers.Add(w);Action<string> send=p=>{if(halt||id!=generation)return;
+ watchers.Add(w);Action<string> send=p=>{if(halt||id!=generation||!VisibleDownloadPath(p))return;
  var rel=p.Substring(folder.TrimEnd('\\').Length+1);
  if(rel.Contains("\\")&&!Regex.IsMatch(rel,@"(?i)^(?:\d+\\Cache\\File\\)?20\d\d[-_]\d\d\\[^\\]+$"))return;
  try{BeginInvoke(new Action(()=>Early713(folder,p,id)));}catch(InvalidOperationException){}};

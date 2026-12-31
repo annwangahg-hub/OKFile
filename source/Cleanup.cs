@@ -22,12 +22,10 @@ partial class OKFile{
  foreach(string sub in Directory.EnumerateDirectories(dir))pending.Push(sub);
  foreach(string project in Directory.EnumerateFiles(dir,"*.rpp")){
  ct.ThrowIfCancellationRequested();
+ if(!SafeNode(new FileInfo(project)))throw new IOException("无法安全读取工程 "+project);
  foreach(string line in File.ReadLines(project)){
- ct.ThrowIfCancellationRequested();var row=line.TrimStart();if(!row.StartsWith("FILE ",StringComparison.OrdinalIgnoreCase))continue;
- var match=Regex.Match(row,@"^FILE\s+(?:""([^""]+)""|'([^']+)'|(\S+))");
- if(!match.Success||row.IndexOf('\uFFFD')>=0)throw new IOException("无法核对引用 · "+project);
- string name=match.Groups[1].Success?match.Groups[1].Value:match.Groups[2].Success?match.Groups[2].Value:match.Groups[3].Value;
- string file=Path.GetFullPath(Path.Combine(dir,name.Trim('`')));
+ ct.ThrowIfCancellationRequested();string file=Reference140(line,project);
+ if(file==null)continue;
  for(string p=file;p!=null;p=Path.GetDirectoryName(p))if(targets.Contains(p))throw new IOException("已阻止 · "+project+" 引用了 "+file);
  }
  }
@@ -805,7 +803,7 @@ partial class OKFile{
  Bin94 worker94=null;var completed77=new List<Candidate>();token=new System.Threading.CancellationTokenSource();var ct94=token.Token;lockUi(true);cancelScan.Text="停止复核";string failure="";try{
  var safe=await Task.Run(()=>Exclusions());
  var watch100=System.Diagnostics.Stopwatch.StartNew();
- var roots100=Read6("rpp100");
+ var roots100=Protected141();
  if(roots100.Count>0){info.Text="核对已保存 REAPER 工程引用…";await Task.Run(()=>Guard100(roots100,chosen.Select(a=>a.p),ct94));}
  bool slow100=await Task.Run(()=>Running715()!=0);
  long total100=chosen.Sum(a=>a.size),bytes100=0;
@@ -897,8 +895,8 @@ partial class OKFile{
  });
  var hide133=menu.Items.Add("忽略选中路径",null,(s,e)=>{if(working)return;foreach(ListViewItem li in list2.SelectedItems){var a=(Candidate)li.Tag;ignore100.Add(a.p);picked.Remove(a);}Write6("ignore100",ignore100);page=0;render();info.Text="已忽略选中路径 · 右键可恢复显示";});
  var restore133=menu.Items.Add("恢复显示忽略项",null,(s,e)=>{if(working)return;Write6("ignore100",new string[0]);ignore100.Clear();render();info.Text="已恢复显示忽略项";});
- var protection134=new ToolStripMenuItem("REAPER 工程保护");menu.Items.Add(protection134);protection134.DropDownItems.Add("保护 REAPER 工程目录…",null,(s,e)=>{if(working)return;using(var dlg=new FolderBrowserDialog{Description="添加工程目录，复核时保护已保存 RPP 引用的音频"})if(dlg.ShowDialog(f)==DialogResult.OK){Write6("rpp100",new[]{dlg.SelectedPath}.Concat(Read6("rpp100")).Distinct(CI));info.Text="已添加保护 · "+dlg.SelectedPath;}});
- protection134.DropDownItems.Add("查看 / 重置工程保护",null,(s,e)=>{if(!working&&Read6("rpp100").Count==0){MessageBox.Show(f,"尚未添加工程保护目录。","REAPER 工程保护");return;}if(!working&&MessageBox.Show(f,String.Join("\r\n",Read6("rpp100"))+"\r\n清除以上保护设置？","REAPER 工程保护",MessageBoxButtons.YesNo,MessageBoxIcon.Warning,MessageBoxDefaultButton.Button2)==DialogResult.Yes)Write6("rpp100",new string[0]);});
+ var protection134=new ToolStripMenuItem("REAPER 工程保护");menu.Items.Add(protection134);protection134.DropDownItems.Add("保护 REAPER 工程目录…",null,(s,e)=>{if(working)return;using(var dlg=new FolderBrowserDialog{Description="添加工程目录，复核时保护已保存 RPP 引用的音频"})if(dlg.ShowDialog(f)==DialogResult.OK){Write6("rpp100",new[]{dlg.SelectedPath}.Concat(Protected141()).Distinct(CI));info.Text="已添加保护 · "+dlg.SelectedPath;}});
+ protection134.DropDownItems.Add("查看 / 重置工程保护",null,(s,e)=>{if(!working&&Protected141().Count==0){MessageBox.Show(f,"尚未添加工程保护目录。","REAPER 工程保护");return;}if(!working&&MessageBox.Show(f,String.Join("\r\n",Protected141())+"\r\n清除以上保护设置？","REAPER 工程保护",MessageBoxButtons.YesNo,MessageBoxIcon.Warning,MessageBoxDefaultButton.Button2)==DialogResult.Yes)Write6("rpp100",new string[0]);});
  menu.Items.Add("打开回收站还原…",null,(s,e)=>{try{System.Diagnostics.Process.Start("explorer.exe","shell:RecycleBinFolder");}catch(Exception ex){info.Text=ex.Message;}});
   menu.Items.Add(new ToolStripSeparator());
  menu.Items.Add("刷新    F5",null,(s,e)=>refresh133.PerformClick());

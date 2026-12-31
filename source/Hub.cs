@@ -54,7 +54,9 @@ async void Transfer6(bool move){
  using(var dialog=new FolderBrowserDialog()){if(dialog.ShowDialog()!=DialogResult.OK)return;
  var files=basket.ToArray();string dir=dialog.SelectedPath;
  if(MessageBox.Show(String.Join("\n",files.Take(8))+"\n共 "+files.Length+" 项 · "+(move?"移动":"复制")+"到 "+dir+"\n同名文件不会覆盖。","确认操作",MessageBoxButtons.OKCancel,MessageBoxIcon.Warning,MessageBoxDefaultButton.Button2)!=DialogResult.OK)return;
- transfer6=true;try{foreach(var p in files){
+ transfer6=true;try{
+ if(move)await Task.Run(()=>{var guardRoots=Protected141();if(guardRoots.Count>0)Guard100(guardRoots,files,System.Threading.CancellationToken.None);});
+ foreach(var p in files){
  var dest=Path.Combine(dir,Path.GetFileName(p));active6="正在处理 "+p;await Task.Run(()=>{if(move)File.Move(p,dest);else File.Copy(p,dest,false);});
  basket.Remove(p);Track(move?"移动":"复制",p,dest);if(move)AfterMove135(p,dest);}
  }catch(Exception e){MessageBox.Show("已停止，未完成项保留在暂存篮。\n"+e.Message);}finally{transfer6=false;active6="";if(move)try{Save(false);}catch(Exception e){MessageBox.Show(e.Message);}if(!halt&&!IsDisposed&&!Disposing&&refresh6!=null)try{refresh6();}catch(Exception err135){Log82("Transfer6.refresh",err135);}}}}
@@ -66,7 +68,7 @@ void Undo6(Entry6 row){
  if(r[1]!="归档"&&r[1]!="移动"){MessageBox.Show("该操作只提供记录。");return;}
  var f=new FileInfo(r[3]);if(!f.Exists||r[4]!=f.Length+"-"+f.LastWriteTimeUtc.Ticks||File.Exists(r[2])||Directory.Exists(r[2]))throw new IOException("文件已变更或目标已存在");
  if(MessageBox.Show(r[3]+"\n恢复到\n"+r[2],"恢复文件",MessageBoxButtons.OKCancel)!=DialogResult.OK)return;
- File.Move(r[3],r[2]);Track("恢复",r[3],r[2]);AfterMove135(r[3],r[2]);Save(false);refresh6();}
+ Protect141(new[]{r[3]});File.Move(r[3],r[2]);Track("恢复",r[3],r[2]);AfterMove135(r[3],r[2]);Save(false);refresh6();}
 
 ComboBox page6;
 void Hub(int initial=0){
@@ -180,21 +182,25 @@ void ZipReview6(string p){ZipReview6(p,false);} async void ZipReview6(string p,b
  if(!p.EndsWith(".zip",StringComparison.OrdinalIgnoreCase)){MessageBox.Show("仅支持 ZIP 完整性核对");return;}
  try{var a=new Candidate(new FileInfo(p)){kind="已解压 ZIP",why="压缩包内文件逐字节一致",refPath=Path.Combine(Path.GetDirectoryName(p),Path.GetFileNameWithoutExtension(p))};
  var proof=automatic?new ZipProof82():null;await Task.Run(()=>ValidateItem(a,Exclusions(),proof));if(halt||IsDisposed)return;
- if(PreviewPlan(this,new List<Candidate>{a},false,automatic)){await Task.Run(()=>ValidateItem(a,Exclusions(),proof,true));if(halt||IsDisposed)return;Recycle(a);Track("回收",p,"");}}
+ if(PreviewPlan(this,new List<Candidate>{a},false,automatic)){await Task.Run(()=>{Protect141(new[]{a.p});ValidateItem(a,Exclusions(),proof,true);});if(halt||IsDisposed)return;Recycle(a);Track("回收",p,"");}}
  catch(Exception e){MessageBox.Show("已保留原包。"+e.Message);}}
 void Notice6(string p,string note,string output){
- try{Write6("downloads6",new[]{DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss")+"\t"+(output==null?"已接收":"已解压")+"\t"+p+"\t"+note+" "+(output??"")}.Concat(Read6("downloads6").Where(line=>Output91(line.Split((char)9))!=null||!CI.Equals(line.Split((char)9).ElementAtOrDefault(2),p))));history713++;}catch(Exception ex){Record(ex.Message);}
+ if(IsLocalStateFile(Path.GetFileName(p)))return;
+ try{Write6("downloads6",new[]{DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss")+"\t"+(output==null?(note=="企微目录新增"?"目录新增":"已接收"):"已解压")+"\t"+p+"\t"+note+" "+(output??"")}.Concat(Read6("downloads6").Where(line=>Output91(line.Split((char)9))!=null||!CI.Equals(line.Split((char)9).ElementAtOrDefault(2),p))));history713++;}catch(Exception ex){Record(ex.Message);}
+ if(!Allow141(p))return;
  bool early=early713.ContainsKey(p);
  bool ask=Importable(p)&&!opts6.Contains(NoAsk);
  if(notifyZip&&ask&&!early)Ask713(p);
  if(notifyZip&&(!ask&&!early||output!=null||note.Contains("内容重复")))Card713(p,note,output,false);
  if(output!=null&&opts6.Contains("解压后询问回收")&&p.EndsWith(".zip",StringComparison.OrdinalIgnoreCase)&&CI.Equals(output,Path.Combine(Path.GetDirectoryName(p),Path.GetFileNameWithoutExtension(p))))ZipReview6(p,true);
  }
- void Card713(string p,string note,string output,bool fast){var f=new PassiveTip{Icon=Icon,Text=note.Contains("内容重复")?"发现重复下载":"OKFile · 下载完成",TopMost=true,ShowInTaskbar=false,StartPosition=FormStartPosition.Manual,BackColor=BackColor,ClientSize=new Size(Px(525),Px(95))};
+ void Card713(string p,string note,string output,bool fast){
+ if(IsLocalStateFile(Path.GetFileName(p))||!Allow141(p))return;
+ var f=new PassiveTip{Icon=Icon,Text=note=="企微目录新增"?"OKFile · 企微目录新增":note.Contains("内容重复")?"发现重复下载":"OKFile · 下载完成",TopMost=true,ShowInTaskbar=false,StartPosition=FormStartPosition.Manual,BackColor=BackColor,ClientSize=new Size(Px(690),Px(95))};
  var area=Screen.FromControl(this).WorkingArea;f.Location=new Point(area.Right-f.Width-14,area.Bottom-f.Height-14);
  var bar=new FlowLayoutPanel{Dock=DockStyle.Bottom,Height=Px(50)};f.Controls.Add(bar);
  f.Controls.Add(new Label{Dock=DockStyle.Top,Height=Px(38),Text=output==null?Path.GetFileName(p)+"   "+note:"已解压到 "+Path.GetFileName(output),UseMnemonic=false,AutoEllipsis=true});
- if(output!=null){B6(bar,"打开文件夹",()=>{try{if(Directory.Exists(output))Process.Start("explorer.exe",Q(output));else MessageBox.Show(output+" 已移动或无法访问");}catch(Exception ex){MessageBox.Show(ex.Message);}});B6(bar,"定位",()=>Locate6(output));}else{B6(bar,"预览",()=>Peek(p));B6(bar,"定位",()=>Locate6(p));}B6(bar,"下载记录",()=>{Reveal();Hub(8);});B6(bar,"移动到",()=>MoveCard7(p));B6(bar,"回收…",()=>Card7(p));
+ if(output!=null){B6(bar,"打开文件夹",()=>{try{if(Directory.Exists(output))Process.Start("explorer.exe",Q(output));else MessageBox.Show(output+" 已移动或无法访问");}catch(Exception ex){MessageBox.Show(ex.Message);}});B6(bar,"定位",()=>Locate6(output));}else{B6(bar,"打开",()=>Open140(p));B6(bar,"定位",()=>Locate6(p));}B6(bar,"下载记录",()=>{Reveal();Hub(8);});B6(bar,"移动到",()=>MoveCard7(p));B6(bar,"回收…",()=>Card7(p));B6(bar,"忽略同名",()=>{Mute141(new[]{p});f.Close();});
  if(output==null&&(!fast||!unzip)&&Regex.IsMatch(p,@"(?i)\.(zip|rar|7z)$"))B6(bar,"解压",()=>Unpack6(p));
  var t=new Timer{Interval=8500};t.Tick+=(s,e)=>f.Close();f.FormClosed+=(s,e)=>t.Dispose();f.Show();t.Start();}
 

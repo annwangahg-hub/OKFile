@@ -9,8 +9,8 @@ using System.Diagnostics;
 using System.Threading.Tasks;
 using Microsoft.Win32;
 using System.Collections.Concurrent;
-[assembly:System.Reflection.AssemblyVersion("1.3.5.0")]
-[assembly:System.Reflection.AssemblyFileVersion("1.3.5.0")]
+[assembly:System.Reflection.AssemblyVersion("1.4.0.0")]
+[assembly:System.Reflection.AssemblyFileVersion("1.4.0.0")]
 [assembly:System.Reflection.AssemblyProduct("OKFile")]
 partial class OKFile{
  [DllImport("user32.dll",SetLastError=true)]static extern bool RegisterHotKey(IntPtr h,int id,uint mod,uint key);
@@ -154,7 +154,7 @@ partial class OKFile{
  Action preview100=()=>{var p=paths100().FirstOrDefault();if(p!=null&&File.Exists(p))Peek(p);else foot.Text="请选择一个文件";};
  B6(bar100,"选目录",()=>{using(var dlg=new FolderBrowserDialog()){if(dlg.ShowDialog(f)!=DialogResult.OK)return;disk.Checked=true;scope100=dlg.SelectedPath;reset94();foot.Text="按搜索查找 · "+scope100;hint.Text=scope100;engine.Visible=fallback.Visible=false;q.Focus();}});
  B6(bar100,"空格预览",preview100);
- B6(bar100,"导入 REAPER",()=>Confirm93(f,paths100()));SequenceMenu100(results,paths100);
+ B6(bar100,"导入 REAPER",()=>Confirm93(f,paths100()));SequenceMenu100(results,paths100);Menu140(results.ContextMenuStrip,paths100,p=>Source713(p,""));
  B6(bar100,"复制路径",()=>{var p=paths100();if(p.Length>0)Clipboard.SetText(String.Join("\r\n",p));});
  B6(bar100,"暂存",()=>{foreach(var p in paths100().Where(File.Exists))basket.Add(p);foot.Text="暂存篮 "+basket.Count+" 项";});
  B6(bar100,"改名",()=>{if(busy)return;try{external=paths100().Where(File.Exists).Select(p=>new Item(new FileInfo(p))).ToList();if(external.Count>0){Reveal();Rename(false);f.Close();}}finally{external=null;}});
@@ -250,7 +250,7 @@ partial class OKFile{
  void CopyPaths(IEnumerable<string> paths){try{var a=paths.Distinct(StringComparer.OrdinalIgnoreCase).ToArray();if(a.Length==0)return;Clipboard.SetText(String.Join(Environment.NewLine,a));status.Text="已复制 "+a.Length+" 条完整路径";}catch{status.Text="剪贴板忙，请重试";}}
  void ContextActions(){KeyDown+=(s,e)=>{if(!e.Handled&&Local128(e.KeyData))e.SuppressKeyPress=true;};
  var menu=new ContextMenuStrip();menu.Items.Add("加入暂存篮",null,(s,e)=>{foreach(int i in list.SelectedIndices)basket.Add(rows[i].path);Hub(4);});menu.Items.Add("复制完整路径",null,(s,e)=>CopyPaths(list.SelectedIndices.Cast<int>().Select(n=>rows[n].path)));menu.Items.Add("定位原文件",null,(s,e)=>Locate());menu.Items.Add("批量改名预览",null,(s,e)=>Rename(false));menu.Items.Add("加入临时区（原位置不变）",null,(s,e)=>{try{TempAdd90(list.SelectedIndices.Cast<int>().Select(n=>rows[n].path));Panel90(1);}catch(Exception ex){MessageBox.Show(ex.Message);}});
- menu.Items.Add("收藏所在目录",null,(s,e)=>{try{if(list.SelectedIndices.Count==1){Pin6(Path.GetDirectoryName(rows[list.SelectedIndices[0]].path),"MistyRose");Panel90(8);}else MessageBox.Show("请选择一个文件");}catch(Exception ex){MessageBox.Show(ex.Message);}});list.ContextMenuStrip=menu;
+ menu.Items.Add("收藏所在目录",null,(s,e)=>{try{if(list.SelectedIndices.Count==1){Pin6(Path.GetDirectoryName(rows[list.SelectedIndices[0]].path),"MistyRose");Panel90(8);}else MessageBox.Show("请选择一个文件");}catch(Exception ex){MessageBox.Show(ex.Message);}});Menu140(menu,()=>list.SelectedIndices.Cast<int>().Where(i=>i>=0&&i<rows.Count).Select(i=>rows[i].path).ToArray(),p=>Source713(p,""));list.ContextMenuStrip=menu;
  list.KeyDown+=(s,e)=>{if(e.Control&&e.KeyCode==Keys.C){e.SuppressKeyPress=true;CopyPaths(list.SelectedIndices.Cast<int>().Select(n=>rows[n].path));}};
  }
  Size ActionSize93(Button b){return new Size(TextRenderer.MeasureText(b.Text,b.Font).Width+Px(22),Math.Max(Px(30),b.Font.Height+Px(10)));}
