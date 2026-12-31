@@ -9,7 +9,7 @@ permissions:
 concurrency: okfile-release-140
 jobs:
   check:
-    if: github.ref == 'refs/heads/main' && (github.event_name == 'workflow_dispatch' || github.event.before == '46775f1c63a2e99e830591693a94d37094b51246')
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'workflow_dispatch' || github.event.before == '735b9b6e900603fe46b789846801f3dcb7b2499f')
     runs-on: windows-2025
     timeout-minutes: 10
     steps:
@@ -45,9 +45,9 @@ jobs:
             & ".\$check.exe"
             if ($LASTEXITCODE) { throw "$check failed ($LASTEXITCODE)" }
           }
-          $csv = Join-Path $work 'voice.csv'
+          $csv = "$work\voice.csv"
           @('ID','a.wav','b','c') | Set-Content -Path $csv -Encoding UTF8
-          $ids = $t.GetMethod('Sheet90',$flags).Invoke($null,@($csv,'A',[Threading.CancellationToken]::None))
+          $ids = $t.GetMethod('Sheet90',$flags).Invoke($null,[object[]]@($csv.ToString(),'A',[Threading.CancellationToken]::None))
           if (($ids -join ',') -ne 'a,b,c') { throw 'CSV import failed' }
           Write-Host 'PASS CSV import'
           foreach ($mode in '--integration-test','--ui-test') {
