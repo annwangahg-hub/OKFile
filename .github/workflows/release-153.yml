@@ -9,7 +9,7 @@ permissions:
 concurrency: okfile-release-153
 jobs:
   check:
-    if: github.ref == 'refs/heads/main' && (github.event_name == 'workflow_dispatch' || github.event.before == 'c92e05ded2150476a07312cb46eeb20fb06a6910')
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'workflow_dispatch' || github.event.before == '0e7aab8e4ab44a7b023589850b5506ee6c647fcd')
     runs-on: windows-2025
     timeout-minutes: 10
     steps:

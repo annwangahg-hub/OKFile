@@ -30,6 +30,9 @@ class Search150Test {
  File.WriteAllLines(Path.Combine(home,"downloads6.txt"),new[]{date+"\t已接收\t"+zip+"\t企微",date+"\t已接收\t"+lb+"\t"});
  File.WriteAllText(Path.Combine(home,"usage140.txt"),DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss")+"\t请求打开\t"+excel);
  Func<string,string[]> find=word=>{var list=new List<string>();C("Disk94",new[]{dir},word,CancellationToken.None,new Action<string[]>(list.AddRange));return list.ToArray();};
+ Write(dir,"回包_v1/file.wav");Write(dir,"回包_v2/file.wav");
+ Check(find("回包").Length==2&&find("回包").All(Directory.Exists),"folder name does not match every child");
+ Check(find("path:回包").Length==4&&find("回包 wav").Length==2,"explicit and combined path search");
  Check(find("李白").FirstOrDefault()==lb,"exact before path");
  foreach(string q in new[]{"李白攻击","李白技能","攻击 李白","李白 001","李白001","libai","lb gj","LB","李白 wav","*.wav","ext:wav","name:李白","size:>=4b ext:wav"})Check(find(q).Contains(v2),q);
  Check(find("李白001").Length==2&&find("李白 001").Length==2,"ID boundaries");

@@ -44,7 +44,7 @@ partial class OKFile {
  public Row(string p,string n,DateTime date,long bytes,string labels,string type,string src,bool dir){
  path=p;name=n;when=date;size=bytes;tag=labels??"";kind=type??"";source=src??"";folder=dir;
  }
- public int Text(string word,string norm,bool roman,bool nameOnly,string prefix,string number){
+ public int Text(string word,string norm,bool roman,bool nameOnly,string prefix,string number,bool allowPath){
  if(number!=null){
  int pos=name.IndexOf(number,StringComparison.Ordinal);
  while(pos>=0&&((pos>0&&Char.IsDigit(name[pos-1]))||(pos+number.Length<name.Length&&Char.IsDigit(name[pos+number.Length]))))
@@ -76,7 +76,7 @@ partial class OKFile {
  if(nameOnly)return -1;
  if(Contains(tag,word))return 300;
  if(Contains(kind,word)||Contains(source,word))return 240;
- return Contains(path,word)?120:-1;
+ return allowPath&&Contains(path,word)?120:-1;
  }
  }
  readonly List<Func<Row,int>> terms=new List<Func<Row,int>>();
@@ -174,7 +174,9 @@ partial class OKFile {
  bool roman=norm.Length>=2&&norm.All(c=>c>='a'&&c<='z'||Char.IsDigit(c));
  var id=Regex.Match(norm,@"^([\u4e00-\u9fff]*)(\d{2,})$");
  var prefix=id.Groups[1].Value;var number=id.Success?id.Groups[2].Value:null;
- term=r=>r.Text(s,norm,roman,nameOnly,prefix,number);
+ bool pathText=s.Contains("/")||s.Contains(@"\");
+ // Single names match the item itself. Multi-term queries can combine folder and filename.
+ term=r=>r.Text(s,norm,roman,nameOnly,prefix,number,pathText||terms.Count>1);
  }
  if(neg)terms.Add(r=>term(r)<0?0:-1);else terms.Add(term);
  }
