@@ -6,7 +6,7 @@ using System.Reflection;
 using System.Runtime.Serialization;
 class Favorites151Test {
  const BindingFlags flags=BindingFlags.Public|BindingFlags.NonPublic|BindingFlags.Instance|BindingFlags.Static;
- static Type t=Assembly.LoadFrom("OKFile.exe").GetType("OKFile");
+ static Type t=Assembly.LoadFrom(Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"OKFile.exe")).GetType("OKFile");
  static object Get(object x,string n){return (x==null?t:x.GetType()).GetField(n,flags).GetValue(x);}
  static void Set(object x,string n,object v){(x==null?t:x.GetType()).GetField(n,flags).SetValue(x,v);}
  static object Call(object x,string n,params object[] args){return x.GetType().GetMethod(n,flags).Invoke(x,args);}
