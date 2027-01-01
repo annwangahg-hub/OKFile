@@ -9,7 +9,7 @@ permissions:
 concurrency: okfile-release-153
 jobs:
   check:
-    if: github.ref == 'refs/heads/main' && (github.event_name == 'workflow_dispatch' || github.event.before == 'e1aa9aafeac2479b2b37199d535f7bd40cb68346')
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'workflow_dispatch' || github.event.before == 'c92e05ded2150476a07312cb46eeb20fb06a6910')
     runs-on: windows-2025
     timeout-minutes: 10
     steps:
@@ -23,7 +23,7 @@ jobs:
         run: |
           $ErrorActionPreference = 'Stop'
           $tests = Join-Path $pwd 'tests'
-          $work = Join-Path $env:GITHUB_WORKSPACE "okfile-$env:GITHUB_RUN_ID"
+          $work = Join-Path $env:RUNNER_TEMP "okfile-$env:GITHUB_RUN_ID"
           Copy-Item -Recurse source $work
           Set-Location $work
           rustc --edition=2021 --crate-type cdylib -O vault.rs -o vault.dll
@@ -64,7 +64,7 @@ jobs:
         run: |
           $ErrorActionPreference = 'Stop'
           $PSNativeCommandUseErrorActionPreference = $true
-          Set-Location (Join-Path $env:GITHUB_WORKSPACE "okfile-$env:GITHUB_RUN_ID")
+          Set-Location (Join-Path $env:RUNNER_TEMP "okfile-$env:GITHUB_RUN_ID")
           $zip = 'OKFile-1.5.3-win64.zip'
           $parts = @('OKFile.exe','vault.dll')
           Compress-Archive -LiteralPath $parts -DestinationPath $zip
