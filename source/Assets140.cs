@@ -309,6 +309,7 @@ partial class OKFile {
  try{var paths=files();if(paths.Length==0)throw new IOException("请先选择文件");action(paths);}
  catch(Exception ex){MessageBox.Show(ex.Message);}});
  Func<string[],string> one=paths=>{if(paths.Length!=1)throw new IOException("请单选一个文件");return paths[0];};
+ add("加入收藏夹",a=>Add151(a));
  add("REAPER 素材反向查询",a=>Details140(one(a),true));
  add("智能归类…",a=>{var sources140=a.Distinct(CI).ToDictionary(p=>p,p=>origin(p),CI);Sort140(a,p=>sources140[p]);if(refresh140!=null)refresh140();});
  add("文件版本管理",a=>Versions140(one(a)));

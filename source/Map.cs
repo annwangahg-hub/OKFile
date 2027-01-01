@@ -72,20 +72,22 @@ partial class OKFile:Form {
  DateTime stamp; bool busy;
  TextBox input=new TextBox(); Panel bar=new Panel();
  void Save(bool full){
+ if(!full&&broken151)throw new IOException("原收藏记录加载失败，已暂停覆盖");
  Directory.CreateDirectory(home);
  string dest=full?db:db+".marks",tmp=dest+"."+Guid.NewGuid();
  using(var w=new BinaryWriter(File.Open(tmp,FileMode.CreateNew,FileAccess.Write))){
  if(full){w.Write(stamp.ToBinary());w.Write(skipped);w.Write(roots.Count);foreach(var r in roots)w.Write(r);
  w.Write(all.Count);foreach(var i in all){w.Write(i.path);w.Write(i.size);w.Write(i.date.ToBinary());}}
- else{w.Write(tags.Count);foreach(var t in tags){w.Write(t.Key);w.Write(t.Value);}w.Write(fav.Count);foreach(var t in fav)w.Write(t);}
+ else{w.Write(tags.Count);foreach(var t in tags){w.Write(t.Key);w.Write(t.Value);}w.Write(fav.Count);foreach(var t in fav)w.Write(t);book151.Sync(fav);book151.Write(w);}
  }
  if(File.Exists(dest))File.Replace(tmp,dest,null);else File.Move(tmp,dest);
+ if(!full)try{if(sideRefresh151!=null)sideRefresh151();if(refresh151!=null)refresh151();}catch(Exception ex){Log82("favorites",ex);}
  }
  void Restore(){ReadCatalog();folders.Items.AddRange(roots.ToArray());ShowRows();}
  void ReadCatalog(){
- if(File.Exists(db+".marks"))using(var r=new BinaryReader(File.OpenRead(db+".marks"))){
+ try{if(File.Exists(db+".marks"))using(var r=new BinaryReader(File.OpenRead(db+".marks"))){
  for(int j=r.ReadInt32();j>0;j--)tags.Add(r.ReadString(),r.ReadString());
- for(int j=r.ReadInt32();j>0;j--)fav.Add(r.ReadString());}
+ for(int j=r.ReadInt32();j>0;j--)fav.Add(r.ReadString());Restore151(r);}else Restore151(null);}catch{broken151=true;throw;}
  if(!File.Exists(db))return;
  using(var r=new BinaryReader(File.OpenRead(db))){
  stamp=DateTime.FromBinary(r.ReadInt64());skipped=r.ReadInt32();
@@ -95,7 +97,7 @@ partial class OKFile:Form {
  }
  bool realSession;void Mark(bool star){
  var i=Selected();if(i==null||busy||list.SelectedIndices.Count!=1){status.Text="请先选中一项";return;}
- if(star){if(!fav.Add(i.path))fav.Remove(i.path);}else tags[i.path]=input.Text.Trim();
+ if(star){try{Change151(()=>{if(!fav.Add(i.path))fav.Remove(i.path);});ShowRows();}catch(Exception ex){status.Text=ex.Message;}return;}tags[i.path]=input.Text.Trim();
  try{Save(false);ShowRows();status.Text="标记已保存在本机，原文件保持不变。";}catch(Exception e){status.Text="保存失败 "+e.Message;}
  }
 
@@ -295,7 +297,7 @@ partial class OKFile:Form {
  list.RetrieveVirtualItem+=(s,e)=>{if(e.ItemIndex<0||e.ItemIndex>=rows.Count){e.Item=new ListViewItem("");return;}var x=rows[e.ItemIndex];e.Item=new ListViewItem(new[]{(fav.Contains(x.path)?"★ ":"")+x.name,view.SelectedIndex==13&&x.hash.Length>=10?x.hash.Substring(0,10):x.kind,hits!=null&&hits.ContainsKey(x)?hits[x]:Labels(x),fmt(x.size),x.date.ToString("yyyy-MM-dd"),x.path},Array.IndexOf(kinds,x.kind));};
  list.SelectedIndexChanged+=(s,e)=>{if(changing)return;var x=Selected();if(list.SelectedIndices.Count<=1)Details(x);else if(list.SelectedIndices.Count==2)Details(null);};
  bodyButton=Btn("搜正文",Body);Btn("批量改名",()=>Rename(false));Btn("撤销改名",()=>Rename(true));downloadsButton=Btn("下载管理",DownloadOptions);Btn("电脑清理",Cleanup);Btn("工具中心",()=>Hub());Btn("设置更新",Setup);
- var help=new ToolTip();help.SetToolTip(search,"空格组合关键词，- 排除。示例  ext:wav;mp3 size:>2mb -old\n搜正文时请输入一段原文，按 Ctrl+Enter。");list.KeyDown+=(sender,ev)=>{if(ev.KeyCode==Keys.Space){ev.SuppressKeyPress=true;var i=Selected();if(i!=null)Peek(i.path);}if(ev.KeyCode==Keys.F2)Rename(false);};
+ var help=new ToolTip();help.SetToolTip(search,"在已扫描目录中搜索。支持 李白001、lb gj、今天生成的 HTML。\n空格组合关键词，- 排除。示例  ext:wav;mp3 size:>2mb -old\n搜正文时请输入一段原文，按 Ctrl+Enter。");list.KeyDown+=(sender,ev)=>{if(ev.KeyCode==Keys.Space){ev.SuppressKeyPress=true;var i=Selected();if(i!=null)Peek(i.path);}if(ev.KeyCode==Keys.F2)Rename(false);};
  search.KeyDown+=(sender,ev)=>{if(ev.KeyCode==Keys.Enter&&ev.Control){ev.SuppressKeyPress=true;Body();}};
  ClickList080(list,i=>i>=0&&i<rows.Count&&Playable124(rows[i].path)?rows[i].path:null);
  list.DoubleClick+=(s,e)=>{var x=Selected();if(x==null||!Playable124(x.path))Locate();};view.SelectedIndexChanged+=(s,e)=>{if(hits!=null)ClearHits();ShowRows();};search.TextChanged+=(s,e)=>{if(hits!=null)ClearHits();RequestRows(null,realSession);};
@@ -421,10 +423,10 @@ partial class OKFile:Form {
  return plan;
  }
  string journal{get{return db+".rename";}}
- void LogPlan(List<Change> plan){
+ void LogPlan(List<Change> plan,string backupPath=null){
  Directory.CreateDirectory(home);var tmp=journal+Guid.NewGuid();
  using(var w=new BinaryWriter(File.Open(tmp,FileMode.CreateNew,FileAccess.Write))){w.Write(plan.Count);foreach(var c in plan){w.Write(c.file.path);w.Write(c.dest);w.Write(c.file.size);w.Write(c.file.date.ToBinary());}}
- if(File.Exists(journal))File.Replace(tmp,journal,null);else File.Move(tmp,journal);
+ if(File.Exists(journal))File.Replace(tmp,journal,backupPath);else File.Move(tmp,journal);
  }
  List<Change> Previous(){
  var changes=new List<Change>();if(!File.Exists(journal))return changes;
@@ -437,14 +439,23 @@ partial class OKFile:Form {
  }}return changes;
  }
  void Translate(string from,string to){
- if(fav.Remove(from))fav.Add(to);
+ if(fav.Remove(from)){fav.Add(to);var pin=book151.Find(from);if(pin!=null)pin.PathName=to;}
  if(tags.ContainsKey(from)){tags[to]=tags[from];tags.Remove(from);}
  }
  void Commit(List<Change> plan,bool undo,bool checked141=false){
  if(!checked141)Protect141(plan.Select(c=>c.file.path));
  if(plan.Any(c=>c.issue!=""))throw new IOException("请先处理冲突");
- if(!undo)LogPlan(plan);
- var moved=new List<Change>();var map=new Dictionary<string,Item>(StringComparer.OrdinalIgnoreCase);
+ var moved=MoveBatch153(plan,undo);
+ var map=new Dictionary<string,Item>(StringComparer.OrdinalIgnoreCase);
+ foreach(var c in moved){Track(undo?"撤销改名":"改名",c.file.path,c.dest);map[c.file.path]=new Item(c.dest,c.file.size,c.file.date);Translate(c.file.path,c.dest);}
+ for(int j=0;j<all.Count;j++){Item replacement;if(map.TryGetValue(all[j].path,out replacement))all[j]=replacement;all[j].version=false;}
+ Versions();ClearHits();ShowRows();
+ try{Save(false);Save(true);if(undo)LogPlan(new List<Change>());}catch(Exception e){throw new IOException("改名已完成，但本地记录未完全更新，请重新扫描。"+e.Message);}
+ }
+ List<Change> MoveBatch153(List<Change> plan,bool undo){
+ var moved=new List<Change>();
+ string prior=journal+"."+Guid.NewGuid().ToString("N")+".bak";
+ if(!undo)LogPlan(plan,prior);
  try{
  foreach(var c in plan){
  var f=new FileInfo(c.file.path);
@@ -452,11 +463,13 @@ partial class OKFile:Form {
  File.Move(c.file.path,c.dest);moved.Add(c);}
  }catch(Exception ex){
  int left=0;foreach(var c in moved.AsEnumerable().Reverse())try{File.Move(c.dest,c.file.path);}catch{left++;}
- throw new IOException(ex.Message+(left>0?"；未能回退 "+left+" 项，请核对目录并重新扫描":"。已移动的文件均已回退。"));}
- foreach(var c in moved){Track(undo?"撤销改名":"改名",c.file.path,c.dest);map[c.file.path]=new Item(c.dest,c.file.size,c.file.date);Translate(c.file.path,c.dest);}
- for(int j=0;j<all.Count;j++){Item replacement;if(map.TryGetValue(all[j].path,out replacement))all[j]=replacement;all[j].version=false;}
- Versions();ClearHits();ShowRows();
- try{Save(false);Save(true);if(undo)LogPlan(new List<Change>());}catch(Exception e){throw new IOException("改名已完成，但本地记录未完全更新，请重新扫描。"+e.Message);}
+ if(!undo&&left==0){
+ try{if(File.Exists(prior))File.Replace(prior,journal,null);else File.Delete(journal);}
+ catch(IOException err){throw new IOException("文件已回退，但上次撤销记录恢复失败。"+err.Message,ex);}
+ }
+ throw new IOException(ex.Message+(left>0?"；未能回退 "+left+" 项，请核对目录并重新扫描":"。已移动的文件均已回退。"),ex);}
+ if(!undo&&File.Exists(prior))try{File.Delete(prior);}catch(Exception err){Log82("rename journal",err);}
+ return moved;
  }
  void Rename(bool back){
  if(!back&&stage080!=null){OpenRename112(external);return;}
@@ -505,23 +518,7 @@ partial class OKFile:Form {
 
  static bool Contains(string a,string b){return a.IndexOf(b,StringComparison.OrdinalIgnoreCase)>=0;}
  static Func<Item,bool> Filter(string raw){
- var terms=new List<Func<Item,bool>>();
- foreach(Match m in Regex.Matches(raw,@"(?:[^\s""]+|""[^""]*"")+")){
- string s=m.Value.Replace("\"","");bool neg=s.StartsWith("-")&&s.Length>1;if(neg)s=s.Substring(1);
- Func<Item,bool> pred;
- var z=Regex.Match(s,@"^size:([<>]=?)(\d+(?:\.\d+)?)(kb|mb|gb|tb|b)?$",RegexOptions.IgnoreCase);
- if(z.Success){
- double sz=double.Parse(z.Groups[2].Value,System.Globalization.CultureInfo.InvariantCulture)*Math.Pow(1024,Array.IndexOf(new[]{"b","kb","mb","gb","tb"},z.Groups[3].Value==""?"b":z.Groups[3].Value.ToLowerInvariant()));
- string op=z.Groups[1].Value;pred=x=>op==">"?x.size>sz:op=="<"?x.size<sz:op==">="?x.size>=sz:x.size<=sz;
- }else if(s.StartsWith("ext:",StringComparison.OrdinalIgnoreCase)){
- var exts=s.Substring(4).Replace(".","").Split(';',',','|');pred=x=>exts.Contains(Path.GetExtension(x.name).TrimStart('.'),StringComparer.OrdinalIgnoreCase);
- }else if(s.StartsWith("path:",StringComparison.OrdinalIgnoreCase))pred=x=>Contains(x.path,s.Substring(5));
- else if(s.StartsWith("tag:",StringComparison.OrdinalIgnoreCase))pred=x=>Contains(Labels(x),s.Substring(4));
- else if(s.StartsWith("name:",StringComparison.OrdinalIgnoreCase))pred=x=>Contains(x.name,s.Substring(5));
- else if(s.IndexOfAny(new[]{'*','?'})>=0){var re=new Regex("^"+Regex.Escape(s).Replace("\\*",".*").Replace("\\?",".")+"$",RegexOptions.IgnoreCase,TimeSpan.FromMilliseconds(50));pred=x=>re.IsMatch(x.name);}
- else pred=x=>Contains(x.path,s)||Contains(x.kind,s)||Contains(Labels(x),s);
- if(neg)terms.Add(x=>!pred(x));else terms.Add(pred);
- }return x=>terms.All(test=>test(x));
+ var q=new Search150(raw);return x=>q.ItemScore(x)>=0;
  }
  static string Office(string p){
  var result=new System.Text.StringBuilder();
@@ -571,7 +568,7 @@ partial class OKFile:Form {
  if(busy)return;
  if(hits!=null){ClearHits();ShowRows();return;}
  string q=search.Text.Trim();if(q==""){status.Text="输入要找的一段原文，然后点击搜正文。范围为当前分类。";search.Focus();return;}
- var files=Scope().Where(i=>Regex.IsMatch(i.name,@"\.(txt|ini|srt|vtt|md|log|csv|rpp|xml|json|js|py|rs|cs|lua|html|yaml|yml|docx|xlsx|pptx|pdf|png|jpg|jpeg|bmp|tiff?)$",RegexOptions.IgnoreCase)).ToList();
+ var files=Scope().Where(i=>Regex.IsMatch(i.name,@"\.(txt|ini|srt|vtt|md|log|csv|rpp|xml|json|js|py|rs|cs|lua|html?|yaml|yml|docx|xlsx|pptx|pdf|png|jpg|jpeg|bmp|tiff?)$",RegexOptions.IgnoreCase)).ToList();
  bool ocr=false;
  if(files.Any(i=>Regex.IsMatch(i.name,@"\.(pdf|png|jpg|jpeg|bmp|tiff?)$",RegexOptions.IgnoreCase))){
  var choice=MessageBox.Show("是否同时识别 PDF 和图片？使用 Windows 本机 OCR，耗时较长。\n选「否」仅查文本及 Office 文档。","正文搜索 · 当前分类",MessageBoxButtons.YesNoCancel,MessageBoxIcon.Question,MessageBoxDefaultButton.Button2);

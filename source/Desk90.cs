@@ -76,8 +76,8 @@ partial class OKFile{
  }
  void Pins90(){
  var menu=new ContextMenuStrip();DisposeMenu081(menu);
- foreach(var line in Read6("pins6")){var path=line.Split('\t')[0];menu.Items.Add(path,null,(s,e)=>CopyPaths(new[]{path}));}
- menu.Items.Add("管理路径收藏…",null,(s,e)=>{Reveal();Panel90(8);});menu.Show(Cursor.Position);
+ foreach(var pin in book151.Rows){var path=pin.PathName;menu.Items.Add(path,null,(s,e)=>CopyPaths(new[]{path}));}
+ menu.Items.Add("管理路径收藏…",null,(s,e)=>{Reveal();NavigateHub080(5);});menu.Show(Cursor.Position);
  }
  static string Csv90(string s){s=s??"";if(Regex.IsMatch(s,@"^\s*[=+\-@]"))s="'"+s;return "\""+s.Replace("\"","\"\"")+"\"";}
  static void Export90(string path,List<Row90> rows){
@@ -131,7 +131,7 @@ partial class OKFile{
  var wx=Read6("wx90").Concat(Read6("downloadOrigins713").Where(l=>l.EndsWith("\t企业微信")).Select(l=>l.Split('\t')[0])).Concat(roots90.Where(p=>Regex.IsMatch(p,@"(?i)\\(wxwork|企业微信|wecom)(\\|$)"))).Distinct(CI).ToArray();
  summary=k==4?"选企业微信 Cache\\File 或 WXWork 目录 · 跨月只读汇总":"下载记录与企业微信附件 · 处理状态手动标记";
  return Inbox90(wx,Read6("downloads6"),(File.Exists(Local("done90"))?File.ReadAllLines(Local("done90")):new string[0]),k==4,k==4||both,ct);}
- if(k==8){summary="从托盘右键复制收藏路径，在打开或保存窗口粘贴";return Read6("pins6").Select(l=>l.Split('\t')[0]).Select(p=>new Row90("常用目录",Path.GetFileName(p),"复制路径后粘贴到地址栏",p)).ToList();}
+ if(k==8){summary="从托盘右键复制收藏路径，在打开或保存窗口粘贴";return book151.Rows.Where(x=>x.Folder).Select(x=>x.PathName).Select(p=>new Row90("常用目录",Path.GetFileName(p),"复制路径后粘贴到地址栏",p)).ToList();}
  if(dir==""||k!=5&&other==""){summary=k==5?"选择交付目录，递归检查 WAV 文件头":k==6?"选择录音目录和台词表 · 第一张表，ID 列与 WAV 文件名匹配":"分别选择新版和旧版目录，按相对路径核对 WAV";return list;}
  list=Audio90(k,dir,other,col,rate,depth,ch,ct,limits141);summary=String.Join("   ",list.GroupBy(x=>x.group).Select(g=>g.Key+" "+g.Count()))+"   ·   "+dir+(other==""?"":"  /  "+other);return list;
  },ct).ContinueWith(task=>{

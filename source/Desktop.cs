@@ -9,8 +9,8 @@ using System.Diagnostics;
 using System.Threading.Tasks;
 using Microsoft.Win32;
 using System.Collections.Concurrent;
-[assembly:System.Reflection.AssemblyVersion("1.4.0.0")]
-[assembly:System.Reflection.AssemblyFileVersion("1.4.0.0")]
+[assembly:System.Reflection.AssemblyVersion("1.5.3.0")]
+[assembly:System.Reflection.AssemblyFileVersion("1.5.3.0")]
 [assembly:System.Reflection.AssemblyProduct("OKFile")]
 partial class OKFile{
  [DllImport("user32.dll",SetLastError=true)]static extern bool RegisterHotKey(IntPtr h,int id,uint mod,uint key);
@@ -52,19 +52,10 @@ partial class OKFile{
  void Reveal(){if(!Enabled)return;Show();if(WindowState==FormWindowState.Minimized)WindowState=FormWindowState.Normal;Activate();BringToFront();}
  Form quick;
  static int Disk94(IEnumerable<string> roots,string word,System.Threading.CancellationToken ct,Action<string[]> report){
- var todo=new Queue<string>(roots);int skipped=0,count=0;var batch=new List<string>();var watch=Stopwatch.StartNew();
- while(todo.Count>0){
- ct.ThrowIfCancellationRequested();
- try{foreach(var entry in new DirectoryInfo(todo.Dequeue()).EnumerateFileSystemInfos()){
- ct.ThrowIfCancellationRequested();
- if((entry.Attributes&(FileAttributes.Offline|FileAttributes.ReparsePoint))!=0){skipped++;continue;}
- if(entry is DirectoryInfo)todo.Enqueue(entry.FullName);
- if(entry.Name.IndexOf(word,StringComparison.OrdinalIgnoreCase)>=0){batch.Add(entry.FullName);count++;}
- if(batch.Count>0&&(batch.Count>=50||watch.ElapsedMilliseconds>200||count==1000)){report(batch.ToArray());batch.Clear();watch.Restart();}
- if(count==1000)return -1;
- }}catch(UnauthorizedAccessException){skipped++;}catch(IOException){skipped++;}catch(System.Security.SecurityException){skipped++;}
- }
- if(batch.Count>0)report(batch.ToArray());return skipped;
+ int skipped=0;
+ var paths=Find150(Walk150(roots,null,ct,()=>skipped++),new Search150(word),ct);
+ for(int i=0;i<paths.Length;i+=250){ct.ThrowIfCancellationRequested();report(paths.Skip(i).Take(250).ToArray());}
+ return skipped;
  }
  void AllDisks94(){
  Quick();if(quick!=null&&!quick.IsDisposed)quick.Controls.OfType<CheckBox>().First(x=>x.Name=="allDisks94").Checked=true;
@@ -87,37 +78,38 @@ partial class OKFile{
  System.Threading.CancellationTokenSource active94=null;
  Button prev111=null,next111=null;
  Action<bool,bool> pages111=(back,more)=>{if(prev111!=null&&!f.IsDisposed){prev111.Enabled=back;next111.Enabled=more;}};
+ bool pinLocal=false;string note="";int skipped150=0;string[] cached150=null;bool slow150=false;string key150=null;
  int page100=0;string scope100=null;int seq=0;var delay=new Timer{Interval=130};Action reset94=()=>{pages111(false,false);page100=0;seq++;delay.Stop();if(active94!=null){active94.Cancel();active94=null;}results.Items.Clear();
  bool fast=disk.Checked&&Everything94.Server()!=IntPtr.Zero;
- start.Visible=disk.Checked;start.Text="搜索";hint.Text=scope100??"Everything · 支持 昨天下载的音频、大于1G的压缩包";engine.Visible=scope100==null&&disk.Checked&&!fast&&File.Exists(Everything94.Exe);fallback.Visible=scope100==null&&disk.Checked;hint.Visible=disk.Checked;
- f.Text=disk.Checked?"OKFile   ·   全盘搜索 / "+(fast?"Everything":"本地固定盘"):"OKFile   ·   快速搜索 / 已索引文件";
+ start.Visible=disk.Checked;start.Text="搜索";hint.Text=scope100??"例：*.wav、今天生成的 HTML、local:lb gj";engine.Visible=scope100==null&&disk.Checked&&!fast&&File.Exists(Everything94.Exe);fallback.Visible=scope100==null&&disk.Checked;hint.Visible=disk.Checked;
+ f.Text=disk.Checked?"OKFile   ·   全盘搜索 / 自动选择引擎":"OKFile   ·   快速搜索 / 已索引文件";
  f.ClientSize=new Size(Px(730),Px(535));
- foot.Text=disk.Checked?(fast?"Everything 已连接 · 输入即搜，双击定位":"Everything 未连接 · 按 Enter 逐目录搜索本地固定盘"):"输入关键词搜索已索引文件   ·   Enter 定位";
- if(scope100!=null){f.Text="目录搜索 · "+scope100;foot.Text="输入关键词后按搜索";return;}if((!disk.Checked||fast)&&q.Text.Trim()!="")delay.Start();};
+ foot.Text=disk.Checked?(fast?"优先 Everything · local: 强制本地智能搜索":"本地索引 · 输入即搜，逐目录搜索可补查未索引文件"):"输入关键词搜索已索引文件   ·   Enter 定位";
+ if(scope100!=null){f.Text="目录搜索 · "+scope100;foot.Text="输入关键词后按搜索";return;}if(q.Text.Trim()!="")delay.Start();};
  engine.Click+=async(s,e)=>{
  engine.Enabled=false;foot.Text="正在连接 Everything…";
  try{
  if(Everything94.Server()==IntPtr.Zero)Process.Start(new ProcessStartInfo(Everything94.Exe,"-startup"){UseShellExecute=false});
  for(int n=0;n<40&&!f.IsDisposed&&Everything94.Server()==IntPtr.Zero;n++)await Task.Delay(250);
- if(!f.IsDisposed){reset94();q.Focus();if(disk.Checked&&Everything94.Server()!=IntPtr.Zero)foot.Text="Everything 已启动 · 首次加载索引时结果可能不全，请稍后再搜";}
+ if(!f.IsDisposed){pinLocal=false;note="";slow150=false;reset94();q.Focus();if(disk.Checked&&Everything94.Server()!=IntPtr.Zero)foot.Text="Everything 已启动 · 首次加载索引时结果可能不全，请稍后再搜";}
  }catch(Exception ex){if(!f.IsDisposed)foot.Text=ex.Message;}
  finally{if(!f.IsDisposed)engine.Enabled=true;}
  };
- disk.CheckedChanged+=(s,e)=>{scope100=null;reset94();q.Focus();};q.TextChanged+=(s,e)=>reset94();
+ disk.CheckedChanged+=(s,e)=>{pinLocal=false;note="";cached150=null;slow150=false;scope100=null;reset94();q.Focus();};q.TextChanged+=(s,e)=>{delay.Interval=170;pinLocal=false;note="";cached150=null;slow150=false;reset94();};
  Func<bool,bool,Task> query94=async(forceSlow,automatic)=>{
  delay.Stop();
  if(active94!=null){active94.Cancel();foot.Text="正在停止…";return;}
  var word=q.Text.Trim();if(word.Length==0){q.Focus();return;}
- if(word=="昨天下载的音频")word="dm:yesterday audio: path:Downloads";
- if(word=="大于1G的压缩包")word="size:>1gb ext:zip;rar;7z";
- var server=forceSlow||scope100!=null?IntPtr.Zero:Everything94.Server();
- if(automatic&&server==IntPtr.Zero){foot.Text="Everything 未连接 · 按 Enter 搜索本地固定盘";engine.Visible=File.Exists(Everything94.Exe);return;}
+ var plan=new DualSearch(word,scope100!=null);
+ word=plan.Word;
+ if(word==""){foot.Text="请输入搜索条件";return;}
+ bool external150=!forceSlow&&!slow150&&!pinLocal&&!plan.Local;
  int id=++seq;pages111(page100>0,false);results.Items.Clear();start.Text="停止";foot.Text="正在搜索本地固定盘…";
  var src=active94=new System.Threading.CancellationTokenSource();
  try{
- if(server!=IntPtr.Zero){
+ if(external150){
  foot.Text="Everything 搜索中…";
- var found=await new Everything94{Offset=page100*1000}.Query(server,word,src.Token);
+ var found=await plan.TryExternal(Everything94.AutoQuery,page100,src.Token);
  if(id!=seq||f.IsDisposed)return;
  src.Token.ThrowIfCancellationRequested();
  if(found!=null){pages111(page100>0,found.Length>1000);
@@ -126,23 +118,46 @@ partial class OKFile{
  if(results.Items.Count>0)results.Items[0].Selected=true;
  foot.Text="Everything · 第 "+(page100+1)+" 页 · "+(found.Length>1000?"还有下一页":found.Length+" 项")+"   ·   双击定位，或切换逐目录搜索";
  return;}
- if(automatic){foot.Text="Everything 未响应 · 可点击逐目录搜索";return;}
+ if(plan.Strict){foot.Text=plan.Reason+" · 该语法需要 Everything，请启动后重试";return;}
+ pinLocal=true;note=plan.Reason+" · ";
+ page100=0;pages111(false,false);
  }
- f.Text="OKFile   ·   全盘搜索 / 本地固定盘";
- var progress=new Progress<string[]>(paths=>{if(f.IsDisposed||id!=seq)return;
- results.BeginUpdate();try{foreach(var p in paths)results.Items.Add(new ListViewItem(new[]{Path.GetFileName(p),Path.GetDirectoryName(p)}){Tag=p});}finally{results.EndUpdate();}
- foot.Text="搜索中 · 已找到 "+results.Items.Count+" 项   ·   双击定位";});
- int skipped=await Task.Run(()=>Disk94(scope100!=null?new[]{scope100}:DriveInfo.GetDrives().Where(v=>v.DriveType==DriveType.Fixed&&v.IsReady).Select(v=>v.Name),word,src.Token,((IProgress<string[]>)progress).Report));
- if(!f.IsDisposed&&id==seq)foot.Text=(scope100??"全盘")+" · "+(skipped<0?"仅显示前 1000 项，请缩小范围":"找到 "+results.Items.Count+" 项 · 跳过 "+skipped+" 项")+"   ·   双击定位";
+ bool walk=forceSlow||slow150||scope100!=null;
+ if(!walk&&feed144==null&&realSession)StartRecent144();
+ var catalog150=feed144;
+ if(!walk&&(catalog150==null||!catalog150.ready)){
+ if(automatic){if(worker144!=null&&worker144.IsCompleted){foot.Text="索引未就绪，按 Enter 逐目录搜索";return;}foot.Text=note+"全盘索引建立中 · 按 Enter 直接逐目录查找";delay.Interval=900;delay.Start();return;}
+ walk=true;
+ }
+ f.Text="OKFile · "+(walk?"逐目录搜索":"全盘索引");
+ string cacheKey=(scope100??"")+"|"+walk+"|"+word;
+ if(page100==0||cached150==null||key150!=cacheKey){
+ var copiedTags=new Dictionary<string,string>(tags,CI);
+ var chosen=scope100;var token=src.Token;
+ skipped150=0;
+ foot.Text=walk?"正在逐目录搜索，可点击停止…":"正在搜索全盘索引…";
+ var paths=await Task.Run(()=>{
+ var input=walk?Walk150(chosen==null?Drives144():new[]{chosen},copiedTags,token,()=>skipped150++):CatalogRows150(catalog150.searchable,copiedTags,token);
+ return Find150(input,new Search150(word),token);
+ },token);
+ if(id!=seq||f.IsDisposed)return;
+ token.ThrowIfCancellationRequested();
+ cached150=paths;key150=cacheKey;slow150=walk;
+ }
+ var found150=cached150;int first150=page100*1000;
+ pages111(page100>0,first150+1000<found150.Length);
+ results.BeginUpdate();try{foreach(var path150 in found150.Skip(first150).Take(1000))results.Items.Add(new ListViewItem(new[]{Path.GetFileName(path150),Path.GetDirectoryName(path150)}){Tag=path150});}finally{results.EndUpdate();}
+ if(results.Items.Count>0)results.Items[0].Selected=true;
+ foot.Text=(walk?"逐目录":note+"本地索引")+" · 共 "+found150.Length+" 项 · 第 "+(page100+1)+" 页"+(skipped150>0?" · 跳过 "+skipped150+" 处":"")+" · 双击定位";
  }catch(OperationCanceledException){if(!f.IsDisposed&&id==seq)foot.Text="已停止 · 保留当前结果";}
  catch(Exception ex){if(!f.IsDisposed&&id==seq)foot.Text=ex.Message;}
  finally{src.Dispose();if(active94==src){active94=null;if(!f.IsDisposed)start.Text="搜索";}}
  };
  start.Click+=async(s,e)=>await query94(false,false);
- fallback.Click+=async(s,e)=>{reset94();await query94(true,false);};
- delay.Tick+=async(s,e)=>{delay.Stop();if(scope100!=null)return;if(disk.Checked){await query94(false,true);return;}int key=seq;string word=q.Text.Trim();if(word=="")return;
- try{var pred=Filter(word);var snapshot=all.ToArray();var labels=new Dictionary<string,string>(tags,StringComparer.OrdinalIgnoreCase);
- int offset100=page100*1000;var matches=await Task.Run(()=>{workerLabels=labels;try{return snapshot.Where(x=>{if(key!=seq)return false;return pred(x);}).Skip(offset100).Take(1001).ToArray();}finally{workerLabels=null;}});
+ fallback.Click+=async(s,e)=>{slow150=true;reset94();await query94(true,false);};
+ delay.Tick+=async(s,e)=>{delay.Stop();if(scope100!=null&&page100==0)return;if(disk.Checked){await query94(false,true);return;}int key=seq;string word=q.Text.Trim();if(word=="")return;
+ try{var pred=new Search150(word);var snapshot=all.ToArray();var labels=new Dictionary<string,string>(tags,StringComparer.OrdinalIgnoreCase);
+ int offset100=page100*1000;var matches=await Task.Run(()=>{workerLabels=labels;try{return pred.Rank(snapshot.Where(x=>key==seq),ItemRow150).Skip(offset100).Take(1001).ToArray();}finally{workerLabels=null;}});
  if(f.IsDisposed||key!=seq)return;
  pages111(page100>0,matches.Length>1000);results.BeginUpdate();foreach(var item in matches.Take(1000))results.Items.Add(new ListViewItem(new[]{item.name,Path.GetDirectoryName(item.path)}){Tag=item.path});results.EndUpdate();
  if(results.Items.Count>0)results.Items[0].Selected=true;foot.Text="第 "+(page100+1)+" 页 · "+(matches.Length>1000?"还有下一页":matches.Length.ToString())+" 项    ·    Enter 定位    Ctrl + Enter 查看全部    Esc 关闭";
@@ -152,17 +167,17 @@ partial class OKFile{
  Func<string[]> paths100=()=>results.SelectedItems.Cast<ListViewItem>().Select(v=>(string)v.Tag).ToArray();
  Action<string> remember100=k=>{var w=q.Text.Trim();if(realSession&&w!="")Write6(k,new[]{w}.Concat(Read6(k)).Distinct().Take(30));};
  Action preview100=()=>{var p=paths100().FirstOrDefault();if(p!=null&&File.Exists(p))Peek(p);else foot.Text="请选择一个文件";};
- B6(bar100,"选目录",()=>{using(var dlg=new FolderBrowserDialog()){if(dlg.ShowDialog(f)!=DialogResult.OK)return;disk.Checked=true;scope100=dlg.SelectedPath;reset94();foot.Text="按搜索查找 · "+scope100;hint.Text=scope100;engine.Visible=fallback.Visible=false;q.Focus();}});
+ B6(bar100,"选目录",()=>{using(var dlg=new FolderBrowserDialog()){if(dlg.ShowDialog(f)!=DialogResult.OK)return;disk.Checked=true;scope100=dlg.SelectedPath;note="";cached150=null;reset94();foot.Text="按搜索查找 · "+scope100;hint.Text=scope100;engine.Visible=fallback.Visible=false;q.Focus();}});
  B6(bar100,"空格预览",preview100);
  B6(bar100,"导入 REAPER",()=>Confirm93(f,paths100()));SequenceMenu100(results,paths100);Menu140(results.ContextMenuStrip,paths100,p=>Source713(p,""));
  B6(bar100,"复制路径",()=>{var p=paths100();if(p.Length>0)Clipboard.SetText(String.Join("\r\n",p));});
  B6(bar100,"暂存",()=>{foreach(var p in paths100().Where(File.Exists))basket.Add(p);foot.Text="暂存篮 "+basket.Count+" 项";});
  B6(bar100,"改名",()=>{if(busy)return;try{external=paths100().Where(File.Exists).Select(p=>new Item(new FileInfo(p))).ToList();if(external.Count>0){Reveal();Rename(false);f.Close();}}finally{external=null;}});
- Action<int> turn100=step=>{if(active94!=null||scope100!=null||disk.Checked&&Everything94.Server()==IntPtr.Zero||step>0&&!next111.Enabled||step<0&&!prev111.Enabled)return;int next=Math.Max(0,page100+step);reset94();page100=next;pages111(next>0,false);};
+ Action<int> turn100=step=>{if(active94!=null||step>0&&!next111.Enabled||step<0&&!prev111.Enabled)return;int next=Math.Max(0,page100+step);reset94();page100=next;pages111(next>0,false);if(scope100!=null)start.PerformClick();};
  prev111=B6(bar100,"上一页",()=>turn100(-1));next111=B6(bar100,"下一页",()=>turn100(1));pages111(false,false);
  B6(bar100,"收藏搜索",()=>{remember100("favorites100");foot.Text="已收藏搜索词";});
  foreach(string key100 in new[]{"favorites100","history100"}){
- var b100=B6(bar100,key100=="favorites100"?"收藏夹":"历史",()=>{});
+ var b100=B6(bar100,key100=="favorites100"?"常用搜索":"历史",()=>{});
  b100.Click+=(ss,ee)=>{var menu=new ContextMenuStrip();foreach(var w in Read6(key100))menu.Items.Add(w,null,(o,a)=>q.Text=w);
  if(menu.Items.Count==0)menu.Items.Add("暂无记录").Enabled=false;menu.Closed+=(o,a)=>{if(!f.IsDisposed)f.BeginInvoke(new Action(menu.Dispose));};menu.Show(b100,0,0);};}
  ClickList080(results,i=>{string v=results.Items[i].Tag as string;return Playable124(v)?v:null;});
@@ -171,7 +186,7 @@ partial class OKFile{
  if(e.KeyCode==Keys.Space&&results.Focused){try{preview100();}catch(Exception ex){foot.Text=ex.Message;}}else if(e.KeyCode==Keys.Escape)f.Close();
  else if(e.KeyCode==Keys.Enter){if(disk.Checked){if(fallback.Focused)fallback.PerformClick();else if(engine.Focused)engine.PerformClick();else if(results.Focused||q.Focused&&results.SelectedItems.Count>0&&active94==null)locate();else if(active94==null)start.PerformClick();}else if(e.Control&&!busy){Reveal();view.SelectedIndex=0;ClearHits();search.Text=q.Text;ShowRows();f.Close();}else locate();}
  else if(q.Focused&&results.Items.Count>0&&(e.KeyCode==Keys.Down||e.KeyCode==Keys.Up)){int n=results.SelectedIndices.Count==0?0:results.SelectedIndices[0];n=Math.Max(0,Math.Min(results.Items.Count-1,n+(e.KeyCode==Keys.Down?1:-1)));results.SelectedIndices.Clear();results.Items[n].Selected=true;results.EnsureVisible(n);}else return;e.SuppressKeyPress=true;};
- f.FormClosed+=(s,e)=>{try{remember100("history100");}catch{}seq++;if(active94!=null)active94.Cancel();delay.Dispose();quick=null;};if(Everything94.Server()!=IntPtr.Zero)disk.Checked=true;else reset94();if(!realSession)f.Opacity=0;f.Show();q.Focus();}
+ f.FormClosed+=(s,e)=>{try{remember100("history100");}catch{}seq++;if(active94!=null)active94.Cancel();delay.Dispose();quick=null;};if(realSession||Everything94.Server()!=IntPtr.Zero)disk.Checked=true;else reset94();if(!realSession)f.Opacity=0;f.Show();q.Focus();}
  [ThreadStatic]static Dictionary<string,string> workerLabels;
  static string[] verbs={@"Software\Classes\*\shell\OKFileView05",@"Software\Classes\*\shell\OKFileRename05",@"Software\Classes\Directory\shell\OKFileSearch05",@"Software\Classes\*\shell\OKFileCopy05",@"Software\Classes\Directory\shell\OKFileCopy05",@"Software\Classes\Directory\Background\shell\OKFileCopy05",@"Software\Classes\*\shell\OKFileTools07",@"Software\Classes\Directory\shell\OKFileTools07",@"Software\Classes\Directory\Background\shell\OKFileTools07",@"Software\Classes\*\shell\OKFileReaper093"};
  static string Command95(int i){ return Q(Application.ExecutablePath)+" "+new[]{"--select","--rename","--find","--copy","--copy","--copy","--tools","--tools","--tools","--reaper"}[i]+(i==5||i==8?" \"%V\"":" \"%1\"");}
@@ -248,9 +263,15 @@ partial class OKFile{
  if(copied.Count>0)CopyPaths(copied);if(batch.Count>0){external=batch.GroupBy(x=>x.path,StringComparer.OrdinalIgnoreCase).Select(g=>g.First()).ToList();try{Rename(false);}finally{external=null;}}}
  List<Item> external;
  void CopyPaths(IEnumerable<string> paths){try{var a=paths.Distinct(StringComparer.OrdinalIgnoreCase).ToArray();if(a.Length==0)return;Clipboard.SetText(String.Join(Environment.NewLine,a));status.Text="已复制 "+a.Length+" 条完整路径";}catch{status.Text="剪贴板忙，请重试";}}
- void ContextActions(){KeyDown+=(s,e)=>{if(!e.Handled&&Local128(e.KeyData))e.SuppressKeyPress=true;};
+ void ContextActions(){
+ list.ItemDrag+=(sender,args)=>{
+ if(args.Button!=MouseButtons.Left||busy)return;
+ var paths=list.SelectedIndices.Cast<int>().Where(i=>i>=0&&i<rows.Count).Select(i=>rows[i].path).ToArray();
+ if(paths.Length>0)list.DoDragDrop(new DataObject(DataFormats.FileDrop,paths),DragDropEffects.Copy);
+ };
+ KeyDown+=(s,e)=>{if(!e.Handled&&Local128(e.KeyData))e.SuppressKeyPress=true;};
  var menu=new ContextMenuStrip();menu.Items.Add("加入暂存篮",null,(s,e)=>{foreach(int i in list.SelectedIndices)basket.Add(rows[i].path);Hub(4);});menu.Items.Add("复制完整路径",null,(s,e)=>CopyPaths(list.SelectedIndices.Cast<int>().Select(n=>rows[n].path)));menu.Items.Add("定位原文件",null,(s,e)=>Locate());menu.Items.Add("批量改名预览",null,(s,e)=>Rename(false));menu.Items.Add("加入临时区（原位置不变）",null,(s,e)=>{try{TempAdd90(list.SelectedIndices.Cast<int>().Select(n=>rows[n].path));Panel90(1);}catch(Exception ex){MessageBox.Show(ex.Message);}});
- menu.Items.Add("收藏所在目录",null,(s,e)=>{try{if(list.SelectedIndices.Count==1){Pin6(Path.GetDirectoryName(rows[list.SelectedIndices[0]].path),"MistyRose");Panel90(8);}else MessageBox.Show("请选择一个文件");}catch(Exception ex){MessageBox.Show(ex.Message);}});Menu140(menu,()=>list.SelectedIndices.Cast<int>().Where(i=>i>=0&&i<rows.Count).Select(i=>rows[i].path).ToArray(),p=>Source713(p,""));list.ContextMenuStrip=menu;
+ menu.Items.Add("收藏所在目录",null,(s,e)=>{try{if(list.SelectedIndices.Count==1){Add151(new[]{Path.GetDirectoryName(rows[list.SelectedIndices[0]].path)});NavigateHub080(5);}else MessageBox.Show("请选择一个文件");}catch(Exception ex){MessageBox.Show(ex.Message);}});Menu140(menu,()=>list.SelectedIndices.Cast<int>().Where(i=>i>=0&&i<rows.Count).Select(i=>rows[i].path).ToArray(),p=>Source713(p,""));list.ContextMenuStrip=menu;
  list.KeyDown+=(s,e)=>{if(e.Control&&e.KeyCode==Keys.C){e.SuppressKeyPress=true;CopyPaths(list.SelectedIndices.Cast<int>().Select(n=>rows[n].path));}};
  }
  Size ActionSize93(Button b){return new Size(TextRenderer.MeasureText(b.Text,b.Font).Width+Px(22),Math.Max(Px(30),b.Font.Height+Px(10)));}

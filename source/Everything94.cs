@@ -14,6 +14,22 @@ sealed class Everything94:NativeWindow { public int Offset;
  [DllImport("user32.dll")] static extern uint GetWindowThreadProcessId(IntPtr h,out int pid);
  [DllImport("user32.dll",CharSet=CharSet.Unicode)] static extern IntPtr SendMessageTimeout(IntPtr h,int msg,IntPtr sender,ref Packet packet,uint flags,uint ms,out IntPtr result);
  public static readonly string Exe=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles),"Everything","Everything.exe");
+ static bool attemptedStartup;
+ static DateTime startingUntil;
+ public static async Task<string[]> AutoQuery(string word,int offset,System.Threading.CancellationToken ct){
+ var server=Server();
+ if(server==IntPtr.Zero&&!attemptedStartup&&File.Exists(Exe)){
+ attemptedStartup=true;
+ using(Process.Start(new ProcessStartInfo(Exe,"-startup"){UseShellExecute=false})){}
+ startingUntil=DateTime.UtcNow.AddSeconds(2);
+ }
+ while(server==IntPtr.Zero&&DateTime.UtcNow<startingUntil){
+ await Task.Delay(100,ct);
+ server=Server();
+ }
+ ct.ThrowIfCancellationRequested();
+ return await new Everything94{Offset=offset}.Query(server,word,ct);
+ }
  public static IntPtr Server(){
  var h=FindWindow("EVERYTHING_TASKBAR_NOTIFICATION",null);int pid;
  if(h==IntPtr.Zero||GetWindowThreadProcessId(h,out pid)==0)return IntPtr.Zero;
@@ -70,3 +86,40 @@ sealed class Everything94:NativeWindow { public int Offset;
  }
 }
 
+
+// A query keeps its provider while paging. A null reply means unavailable,
+// an empty reply is a successful search with no literal matches.
+sealed class DualSearch {
+ public readonly string Word;
+ public readonly bool Local,Strict;
+ public string Reason="";
+ static bool Match(string s,string pattern){
+ return System.Text.RegularExpressions.Regex.IsMatch(s,pattern,System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+ }
+ public DualSearch(string text,bool scoped){
+ Word=text.Trim();
+ if(scoped){Local=true;return;}
+ if(Word.StartsWith("local:",StringComparison.OrdinalIgnoreCase)){Word=Word.Substring(6).Trim();Local=true;return;}
+ if(Word.StartsWith("ev:",StringComparison.OrdinalIgnoreCase)){Word=Word.Substring(3).Trim();Strict=true;return;}
+ if(Match(Word,@"(?:^|\s)(?:-(?=\S)|(?:tag|name):)")){Local=true;return;}
+ // Do not silently reinterpret Everything-only expressions as literal filenames.
+ Strict=Match(Word,@"(?:^|\s)(?:!|<|(?!(?:ext|path|size):)[a-z][a-z0-9_-]+:)|\||(?:^|\s)size:(?![<>]=?\d)");
+ if(Strict)return;
+ Local=Word.IndexOfAny(new[]{'*','?','"'})<0&&!Match(Word,@"\.[a-z0-9]+$|(?:^|\s)(?:path|ext|size):")&&
+ Match(Word,@"今天|昨天|本周|上周|最近|最新版|收到的|下载的|生成的|新增的|修改的|导出的|打开过|使用过|企业微信|企微|(?:大于|小于|超过)\s*\d|(?:REAPER\s*工程|HTML|Excel|WAV|视频|图片|压缩包|文档|音频)$");
+ }
+ public async Task<string[]> TryExternal(Func<string,int,System.Threading.CancellationToken,Task<string[]>> query,int page,System.Threading.CancellationToken ct){
+ ct.ThrowIfCancellationRequested();
+ if(Local||Word.Length==0)return null;
+ string[] hits=null;
+ try{hits=await query(Word,checked(page*1000),ct);}
+ catch(OperationCanceledException){throw;}
+ catch(System.ComponentModel.Win32Exception){}
+ catch(TimeoutException){}
+ ct.ThrowIfCancellationRequested();
+ if(hits==null)Reason="Everything 不可用或超时";
+ else if(hits.Length==0&&!Strict&&page==0)Reason="Everything 无匹配";
+ else return hits;
+ return null;
+ }
+}

@@ -85,7 +85,7 @@ partial class OKFile {
  last=up?0:now;point=pt;lastView=v;}
  left=l;
  if(m&&!mid&&opts6.Contains("中键收藏菜单")){
- var menu=new ContextMenuStrip();foreach(var line in Read6("pins6")){var dir=line.Split('\t')[0];menu.Items.Add(dir,null,(ss,ee)=>{if(Directory.Exists(dir))Process.Start("explorer.exe",Q(dir));});}
+ var menu=new ContextMenuStrip();foreach(var pin in book151.Rows.Where(x=>x.Folder)){var dir=pin.PathName;menu.Items.Add(dir,null,(ss,ee)=>{if(Directory.Exists(dir))Process.Start("explorer.exe",Q(dir));});}
  menu.Items.Add("管理收藏目录",null,(ss,ee)=>{Reveal();Hub(5);});menu.Show(pt);}
  mid=m;
  if(reading||!up&&(!opts6.Contains("最近目录记录")||watch.ElapsedMilliseconds<recent))return;

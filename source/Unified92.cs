@@ -286,9 +286,10 @@ local created={}")
  var match=rows.Where(x=>
  (mode==0||mode<=3&&x.src==source95||mode==4&&x.extracted||mode==5&&x.key!=null&&!done.Contains(x.key)||mode==6&&fav.Contains(x.path))&&
  (filterKind95==0||label95==x.kind)&&Date713(x.when,date95,now95)&&
- (!offline95||x.status=="离线新增")&&(term==""||x.path.IndexOf(term,StringComparison.OrdinalIgnoreCase)>=0)&&
+ (!offline95||x.status=="离线新增")&&
  (!x.hiddenZip||raw95||label95=="压缩包"||mode==6||term!="")).ToList();
  match=(!newest130&&ascending129?match.OrderBy(x=>x.when):match.OrderByDescending(x=>x.when)).ToList();
+ if(term!="")match=new Search150(term).Rank(match,x=>new Search150.Row(x.path,Path.GetFileName(x.path),x.when,x.size,tags.ContainsKey(x.path)?tags[x.path]:null,x.kind,x.src,x.folder),ascending129).ToList();
  if(grouped.Checked)match=match.OrderBy(x=>x.group,CI).ToList();
  else if(kind.SelectedIndex==0&&term==""&&mode!=6&&mode!=5){
  var children=match.Where(x=>x.parent!=null).ToLookup(x=>x.parent,CI);
@@ -365,7 +366,7 @@ local created={}")
  finally{loading=false;if(again){again=false;load(true);}}
  };
  Action reset=()=>{page=0;render();};
- foreach(string source in new[]{"全部下载","企业微信","浏览器","微信","已解压","待处理","收藏"}){
+ foreach(string source in new[]{"全部下载","企业微信","浏览器","微信","已解压","待处理","下载星标"}){
  int n=pages.Count;pages.Add(B6(top,source,()=>{mode=n;foreach(var b in pages)b.BackColor=Color.White;pages[n].BackColor=Color.FromArgb(233,210,219);reset();load(false);}));}
  pages[0].BackColor=Color.FromArgb(233,210,219);
  switch92=i=>{if(!tab.IsDisposed){tabs.SelectedTab=tab;pages[i].PerformClick();}};
@@ -429,7 +430,7 @@ local created={}")
  if(sources.Concat(Read6("wx90")).Any(root=>Under(dir,root))||Source713(dir+"\\file","")=="企业微信")throw new IOException("请选择监听目录和企微缓存之外的工作目录。");
  save130.Text="复制中…";count.Text="复制中…";var msg=await Task.Run(()=>Save92(dir,files));if(!tab.IsDisposed)count.Text=msg;}}
  catch(Exception ex){if(!tab.IsDisposed)MessageBox.Show(tab,ex.Message);}finally{transfer6=false;if(!tab.IsDisposed){save130.Enabled=true;save130.Text="永久保存";}}});
- B6(bar,"收藏 / 取消",()=>{var sel=selected();bool remove=sel.All(x=>fav.Contains(x.path));foreach(var x in sel)if(remove)fav.Remove(x.path);else fav.Add(x.path);Directory.CreateDirectory(home);File.WriteAllLines(Local("favorites92"),fav);render();});
+ B6(bar,"下载星标 / 取消",()=>{var sel=selected();bool remove=sel.All(x=>fav.Contains(x.path));foreach(var x in sel)if(remove)fav.Remove(x.path);else fav.Add(x.path);Directory.CreateDirectory(home);File.WriteAllLines(Local("favorites92"),fav);render();});
  B6(bar,"标为已处理",()=>{var sel=selected().Where(x=>x.key!=null).ToArray();if(sel.Length==0)throw new IOException("请选择文件");done=read("done90");foreach(var x in sel)done.Add(x.key);Directory.CreateDirectory(home);File.WriteAllLines(Local("done90"),done);render();});
  B6(bar,"恢复待处理",()=>{done=read("done90");foreach(var x in selected())done.Remove(x.key);File.WriteAllLines(Local("done90"),done);render();});
  B6(bar,"解压",()=>{var x=one();if(x.kind!="压缩包"||!File.Exists(x.path))throw new IOException("请选择仍在原位的压缩包");

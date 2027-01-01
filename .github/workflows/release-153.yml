@@ -1,0 +1,100 @@
+name: OKFile 1.5.3 Win64 release
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/release-153.yml']
+permissions:
+  contents: write
+concurrency: okfile-release-153
+jobs:
+  check:
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'workflow_dispatch' || github.event.before == 'e1aa9aafeac2479b2b37199d535f7bd40cb68346')
+    runs-on: windows-2025
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Build and check in a temporary directory
+        shell: powershell
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $tests = Join-Path $pwd 'tests'
+          $work = Join-Path $env:GITHUB_WORKSPACE "okfile-$env:GITHUB_RUN_ID"
+          Copy-Item -Recurse source $work
+          Set-Location $work
+          rustc --edition=2021 --crate-type cdylib -O vault.rs -o vault.dll
+          if ($LASTEXITCODE) { throw 'vault build failed' }
+          .\build.ps1
+          if ($LASTEXITCODE -or !(Test-Path OKFile.exe)) { throw 'OKFile build failed' }
+          if ([Reflection.AssemblyName]::GetAssemblyName("$work\OKFile.exe").Version.ToString() -ne '1.5.3.0') { throw 'Wrong build' }
+          $t = [Reflection.Assembly]::LoadFrom("$work\OKFile.exe").GetType('OKFile')
+          $flags = [Reflection.BindingFlags]'Static,NonPublic'
+          $t.GetField('home',$flags).SetValue($null,(New-Item -ItemType Directory 'fixtures').FullName)
+          foreach ($check in 'Regression135','ZipTest') {
+            $code = $t.GetMethod($check,$flags).Invoke($null,$null)
+            if ($code -ne 0) { throw "$check failed ($code)" }
+            Write-Host "PASS $check"
+          }
+          foreach ($check in 'MoveDownload','Move126','Repeat134','Download122','Play124','Assets140Test','Delivery141Test','Popup140Test','Recent144Test','Search150Test','DualSearchTest','Favorites151Test','Rename152Test') {
+            & "$env:windir\Microsoft.NET\Framework64\v4.0.30319\csc.exe" /nologo /codepage:65001 /platform:x64 /r:System.IO.Compression.dll "/out:$check.exe" "$tests\$check.cs"
+            if ($LASTEXITCODE) { throw "Compile failed for $check" }
+            Write-Host "Running $check"
+            & ".\$check.exe"
+            if ($LASTEXITCODE) { throw "$check failed ($LASTEXITCODE)" }
+          }
+          $csv = "$work\voice.csv"
+          @('ID','a.wav','b','c') | Set-Content -Path $csv -Encoding UTF8
+          $ids = $t.GetMethod('Sheet90',$flags).Invoke($null,[object[]]@($csv.ToString(),'A',[Threading.CancellationToken]::None))
+          if (($ids -join ',') -ne 'a,b,c') { throw 'CSV import failed' }
+          Write-Host 'PASS CSV import'
+          foreach ($mode in '--integration-test','--ui-test') {
+            $process = Start-Process -FilePath "$work\OKFile.exe" -ArgumentList $mode -PassThru -Wait
+            if ($process.ExitCode -ne 0) { throw "$mode failed ($($process.ExitCode))" }
+            Write-Host "PASS $mode"
+          }
+      - name: Package, verify, publish and synchronize fallback manifest
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $true
+          Set-Location (Join-Path $env:GITHUB_WORKSPACE "okfile-$env:GITHUB_RUN_ID")
+          $zip = 'OKFile-1.5.3-win64.zip'
+          $parts = @('OKFile.exe','vault.dll')
+          Compress-Archive -LiteralPath $parts -DestinationPath $zip
+          Expand-Archive $zip -DestinationPath verify
+          foreach ($part in $parts) {
+            if ((Get-FileHash $part).Hash -ne (Get-FileHash "verify/$part").Hash) { throw "Invalid archive $part" }
+          }
+          $api = "repos/$env:REPO"
+          $base = "https://github.com/$env:REPO/releases/download/v1.5.3"
+          $assets = foreach ($name in @($zip) + $parts) {
+            @{name=$name;digest="sha256:$((Get-FileHash $name).Hash.ToLowerInvariant())";browser_download_url="$base/$name"}
+          }
+          $json = @{tag_name='v1.5.3';assets=$assets} | ConvertTo-Json -Depth 5
+          Set-Content latest.json $json -Encoding utf8NoBOM
+          $old = gh api "$api/contents/latest.json?ref=main" | ConvertFrom-Json
+          if ((gh api "$api/releases/latest" --jq .tag_name) -ne 'v1.4.0') { throw 'Unexpected previous release' }
+          if ((gh api "$api/commits/main" --jq .sha) -ne $env:GITHUB_SHA) { throw 'main changed' }
+          gh release create v1.5.3 $zip OKFile.exe vault.dll latest.json --repo $env:REPO --target $env:GITHUB_SHA --draft --title 'OKFile 1.5.3 · Windows x64' --notes '新增全盘最近新增记录、Everything 优先的双引擎搜索、本地拼音搜索。重新设计收藏夹和批量改名，支持分组、拖动规则、实时预览和智能编号。修复文件名通配符和改名回滚问题。请下载 OKFile-1.5.3-win64.zip 并完整解压。'
+          $draft = gh api "$api/releases" --jq '.[] | select(.tag_name=="v1.5.3" and .draft) | .id'
+          if (!$draft) { throw 'Missing draft' }
+          $files = gh api "$api/releases/$draft/assets" | ConvertFrom-Json
+          New-Item -ItemType Directory downloaded | Out-Null
+          foreach ($file in $files) {
+            if ($file.name -notin @($zip,'OKFile.exe','vault.dll','latest.json')) { throw 'Unexpected asset' }
+            gh api "$api/releases/assets/$($file.id)" -H 'Accept: application/octet-stream' > "downloaded/$($file.name)"
+          }
+          foreach ($name in @($zip,'OKFile.exe','vault.dll','latest.json')) {
+            if ((Get-FileHash $name).Hash -ne (Get-FileHash "downloaded/$name").Hash) { throw "Upload mismatch $name" }
+          }
+          gh api -X PATCH "$api/releases/$draft" -F draft=false -f make_latest=true --silent
+          if ((gh api "$api/releases/latest" --jq .tag_name) -ne 'v1.5.3') { throw 'Release not latest' }
+          $data = [Convert]::ToBase64String([IO.File]::ReadAllBytes((Resolve-Path latest.json).Path))
+          gh api -X PUT "$api/contents/latest.json" -f branch=main -f "sha=$($old.sha)" -f "content=$data" -f "message=同步 OKFile 1.5.3 正式版备用在线更新清单" --silent

@@ -54,8 +54,8 @@ partial class OKFile{
  rename=B6(links080,"批量改名",()=>OpenRename112(null));
  search.Focus();return;}
  if(name=="首页"){link("桌面分区",()=>Panel90(0));link("临时区",()=>Panel90(1));link("文件去向",()=>Panel90(2));link("时间线",()=>Panel90(3));}
- if(name=="收藏夹")link("路径收藏",()=>Panel90(8));
- if(name=="下载管理"){link("提醒过滤",FilterEditor141);link("企业微信附件",()=>Switch92(1));link("待处理",()=>Switch92(5));link("附件目录设置",()=>Panel90(4));}
+ 
+ if(name=="下载管理"){link("最近新增",()=>{if(showRecent144!=null)showRecent144();});link("提醒过滤",FilterEditor141);link("企业微信附件",()=>Switch92(1));link("待处理",()=>Switch92(5));link("附件目录设置",()=>Panel90(4));}
  if(name=="工具中心"){link("工程索引",()=>Details140("",true));link("项目模板",Template140);link("归类规则",()=>Sort140(new string[0],p=>Source713(p,"")));link("WAV 检查",()=>Panel90(5));link("台词核对",()=>Panel90(6));link("回包对比",()=>Panel90(7));}
  if(name=="下载管理")link("下载体检",()=>NavigateHub080(9));
  if(name=="电脑清理"){
@@ -118,7 +118,7 @@ partial class OKFile{
  Action<string,Action> add=(text,act)=>{var b=new Button{Text="     "+text,TextAlign=ContentAlignment.MiddleLeft,FlatStyle=FlatStyle.Flat,BackColor=side.BackColor,Cursor=Cursors.Hand};b.FlatAppearance.BorderSize=0;b.FlatAppearance.MouseOverBackColor=Color.FromArgb(242,228,233);b.Click+=(s,e)=>act();nav080[text]=b;Put(side,b,Px(8),Px(9+37*n++),side.Width-Px(16),Px(35));};
  add("首页",Home080);add("文件搜索",()=>Route080("文件搜索"));add("下载管理",()=>Go080("下载管理",DownloadOptions));add("电脑清理",()=>Go080("电脑清理",Cleanup));add("批量改名",()=>OpenRename112(null));add("收藏夹",()=>NavigateHub080(5));add("暂存篮",()=>NavigateHub080(4));add("工具中心",()=>NavigateHub080(0));add("快捷键",Manager110);add("设置",()=>Go080("设置",Setup));
  var label=new Label{Text="  文件分类",TextAlign=ContentAlignment.MiddleLeft,ForeColor=Color.DimGray};Put(side,label,Px(12),Px(383),Px(146),Px(28));
- view.SelectedIndexChanged+=(s,e)=>{if(stage080.Visible)Route080("文件搜索");};
+ Rail151(side,label);view.SelectedIndexChanged+=(s,e)=>{if(stage080.Visible)Route080("文件搜索");};
  view.Click+=(s,e)=>{if(stage080.Visible)Route080("文件搜索");};
  Rail080();Route080("文件搜索");
  var tick=new Timer{Interval=250};tick.Tick+=(s,e)=>{if(Visible&&WindowState!=FormWindowState.Minimized&&active080=="文件搜索"&&links080.Controls.Count>=4){links080.Controls[2].Text=busy?"停止":"扫描 ▾";links080.Controls[3].Text=hits==null?"搜正文":"退出正文搜索";}};Disposed+=(s,e)=>tick.Dispose();tick.Start();

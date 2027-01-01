@@ -47,7 +47,7 @@ partial class OKFile {
  void ShowRows(){RequestRows(null,false);}
  void RequestRows(string[] keep,bool typing){
  StopQuery();if(IsDisposed)return;
- if(all.Count<1000&&!typing){var selected=Scope();if(hits!=null)selected=selected.Where(x=>hits.ContainsKey(x));else if(search.Text.Trim()!="")selected=selected.Where(Filter(search.Text));
+ if(all.Count<1000&&!typing){var selected=Scope();if(hits!=null)selected=selected.Where(x=>hits.ContainsKey(x));else if(search.Text.Trim()!="")selected=new Search150(search.Text).Rank(selected,ItemRow150,view.SelectedIndex>=11);
  try{var visible=selected.ToList();Present(visible,SumKinds(visible),keep);}catch(Exception e){status.Text=e.Message;}return;}
  QueueRows(keep,typing);}
  static long[] SumKinds(List<Item> items){
@@ -61,14 +61,18 @@ partial class OKFile {
  var stars=v==9?new HashSet<string>(fav,StringComparer.OrdinalIgnoreCase):null;
  var result=await Task.Run(()=>{
  workerLabels=marks;try{
- var test=match==null&&text!=""?Filter(text):null;var limit=DateTime.Now.AddYears(-1);
+ var test=match==null&&text!=""?new Search150(text):null;var limit=DateTime.Now.AddYears(-1);
  var filtered=new List<Item>();long[] bins=new long[9];int step=0;
  foreach(var x in initial){
  if((step++&255)==0)ct.ThrowIfCancellationRequested();
  if((v>0&&v<9&&x.kind!=kinds[v])||(v==9&&!stars.Contains(x.path))||(v==10&&Labels(x)=="")||(v==12&&!x.version)||(v==13&&x.hash=="")||(v==14&&x.date>=limit))continue;
- if(match!=null&&!match.ContainsKey(x)||test!=null&&!test(x))continue;
+ if(match!=null&&!match.ContainsKey(x))continue;
  filtered.Add(x);bins[Array.IndexOf(kinds,x.kind)]+=x.size;}
  ct.ThrowIfCancellationRequested();
+ if(test!=null){
+ filtered=test.Rank(filtered.Where(x=>{ct.ThrowIfCancellationRequested();return true;}),ItemRow150,v>=11).ToList();
+ bins=SumKinds(filtered);
+ }
  if(v==11)filtered.Sort((a,b)=>b.size.CompareTo(a.size));
  if(v==12)filtered.Sort((a,b)=>{int n=StringComparer.OrdinalIgnoreCase.Compare(a.key,b.key);return n!=0?n:b.date.CompareTo(a.date);});
  if(v==13)filtered.Sort((a,b)=>StringComparer.Ordinal.Compare(a.hash,b.hash));
@@ -95,7 +99,7 @@ partial class OKFile {
  if(IsDisposed||Disposing)return;
  if(moving82){pendingStart82=true;actions.Enabled=false;return;}
  pendingStart82=false;actions.Enabled=true;
- Desktop();Init080();StartZip();Start6();Start7();if(realSession)IndependentTray127();
+ Desktop();Init080();StartZip();Start6();Start7();if(realSession){IndependentTray127();StartRecent144();}
  }
  void BindMove82(){
  if(bound126)return;bound126=true;

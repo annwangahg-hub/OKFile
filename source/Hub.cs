@@ -77,18 +77,19 @@ void Hub(int initial=0){
  var d=hub6=Window6("工具中心",970,580);
  var bar=new FlowLayoutPanel{Dock=DockStyle.Top,Height=Px(102),Padding=new Padding(8),AutoScroll=true};
  var page=page6=new ComboBox{Width=Px(150),DropDownStyle=ComboBoxStyle.DropDownList};
- page.Items.AddRange("文件时间线|磁盘空间|大文件|长期未修改|暂存篮|收藏与颜色|剪贴板路径|操作历史|下载记录|下载体检|后台任务".Split('|'));
+ page.Items.AddRange("文件时间线|磁盘空间|大文件|长期未修改|暂存篮|收藏夹|剪贴板路径|操作历史|下载记录|下载体检|后台任务".Split('|'));
  var filter=new ComboBox{Width=Px(112),DropDownStyle=ComboBoxStyle.DropDownList};
  var info=new Label{Dock=DockStyle.Bottom,Height=Px(32),TextAlign=ContentAlignment.MiddleLeft,AutoEllipsis=true};
  var lv=new ListView{View=View.Details,FullRowSelect=true,MultiSelect=true,Dock=DockStyle.Fill,VirtualMode=true,HideSelection=false};
  foreach(var c in new[]{"名称","大小","时间","说明","完整路径"})lv.Columns.Add(c,Px(c=="完整路径"?500:c=="时间"?160:c=="大小"?94:240));
  var map=new Panel{Dock=DockStyle.Top,Height=Px(153),Visible=false};
  d.Controls.AddRange(new Control[]{lv,map,bar,info});
+ var favoritePane=Favorites151(d,info);
  List<Entry6> data=new List<Entry6>();int epoch=0;
  Func<Entry6> selected=()=>lv.SelectedIndices.Count==0?null:data[lv.SelectedIndices[0]];
  lv.RetrieveVirtualItem+=(s,e)=>{if(e.ItemIndex>=data.Count){e.Item=new ListViewItem("");return;}var x=data[e.ItemIndex];
  e.Item=new ListViewItem(new[]{Path.GetFileName(x.path),x.bytes<0?"":fmt(x.bytes),x.date==default(DateTime)?"":x.date.ToString("yyyy-MM-dd HH:mm"),x.note,x.path});
- if(page.SelectedIndex==5)e.Item.BackColor=Color.FromName(x.note);};
+ };
  ClickList080(lv,i=>page.SelectedIndex==8&&i<data.Count?data[i].path:null);
  lv.DoubleClick+=(s,e)=>{var x=selected();if(page.SelectedIndex==8&&x!=null&&ClickFile080(x.path))return;if(x!=null&&page.SelectedIndex!=10)Locate6(x.path);};
  Keys714(lv);lv.KeyDown+=(s,e)=>{if(page.SelectedIndex!=10&&e.KeyCode==Keys.Space&&selected()!=null){e.SuppressKeyPress=true;Peek(selected().path);}};
@@ -98,6 +99,7 @@ void Hub(int initial=0){
  refresh6=()=>{if(d.IsDisposed||d.Disposing||page.SelectedIndex<0)return;
  int token=++epoch,k=page.SelectedIndex,n=Math.Max(0,filter.SelectedIndex);
  lv.SelectedIndices.Clear();lv.VirtualListSize=0;data=new List<Entry6>();map.Visible=k==1;map.Invalidate();
+ if(k==5){refresh151();return;}
  if(k==10){info.Text="任务状态每秒刷新 · 停止监听不影响已下载文件";return;}
  if(busy||refreshing){info.Text="索引更新中，完成后点刷新";return;}
  info.Text="读取中…";var items=k<4?all.ToArray():new Item[0];var bag=basket.ToArray();var dirs=sources.ToArray();
@@ -110,8 +112,8 @@ void Hub(int initial=0){
  return (k==2?q.OrderByDescending(x=>x.size):k==3?q.OrderBy(x=>x.date):q.OrderByDescending(x=>x.date)).Select(x=>new Entry6(x.path,"修改时间",x.size,x.date)).ToList();}
  if(k==4)return bag.Select(x=>new Entry6(x)).ToList();
  if(k==9)return Audit6(dirs);
- var log=Read6(new[]{"pins6","clip6","history6","downloads6"}[k-5]);
- return log.Select(x=>x.Split('\t')).Where(r=>r.Length>=(k==5?2:k==6?1:4)&&(k!=8||VisibleDownloadPath(r[2]))).Select(r=>k==5?new Entry6(r[0],r[1]):k==6?new Entry6(r[0]):new Entry6(r[2],r[1]+"   "+r[3],-1,DateTime.Parse(r[0])){raw=r}).ToList();}).ContinueWith(task=>{
+ var log=Read6(new[]{"clip6","history6","downloads6"}[k-6]);
+ return log.Select(x=>x.Split('\t')).Where(r=>r.Length>=(k==6?1:4)&&(k!=8||VisibleDownloadPath(r[2]))).Select(r=>k==6?new Entry6(r[0]):new Entry6(r[2],r[1]+"   "+r[3],-1,DateTime.Parse(r[0])){raw=r}).ToList();}).ContinueWith(task=>{
  var failure=task.Exception;
  try{BeginInvoke((MethodInvoker)(()=>{
  if(d.IsDisposed||d.Disposing||token!=epoch||page.SelectedIndex!=k)return;
@@ -125,11 +127,12 @@ void Hub(int initial=0){
  int k=page.SelectedIndex;bar.Height=Px(k==1||k==0||k==2||k==3?56:102);var retired=bar.Controls.Cast<Control>().Where(x=>x!=page&&x!=filter).ToArray();bar.Controls.Clear();foreach(var c90 in retired)c90.Dispose();bar.Controls.Add(page);filter.Items.Clear();
  if(k==0||k==2||k==3){filter.Items.AddRange((k==0?"全部|今天|昨天|本周|近七天新增":k==2?"500 MB|1 GB|5 GB":"半年|一年|两年").Split('|'));bar.Controls.Add(filter);filter.SelectedIndex=0;}
  Action<string,Action> add=(t,a)=>B6(bar,t,a);
+ lv.Visible=k!=5;favoritePane.Visible=k==5;if(k==5){bar.Height=Px(53);refresh6();return;}
  add("文件助手",()=>Work7());add("统一设置",Prefs7);add("刷新",refresh6);add("悬浮窗",Float6);
  if(k!=10){add("定位",()=>{if(selected()!=null)Locate6(selected().path);});add("复制路径",()=>CopyPaths(lv.SelectedIndices.Cast<int>().Select(i=>data[i].path))); }
  if(k==0||k==2||k==3||k==8||k==9)add("加入暂存",()=>{foreach(int i in lv.SelectedIndices)if(k!=1)basket.Add(data[i].path);info.Text="暂存篮 "+basket.Count+" 项";});
  if(k==4){add("解压选中项",()=>{if(selected()!=null&&Regex.IsMatch(selected().path,@"(?i)\.(rar|zip|7z)$"))Unpack6(selected().path);});add("添加文件",()=>{using(var p=new OpenFileDialog{Multiselect=true})if(p.ShowDialog()==DialogResult.OK){foreach(var path in p.FileNames)basket.Add(path);refresh6();}});add("复制到",()=>Transfer6(false));add("移动到",()=>Transfer6(true));add("移出暂存",()=>{foreach(int i in lv.SelectedIndices)basket.Remove(data[i].path);refresh6();});add("批量改名",()=>{try{external=basket.Select(p=>new Item(new FileInfo(p))).ToList();if(external.Count>0)Rename(false);}finally{external=null;}});}
- if(k==5){add("收藏目录",()=>{using(var p=new FolderBrowserDialog())if(p.ShowDialog()==DialogResult.OK){Pin6(p.SelectedPath,"MistyRose");refresh6();}});foreach(var color in new[]{"MistyRose","LightCyan","Honeydew","Lavender"}){var b=B6(bar,"●",()=>{if(selected()!=null){Pin6(selected().path,color);refresh6();}});b.BackColor=Color.FromName(color);}add("取消收藏",()=>{if(selected()!=null){Pin6(selected().path,"");refresh6();}});add("打开目录",()=>{if(selected()!=null&&Directory.Exists(selected().path))Process.Start("explorer.exe",Q(selected().path));});}
+
  if(k==6){add("清空记录",()=>{Write6("clip6",new string[0]);refresh6();});}
  if(k==7)add("撤销 / 回收站",()=>{if(selected()!=null)Undo6(selected());});
  if(k==8){add("下载设置",DownloadOptions);add("查看来源与详情",()=>{if(selected()!=null)MessageBox.Show(selected().note);});add("核对并回收 ZIP",()=>{if(selected()!=null)ZipReview6(selected().path);});}
@@ -140,7 +143,11 @@ void Hub(int initial=0){
  refresh6();};
  var timer=new Timer{Interval=450};timer.Tick+=(s,e)=>{if(page.Visible&&page.SelectedIndex==10){data=new List<Entry6>{new Entry6("托管内存",GC.GetTotalMemory(false)/1048576+" MB"),new Entry6("文件索引",busy?status.Text:"空闲"),new Entry6("下载监听",zipReady?"运行中":"未监听"),new Entry6("解压与核对",unpacking?job6:"空闲"),new Entry6("暂存篮",transfer6?active6:"空闲")};lv.VirtualListSize=data.Count;lv.Invalidate();info.Text=(paused6?"已暂停扫描和新下载队列":"运行中")+"   "+(busy?status.Text:"索引空闲")+"   "+(unpacking?"下载处理中 "+job6:zipReady?"监听中":"未监听")+"   "+active6;}};timer.Start();
  d.FormClosed+=(s,e)=>{timer.Dispose();epoch++;refresh6=null;};page.SelectedIndexChanged+=(s,e)=>config();filter.SelectedIndexChanged+=(s,e)=>{if(filter.SelectedIndex>=0)refresh6();};page.SelectedIndex=initial;if(building080)Mount080(d,"工具中心");else d.Show(this);}
-void Pin6(string path,string color){var a=Read6("pins6").Where(x=>!CI.Equals(x.Split('\t')[0],path)).ToList();if(color!="")a.Insert(0,path+"\t"+color);Write6("pins6",a);}
+void Pin6(string path,string color){
+ if(color==""){Change151(()=>{book151.Rows.RemoveAll(x=>CI.Equals(x.PathName,path));fav.Remove(path);});return;}
+ Add151(new[]{path});
+}
+
 
 HashSet<string> opts6=new HashSet<string>();string job6="";
 [DllImport("user32.dll")]static extern uint GetClipboardSequenceNumber();

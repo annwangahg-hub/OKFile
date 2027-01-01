@@ -40,7 +40,7 @@ partial class OKFile{
  void DownloadOptions(){
  {var f=new Form{Icon=Icon,Text="下载管理   /   OKFile",BackColor=BackColor,Font=Font,StartPosition=FormStartPosition.CenterParent,ClientSize=new Size(Px(766),Px(528)),AutoScroll=true};
  f.SuspendLayout();var tabs=new TabControl();tabs.SuspendLayout();Put(f,tabs,Px(16),Px(54),Px(732),Px(404));
- var a=new TabPage("监听目录");var b=new TabPage("自定义规则");var c=new TabPage("处理记录");Center713(tabs);tabs.TabPages.AddRange(new[]{a,b,c});
+ var a=new TabPage("监听目录");var b=new TabPage("自定义规则");var c=new TabPage("处理记录");Center713(tabs);Recent144(tabs);tabs.TabPages.AddRange(new[]{a,b,c});
  foreach(TabPage pg in tabs.TabPages){pg.BackColor=BackColor;pg.AutoScroll=true;}
  Action<Control,Control,int,int,int,int> put=(p,k,x,y,w,h)=>Put(p,k,Px(x),Px(y),Px(w),Px(h));
  var ask713=new CheckBox{Text="下载后询问导入 REAPER",Checked=!opts6.Contains(NoAsk)};put(a,ask713,14,332,305,30);var zip713=new CheckBox{Text="解压后询问回收 ZIP",Checked=!opts6.Contains(NoZipAsk)};put(a,zip713,325,332,335,30);
